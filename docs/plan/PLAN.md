@@ -1219,7 +1219,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 0: Fondasi repo dan docker compose (2 task)
 
-- [ ] T01 Fondasi repo: docker compose, Makefile, .gitignore — [T01-repo-foundation.md](tasks/T01-repo-foundation.md)
+- [x] T01 Fondasi repo: docker compose, Makefile, .gitignore — [T01-repo-foundation.md](tasks/T01-repo-foundation.md)
 - [ ] T02 Kerangka module Go dan config dari env — [T02-backend-skeleton.md](tasks/T02-backend-skeleton.md)
 
 ### Fase 1: Database, migrasi, sqlc, seed (6 task)
@@ -1370,4 +1370,8 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 ## Log Deviasi
 
 (Bagian 16.)
-(Kosong. Catat setiap penyimpangan dari rencana di sini: tanggal, task, apa yang berbeda, alasannya.)
+(Catat setiap penyimpangan dari rencana di sini: tanggal, task, apa yang berbeda, alasannya.)
+
+- T01: port host PostgreSQL 5442 (bukan 5432) — 5432 sudah dipakai container lain di mesin ini; semua contoh URL database memakai `localhost:5442`.
+- T01: target `lint` dan `test-api` dilewati jika folder `backend` belum ada — agar `make check` lulus sebelum T02.
+- T01: Go tidak terpasang di mesin; toolchain diunduh ke `.tools/go` (di-gitignore) dan dipakai lewat PATH.
