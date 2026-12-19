@@ -16,6 +16,7 @@ import (
 	"ecommerce-core/backend/internal/config"
 	"ecommerce-core/backend/internal/db"
 	"ecommerce-core/backend/internal/httpapi"
+	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
 	paydummy "ecommerce-core/backend/internal/payment/dummy"
@@ -82,6 +83,7 @@ func run() error {
 		return fmt.Errorf("SHIPPING_PROVIDER %q tidak dikenal", cfg.ShippingProvider)
 	}
 
+	mailer := mail.NewSMTP(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPFrom)
 	origin := shipping.Origin{City: cfg.StoreOriginCity, PostalCode: cfg.StoreOriginPostalCode}
 	orders := order.NewService(pool, time.Now, cfg.PaymentTTL)
 	orders.Shipping, orders.Origin = shipProv, origin
@@ -90,7 +92,7 @@ func run() error {
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
 			Shipping: shipProv, StoreOrigin: origin,
-			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders}),
+			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Mailer: mailer}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)

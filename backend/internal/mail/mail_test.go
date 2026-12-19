@@ -1,0 +1,202 @@
+package mail
+
+import (
+	"bufio"
+	"context"
+	"io"
+	"mime"
+	"mime/quotedprintable"
+	"net"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func TestFormatRupiah(t *testing.T) {
+	for in, want := range map[int64]string{0: "Rp0", 999: "Rp999", 1000: "Rp1.000", 1234567: "Rp1.234.567", -1500: "-Rp1.500"} {
+		if got := formatRupiah(in); got != want {
+			t.Errorf("formatRupiah(%d) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+const xss = "<script>alert(1)</script>"
+
+func TestTemplatesContent(t *testing.T) {
+	o := OrderSummary{OrderID: 42, Items: []OrderItem{{Name: "Kaos", Size: "M", Color: "black", Quantity: 2, Price: 99000}},
+		Subtotal: 198000, Discount: 19800, Shipping: 15000, Total: 193200}
+	tests := []struct {
+		name string
+		m    Message
+		want []string
+	}{
+		{"Welcome", Welcome("a@x.id", "Budi"), []string{"Budi"}},
+		{"OrderPaid", OrderPaid("a@x.id", o), []string{"#42", "Rp193.200", "Rp198.000", "Kaos"}},
+		{"RefundSucceeded", RefundSucceeded("a@x.id", 42, 50000, "barang rusak"), []string{"#42", "Rp50.000", "barang rusak"}},
+		{"ReturnRequested", ReturnRequested("a@x.id", 7), []string{"#7"}},
+		{"ReturnApproved", ReturnApproved("a@x.id", 7, "kirim hari ini"), []string{"#7", "kirim hari ini"}},
+		{"ReturnRejected", ReturnRejected("a@x.id", 7, "di luar ketentuan"), []string{"#7", "di luar ketentuan"}},
+		{"ReturnReceived", ReturnReceived("a@x.id", 7), []string{"#7"}},
+		{"ReturnRefunded", ReturnRefunded("a@x.id", 7, 89100), []string{"#7", "Rp89.100"}},
+	}
+	for _, tt := range tests {
+		if tt.m.To != "a@x.id" || tt.m.Subject == "" {
+			t.Errorf("%s: To/Subject kosong: %+v", tt.name, tt.m)
+		}
+		for _, w := range tt.want {
+			if !strings.Contains(tt.m.HTML, w) {
+				t.Errorf("%s: HTML tidak memuat %q", tt.name, w)
+			}
+		}
+	}
+}
+
+func TestTemplatesEscape(t *testing.T) {
+	o := OrderSummary{OrderID: 1, Items: []OrderItem{{Name: xss, Size: xss, Color: xss, Quantity: 1, Price: 1000}}, Subtotal: 1000, Total: 1000}
+	msgs := []Message{
+		Welcome("a@x.id", xss), OrderPaid("a@x.id", o), RefundSucceeded("a@x.id", 1, 1000, xss),
+		ReturnApproved("a@x.id", 1, xss), ReturnRejected("a@x.id", 1, xss),
+	}
+	for i, m := range msgs {
+		if strings.Contains(m.HTML, "<script>") || !strings.Contains(m.HTML, "&lt;script&gt;") {
+			t.Errorf("template %d tidak meng-escape input: %s", i, m.HTML)
+		}
+		if strings.Contains(m.Subject, "script") {
+			t.Errorf("template %d: subject memuat data pengguna: %q", i, m.Subject)
+		}
+	}
+}
+
+func TestFakeConcurrent(t *testing.T) {
+	f := &Fake{}
+	var wg sync.WaitGroup
+	for range 50 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = f.Send(context.Background(), Message{To: "a@x.id"})
+			_ = f.Messages()
+		}()
+	}
+	wg.Wait()
+	got := f.Messages()
+	if len(got) != 50 {
+		t.Fatalf("terkirim %d", len(got))
+	}
+	got[0].To = "diubah"
+	if f.Messages()[0].To == "diubah" {
+		t.Fatal("Messages harus mengembalikan salinan")
+	}
+}
+
+// smtpServer adalah server SMTP palsu: menyimpan data pesan pertama yang diterima.
+func smtpServer(t *testing.T) (port string, data <-chan string) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	out := make(chan string, 1)
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		rd := bufio.NewReader(c)
+		say := func(s string) { io.WriteString(c, s+"\r\n") }
+		say("220 fake")
+		for {
+			line, err := rd.ReadString('\n')
+			if err != nil {
+				return
+			}
+			switch cmd := strings.ToUpper(line); {
+			case strings.HasPrefix(cmd, "EHLO"), strings.HasPrefix(cmd, "HELO"):
+				say("250 fake")
+			case strings.HasPrefix(cmd, "DATA"):
+				say("354 go")
+				var b strings.Builder
+				for {
+					l, err := rd.ReadString('\n')
+					if err != nil || l == ".\r\n" {
+						break
+					}
+					b.WriteString(l)
+				}
+				out <- b.String()
+				say("250 ok")
+			case strings.HasPrefix(cmd, "QUIT"):
+				say("221 bye")
+				return
+			default:
+				say("250 ok")
+			}
+		}
+	}()
+	_, port, _ = net.SplitHostPort(ln.Addr().String())
+	return port, out
+}
+
+func TestSMTPSendHeaders(t *testing.T) {
+	port, data := smtpServer(t)
+	m := NewSMTP("127.0.0.1", port, "", "", "Toko <no-reply@toko.local>")
+	err := m.Send(context.Background(), Message{To: "budi@x.id", Subject: "Pembayaran berhasil — terima kasih", HTML: "<p>Halo é</p>"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := <-data
+	head, body, _ := strings.Cut(raw, "\r\n\r\n")
+	if !strings.Contains(head, "Content-Type: text/html; charset=UTF-8") || !strings.Contains(head, "MIME-Version: 1.0") ||
+		!strings.Contains(head, "To: <budi@x.id>") || !strings.Contains(head, "no-reply@toko.local") {
+		t.Errorf("header: %q", head)
+	}
+	var subj string
+	for _, l := range strings.Split(head, "\r\n") {
+		if v, ok := strings.CutPrefix(l, "Subject: "); ok {
+			subj = v
+		}
+	}
+	if !strings.HasPrefix(subj, "=?utf-8?q?") {
+		t.Errorf("subject tidak terkode: %q", subj)
+	}
+	if dec, err := new(mime.WordDecoder).DecodeHeader(subj); err != nil || dec != "Pembayaran berhasil — terima kasih" {
+		t.Errorf("subject terdekode %q %v", dec, err)
+	}
+	if b, _ := io.ReadAll(quotedprintable.NewReader(strings.NewReader(body))); strings.TrimSpace(string(b)) != "<p>Halo é</p>" {
+		t.Errorf("body %q", b)
+	}
+}
+
+func TestSMTPRejectsBadAddressAndHonorsContext(t *testing.T) {
+	m := NewSMTP("127.0.0.1", "1", "", "", "Toko <no-reply@toko.local>")
+	if err := m.Send(context.Background(), Message{To: "a@x.id\r\nBcc: z@x.id", Subject: "s", HTML: "x"}); err == nil {
+		t.Error("alamat dengan CRLF harus ditolak")
+	}
+	if err := NewSMTP("127.0.0.1", "1", "", "", "bukan alamat").Send(context.Background(), Message{To: "a@x.id"}); err == nil {
+		t.Error("pengirim tidak valid harus ditolak")
+	}
+
+	// Server yang menerima koneksi tetapi tidak pernah menjawab.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		if c, err := ln.Accept(); err == nil {
+			defer c.Close()
+			time.Sleep(2 * time.Second)
+		}
+	}()
+	_, port, _ := net.SplitHostPort(ln.Addr().String())
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	err = NewSMTP("127.0.0.1", port, "", "", "Toko <no-reply@toko.local>").Send(ctx, Message{To: "a@x.id", Subject: "s", HTML: "x"})
+	if err == nil || time.Since(start) > time.Second {
+		t.Errorf("ctx harus membatalkan Send: %v setelah %v", err, time.Since(start))
+	}
+}

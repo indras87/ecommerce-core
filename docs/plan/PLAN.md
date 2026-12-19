@@ -1275,7 +1275,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 9: Webhook pembayaran dan pengiriman, job kedaluwarsa, email (5 task)
 
-- [ ] T30 Mailer SMTP, fake, dan template email — [T30-mailer.md](tasks/T30-mailer.md)
+- [x] T30 Mailer SMTP, fake, dan template email — [T30-mailer.md](tasks/T30-mailer.md)
 - [ ] T31 Webhook pembayaran (idempotent) — [T31-payment-webhook.md](tasks/T31-payment-webhook.md)
 - [ ] T32 Job pembatalan order kedaluwarsa — [T32-expiry-job.md](tasks/T32-expiry-job.md)
 - [ ] T33 Webhook pengiriman (idempotent) — [T33-shipping-webhook.md](tasks/T33-shipping-webhook.md)

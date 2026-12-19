@@ -15,6 +15,7 @@ import (
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/catalog"
 	"ecommerce-core/backend/internal/db/gen"
+	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
 	"ecommerce-core/backend/internal/shipping"
@@ -33,6 +34,7 @@ type Deps struct {
 	PaymentPages      http.Handler // halaman bayar provider dummy; nil jika bukan dummy
 	StoreURL          string
 	Orders            *order.Service
+	Mailer            mail.Mailer
 }
 
 func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
