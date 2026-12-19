@@ -63,3 +63,29 @@ RETURNING *;
 
 -- name: DeleteVariant :execrows
 DELETE FROM product_variants WHERE id = @id;
+
+-- name: ListPublicProducts :many
+SELECT p.id, p.name, p.slug, p.short_description, c.slug AS category_slug, p.images, p.created_at,
+       MIN(v.price)::bigint AS min_price,
+       MAX(v.price)::bigint AS max_price
+FROM products p
+JOIN product_variants v ON v.product_id = p.id
+JOIN categories c ON c.id = p.category_id
+WHERE (@category::text = '' OR c.slug = @category::text)
+  AND (@search::text = '' OR p.name ILIKE '%' || @search::text || '%'
+       OR p.short_description ILIKE '%' || @search::text || '%')
+GROUP BY p.id, c.slug
+ORDER BY CASE WHEN @sort::text = 'price_asc' THEN MIN(v.price) END ASC,
+         CASE WHEN @sort::text = 'price_desc' THEN MIN(v.price) END DESC,
+         CASE WHEN @sort::text = 'oldest' THEN p.created_at END ASC,
+         p.created_at DESC, p.id DESC
+LIMIT @lim OFFSET @off;
+
+-- name: CountPublicProducts :one
+SELECT COUNT(*)
+FROM products p
+JOIN categories c ON c.id = p.category_id
+WHERE (@category::text = '' OR c.slug = @category::text)
+  AND (@search::text = '' OR p.name ILIKE '%' || @search::text || '%'
+       OR p.short_description ILIKE '%' || @search::text || '%')
+  AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id);

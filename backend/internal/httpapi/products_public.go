@@ -1,0 +1,72 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"ecommerce-core/backend/internal/catalog"
+)
+
+type productPublicHandler struct{ svc *catalog.Service }
+
+type productPublicJSON struct {
+	ID               int64           `json:"id"`
+	Name             string          `json:"name"`
+	Slug             string          `json:"slug"`
+	ShortDescription string          `json:"shortDescription"`
+	CategorySlug     string          `json:"categorySlug"`
+	Images           json.RawMessage `json:"images"`
+	MinPrice         int64           `json:"minPrice"`
+	MaxPrice         int64           `json:"maxPrice"`
+	CreatedAt        time.Time       `json:"createdAt"`
+}
+
+var publicSorts = []string{"", "newest", "oldest", "price_asc", "price_desc"}
+
+func (h *productPublicHandler) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset, err := ParsePage(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	q := r.URL.Query()
+	sort := q.Get("sort")
+	if !slices.Contains(publicSorts, sort) {
+		WriteError(w, ErrBadRequest("invalid_sort", "sort harus newest, oldest, price_asc atau price_desc"))
+		return
+	}
+	rows, total, err := h.svc.ListPublicProducts(r.Context(), catalog.PublicFilter{
+		Search: strings.TrimSpace(q.Get("search")), Category: strings.TrimSpace(q.Get("category")), Sort: sort,
+		Limit: limit, Offset: offset,
+	})
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	items := make([]productPublicJSON, len(rows))
+	for i, row := range rows {
+		items[i] = productPublicJSON{
+			ID: row.ID, Name: row.Name, Slug: row.Slug, ShortDescription: row.ShortDescription,
+			CategorySlug: row.CategorySlug, Images: row.Images, MinPrice: row.MinPrice, MaxPrice: row.MaxPrice,
+			CreatedAt: row.CreatedAt.Time,
+		}
+	}
+	WriteJSON(w, http.StatusOK, NewPage(items, total))
+}
+
+func (h *productPublicHandler) get(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	d, err := h.svc.GetPublicProduct(r.Context(), id)
+	if err != nil {
+		WriteError(w, productError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, toProductDetailJSON(d))
+}

@@ -31,6 +31,28 @@ func (q *Queries) CountAdminProducts(ctx context.Context, arg CountAdminProducts
 	return count, err
 }
 
+const countPublicProducts = `-- name: CountPublicProducts :one
+SELECT COUNT(*)
+FROM products p
+JOIN categories c ON c.id = p.category_id
+WHERE ($1::text = '' OR c.slug = $1::text)
+  AND ($2::text = '' OR p.name ILIKE '%' || $2::text || '%'
+       OR p.short_description ILIKE '%' || $2::text || '%')
+  AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id)
+`
+
+type CountPublicProductsParams struct {
+	Category string
+	Search   string
+}
+
+func (q *Queries) CountPublicProducts(ctx context.Context, arg CountPublicProductsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countPublicProducts, arg.Category, arg.Search)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteProduct = `-- name: DeleteProduct :execrows
 DELETE FROM products WHERE id = $1
 `
@@ -236,6 +258,80 @@ func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsPa
 			&i.VariantCount,
 			&i.TotalStock,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPublicProducts = `-- name: ListPublicProducts :many
+SELECT p.id, p.name, p.slug, p.short_description, c.slug AS category_slug, p.images, p.created_at,
+       MIN(v.price)::bigint AS min_price,
+       MAX(v.price)::bigint AS max_price
+FROM products p
+JOIN product_variants v ON v.product_id = p.id
+JOIN categories c ON c.id = p.category_id
+WHERE ($1::text = '' OR c.slug = $1::text)
+  AND ($2::text = '' OR p.name ILIKE '%' || $2::text || '%'
+       OR p.short_description ILIKE '%' || $2::text || '%')
+GROUP BY p.id, c.slug
+ORDER BY CASE WHEN $3::text = 'price_asc' THEN MIN(v.price) END ASC,
+         CASE WHEN $3::text = 'price_desc' THEN MIN(v.price) END DESC,
+         CASE WHEN $3::text = 'oldest' THEN p.created_at END ASC,
+         p.created_at DESC, p.id DESC
+LIMIT $5 OFFSET $4
+`
+
+type ListPublicProductsParams struct {
+	Category string
+	Search   string
+	Sort     string
+	Off      int32
+	Lim      int32
+}
+
+type ListPublicProductsRow struct {
+	ID               int64
+	Name             string
+	Slug             string
+	ShortDescription string
+	CategorySlug     string
+	Images           []byte
+	CreatedAt        pgtype.Timestamptz
+	MinPrice         int64
+	MaxPrice         int64
+}
+
+func (q *Queries) ListPublicProducts(ctx context.Context, arg ListPublicProductsParams) ([]ListPublicProductsRow, error) {
+	rows, err := q.db.Query(ctx, listPublicProducts,
+		arg.Category,
+		arg.Search,
+		arg.Sort,
+		arg.Off,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPublicProductsRow{}
+	for rows.Next() {
+		var i ListPublicProductsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.ShortDescription,
+			&i.CategorySlug,
+			&i.Images,
+			&i.CreatedAt,
+			&i.MinPrice,
+			&i.MaxPrice,
 		); err != nil {
 			return nil, err
 		}

@@ -22,3 +22,4 @@ T13 | selesai | inventory.Apply/ApplyAll atomik dengan movement, factory MakePro
 T12-T13 | pushed | c679be1
 T14 | selesai | produk admin: buat dengan varian dan stok awal, daftar, detail; slug unik; kode 400/409/422 | go test -p 1 ./internal/catalog/... ./internal/httpapi/... (lulus)
 T15 | selesai | ubah/hapus produk, tambah/ubah/hapus varian; lock produk saat tambah dan ubah; snapshot order terjaga | go test -p 1 ./internal/catalog/... ./internal/httpapi/... (lulus)
+T16 | selesai | daftar dan detail produk publik: filter, cari (escape %/_), sort, pagination, minPrice/maxPrice dari agregat | go test -p 1 ./internal/httpapi/... (lulus)

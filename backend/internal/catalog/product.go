@@ -373,3 +373,34 @@ func (s *Service) GetProductAdmin(ctx context.Context, id int64) (ProductDetail,
 	}
 	return ProductDetail{Product: p, CategorySlug: r.CategorySlug, Variants: vs}, nil
 }
+
+// PublicFilter adalah filter daftar produk publik. Sort: newest, oldest, price_asc, price_desc (kosong = newest).
+type PublicFilter struct {
+	Search, Category, Sort string
+	Limit, Offset          int
+}
+
+// ListPublicProducts mengembalikan produk yang punya minimal satu varian. Produk tanpa varian tidak tampil.
+func (s *Service) ListPublicProducts(ctx context.Context, f PublicFilter) ([]gen.ListPublicProductsRow, int64, error) {
+	search := EscapeLike(strings.TrimSpace(f.Search))
+	rows, err := s.q.ListPublicProducts(ctx, gen.ListPublicProductsParams{
+		Search: search, Category: f.Category, Sort: f.Sort, Lim: int32(f.Limit), Off: int32(f.Offset),
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	total, err := s.q.CountPublicProducts(ctx, gen.CountPublicProductsParams{Search: search, Category: f.Category})
+	return rows, total, err
+}
+
+// GetPublicProduct mengembalikan detail produk yang punya varian; produk tanpa varian dianggap tidak ada.
+func (s *Service) GetPublicProduct(ctx context.Context, id int64) (ProductDetail, error) {
+	d, err := s.GetProductAdmin(ctx, id)
+	if err != nil {
+		return ProductDetail{}, err
+	}
+	if len(d.Variants) == 0 {
+		return ProductDetail{}, ErrNotFound
+	}
+	return d, nil
+}
