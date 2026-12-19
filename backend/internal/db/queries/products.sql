@@ -1,0 +1,44 @@
+-- name: InsertProduct :one
+INSERT INTO products (name, slug, short_description, description, category_id, weight_grams, images)
+VALUES (@name, @slug, @short_description, @description, @category_id, @weight_grams, @images)
+RETURNING *;
+
+-- name: InsertVariant :one
+INSERT INTO product_variants (product_id, sku, size, color, price, stock)
+VALUES (@product_id, @sku, @size, @color, @price, @stock)
+RETURNING *;
+
+-- name: ProductSlugExists :one
+SELECT EXISTS (SELECT 1 FROM products WHERE slug = @slug);
+
+-- name: GetProduct :one
+SELECT p.*, c.slug AS category_slug
+FROM products p
+JOIN categories c ON c.id = p.category_id
+WHERE p.id = @id;
+
+-- name: ListVariantsByProduct :many
+SELECT * FROM product_variants WHERE product_id = @product_id ORDER BY id;
+
+-- name: ListAdminProducts :many
+SELECT p.id, p.name, p.slug, c.slug AS category_slug,
+       COALESCE(MIN(v.price), 0)::bigint AS min_price,
+       COALESCE(MAX(v.price), 0)::bigint AS max_price,
+       COUNT(v.id)::bigint AS variant_count,
+       COALESCE(SUM(v.stock), 0)::bigint AS total_stock,
+       p.created_at
+FROM products p
+JOIN categories c ON c.id = p.category_id
+LEFT JOIN product_variants v ON v.product_id = p.id
+WHERE (@category::text = '' OR c.slug = @category::text)
+  AND (@search::text = '' OR p.name ILIKE '%' || @search::text || '%')
+GROUP BY p.id, c.slug
+ORDER BY p.created_at DESC, p.id DESC
+LIMIT @lim OFFSET @off;
+
+-- name: CountAdminProducts :one
+SELECT COUNT(*)
+FROM products p
+JOIN categories c ON c.id = p.category_id
+WHERE (@category::text = '' OR c.slug = @category::text)
+  AND (@search::text = '' OR p.name ILIKE '%' || @search::text || '%');

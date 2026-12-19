@@ -42,7 +42,9 @@ func NewRouter(deps Deps) http.Handler {
 	})
 	r.Get("/health", health(deps.Pool))
 
-	categories := &categoryHandler{svc: catalog.NewService(deps.Pool)}
+	svc := catalog.NewService(deps.Pool)
+	categories := &categoryHandler{svc: svc}
+	products := &productAdminHandler{svc: svc}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Route("/admin", func(r chi.Router) {
@@ -50,6 +52,9 @@ func NewRouter(deps Deps) http.Handler {
 			r.Post("/categories", categories.create)
 			r.Put("/categories/{id}", categories.update)
 			r.Delete("/categories/{id}", categories.delete)
+			r.Post("/products", products.create)
+			r.Get("/products", products.list)
+			r.Get("/products/{id}", products.get)
 		})
 	})
 	return r

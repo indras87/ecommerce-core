@@ -1,0 +1,161 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"ecommerce-core/backend/internal/catalog"
+	"ecommerce-core/backend/internal/db/gen"
+)
+
+type productAdminHandler struct{ svc *catalog.Service }
+
+type variantJSON struct {
+	ID    int64  `json:"id"`
+	SKU   string `json:"sku"`
+	Size  string `json:"size"`
+	Color string `json:"color"`
+	Price int64  `json:"price"`
+	Stock int32  `json:"stock"`
+}
+
+func toVariantJSON(v gen.ProductVariant) variantJSON {
+	return variantJSON{v.ID, v.Sku, v.Size, v.Color, v.Price, v.Stock}
+}
+
+type productDetailJSON struct {
+	ID               int64           `json:"id"`
+	Name             string          `json:"name"`
+	Slug             string          `json:"slug"`
+	ShortDescription string          `json:"shortDescription"`
+	Description      string          `json:"description"`
+	CategorySlug     string          `json:"categorySlug"`
+	WeightGrams      int32           `json:"weightGrams"`
+	Images           json.RawMessage `json:"images"`
+	MinPrice         *int64          `json:"minPrice"`
+	MaxPrice         *int64          `json:"maxPrice"`
+	Variants         []variantJSON   `json:"variants"`
+	CreatedAt        time.Time       `json:"createdAt"`
+}
+
+// priceRange mengembalikan harga terendah dan tertinggi; nil jika produk belum punya varian.
+func priceRange(vs []gen.ProductVariant) (lo, hi *int64) {
+	for _, v := range vs {
+		price := v.Price
+		if lo == nil || price < *lo {
+			lo = &price
+		}
+		if hi == nil || price > *hi {
+			hi = &price
+		}
+	}
+	return lo, hi
+}
+
+func toProductDetailJSON(d catalog.ProductDetail) productDetailJSON {
+	p := d.Product
+	lo, hi := priceRange(d.Variants)
+	vs := make([]variantJSON, len(d.Variants))
+	for i, v := range d.Variants {
+		vs[i] = toVariantJSON(v)
+	}
+	return productDetailJSON{
+		ID: p.ID, Name: p.Name, Slug: p.Slug, ShortDescription: p.ShortDescription, Description: p.Description,
+		CategorySlug: d.CategorySlug, WeightGrams: p.WeightGrams, Images: p.Images,
+		MinPrice: lo, MaxPrice: hi, Variants: vs, CreatedAt: p.CreatedAt.Time,
+	}
+}
+
+type productListItemJSON struct {
+	ID           int64     `json:"id"`
+	Name         string    `json:"name"`
+	Slug         string    `json:"slug"`
+	CategorySlug string    `json:"categorySlug"`
+	MinPrice     *int64    `json:"minPrice"`
+	MaxPrice     *int64    `json:"maxPrice"`
+	VariantCount int64     `json:"variantCount"`
+	TotalStock   int64     `json:"totalStock"`
+	CreatedAt    time.Time `json:"createdAt"`
+}
+
+// productError mengubah error service menjadi APIError; error lain tetap 500.
+func productError(err error) error {
+	var ve *catalog.ValidationError
+	switch {
+	case errors.As(err, &ve):
+		return ErrValidation(ve.Field, ve.Message)
+	case errors.Is(err, catalog.ErrImageRequired):
+		return ErrUnprocessable("image_required", "Setiap warna yang dipakai varian harus punya gambar")
+	case errors.Is(err, catalog.ErrSKUTaken):
+		return ErrConflict("sku_taken", "SKU sudah dipakai")
+	case errors.Is(err, catalog.ErrVariantExists):
+		return ErrConflict("variant_exists", "Kombinasi ukuran dan warna sudah ada")
+	case errors.Is(err, catalog.ErrNotFound):
+		return ErrNotFound("Produk tidak ditemukan")
+	}
+	return err
+}
+
+func (h *productAdminHandler) create(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		catalog.ProductInput
+		Variants []catalog.VariantInput `json:"variants"`
+	}
+	if err := DecodeJSON(w, r, &body); err != nil {
+		WriteError(w, err)
+		return
+	}
+	d, err := h.svc.CreateProduct(r.Context(), body.ProductInput, body.Variants)
+	if err != nil {
+		WriteError(w, productError(err))
+		return
+	}
+	WriteJSON(w, http.StatusCreated, toProductDetailJSON(d))
+}
+
+func (h *productAdminHandler) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset, err := ParsePage(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	q := r.URL.Query()
+	rows, total, err := h.svc.ListAdminProducts(r.Context(), catalog.ProductFilter{
+		Search: strings.TrimSpace(q.Get("search")), Category: strings.TrimSpace(q.Get("category")),
+		Limit: limit, Offset: offset,
+	})
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	items := make([]productListItemJSON, len(rows))
+	for i, row := range rows {
+		item := productListItemJSON{
+			ID: row.ID, Name: row.Name, Slug: row.Slug, CategorySlug: row.CategorySlug,
+			VariantCount: row.VariantCount, TotalStock: row.TotalStock, CreatedAt: row.CreatedAt.Time,
+		}
+		if row.VariantCount > 0 {
+			lo, hi := row.MinPrice, row.MaxPrice
+			item.MinPrice, item.MaxPrice = &lo, &hi
+		}
+		items[i] = item
+	}
+	WriteJSON(w, http.StatusOK, NewPage(items, total))
+}
+
+func (h *productAdminHandler) get(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	d, err := h.svc.GetProductAdmin(r.Context(), id)
+	if err != nil {
+		WriteError(w, productError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, toProductDetailJSON(d))
+}

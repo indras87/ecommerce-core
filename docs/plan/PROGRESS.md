@@ -20,3 +20,4 @@ Fase 2 | pushed | c113ae7
 T12 | selesai | kategori: query sqlc, catalog service, 4 endpoint dengan 401/403/409 | go test -p 1 ./internal/catalog/... ./internal/httpapi/...; make check
 T13 | selesai | inventory.Apply/ApplyAll atomik dengan movement, factory MakeProduct/MakeVariant | go test -p 1 -race ./internal/inventory/...; go test -count=5 -run Concurrent; make check
 T12-T13 | pushed | c679be1
+T14 | selesai | produk admin: buat dengan varian dan stok awal, daftar, detail; slug unik; kode 400/409/422 | go test -p 1 ./internal/catalog/... ./internal/httpapi/... (lulus)

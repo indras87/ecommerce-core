@@ -1,0 +1,269 @@
+// Code generated from SQL queries. DO NOT EDIT.
+// versions:
+//   sqlc v1.31.1
+// source: products.sql
+
+package gen
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+const countAdminProducts = `-- name: CountAdminProducts :one
+SELECT COUNT(*)
+FROM products p
+JOIN categories c ON c.id = p.category_id
+WHERE ($1::text = '' OR c.slug = $1::text)
+  AND ($2::text = '' OR p.name ILIKE '%' || $2::text || '%')
+`
+
+type CountAdminProductsParams struct {
+	Category string
+	Search   string
+}
+
+func (q *Queries) CountAdminProducts(ctx context.Context, arg CountAdminProductsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAdminProducts, arg.Category, arg.Search)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const getProduct = `-- name: GetProduct :one
+SELECT p.id, p.name, p.slug, p.short_description, p.description, p.category_id, p.weight_grams, p.images, p.created_at, p.updated_at, c.slug AS category_slug
+FROM products p
+JOIN categories c ON c.id = p.category_id
+WHERE p.id = $1
+`
+
+type GetProductRow struct {
+	ID               int64
+	Name             string
+	Slug             string
+	ShortDescription string
+	Description      string
+	CategoryID       int64
+	WeightGrams      int32
+	Images           []byte
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	CategorySlug     string
+}
+
+func (q *Queries) GetProduct(ctx context.Context, id int64) (GetProductRow, error) {
+	row := q.db.QueryRow(ctx, getProduct, id)
+	var i GetProductRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.ShortDescription,
+		&i.Description,
+		&i.CategoryID,
+		&i.WeightGrams,
+		&i.Images,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CategorySlug,
+	)
+	return i, err
+}
+
+const insertProduct = `-- name: InsertProduct :one
+INSERT INTO products (name, slug, short_description, description, category_id, weight_grams, images)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at
+`
+
+type InsertProductParams struct {
+	Name             string
+	Slug             string
+	ShortDescription string
+	Description      string
+	CategoryID       int64
+	WeightGrams      int32
+	Images           []byte
+}
+
+func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (Product, error) {
+	row := q.db.QueryRow(ctx, insertProduct,
+		arg.Name,
+		arg.Slug,
+		arg.ShortDescription,
+		arg.Description,
+		arg.CategoryID,
+		arg.WeightGrams,
+		arg.Images,
+	)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.ShortDescription,
+		&i.Description,
+		&i.CategoryID,
+		&i.WeightGrams,
+		&i.Images,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertVariant = `-- name: InsertVariant :one
+INSERT INTO product_variants (product_id, sku, size, color, price, stock)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, product_id, sku, size, color, price, stock, created_at, updated_at
+`
+
+type InsertVariantParams struct {
+	ProductID int64
+	Sku       string
+	Size      string
+	Color     string
+	Price     int64
+	Stock     int32
+}
+
+func (q *Queries) InsertVariant(ctx context.Context, arg InsertVariantParams) (ProductVariant, error) {
+	row := q.db.QueryRow(ctx, insertVariant,
+		arg.ProductID,
+		arg.Sku,
+		arg.Size,
+		arg.Color,
+		arg.Price,
+		arg.Stock,
+	)
+	var i ProductVariant
+	err := row.Scan(
+		&i.ID,
+		&i.ProductID,
+		&i.Sku,
+		&i.Size,
+		&i.Color,
+		&i.Price,
+		&i.Stock,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const listAdminProducts = `-- name: ListAdminProducts :many
+SELECT p.id, p.name, p.slug, c.slug AS category_slug,
+       COALESCE(MIN(v.price), 0)::bigint AS min_price,
+       COALESCE(MAX(v.price), 0)::bigint AS max_price,
+       COUNT(v.id)::bigint AS variant_count,
+       COALESCE(SUM(v.stock), 0)::bigint AS total_stock,
+       p.created_at
+FROM products p
+JOIN categories c ON c.id = p.category_id
+LEFT JOIN product_variants v ON v.product_id = p.id
+WHERE ($1::text = '' OR c.slug = $1::text)
+  AND ($2::text = '' OR p.name ILIKE '%' || $2::text || '%')
+GROUP BY p.id, c.slug
+ORDER BY p.created_at DESC, p.id DESC
+LIMIT $4 OFFSET $3
+`
+
+type ListAdminProductsParams struct {
+	Category string
+	Search   string
+	Off      int32
+	Lim      int32
+}
+
+type ListAdminProductsRow struct {
+	ID           int64
+	Name         string
+	Slug         string
+	CategorySlug string
+	MinPrice     int64
+	MaxPrice     int64
+	VariantCount int64
+	TotalStock   int64
+	CreatedAt    pgtype.Timestamptz
+}
+
+func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsParams) ([]ListAdminProductsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminProducts,
+		arg.Category,
+		arg.Search,
+		arg.Off,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAdminProductsRow{}
+	for rows.Next() {
+		var i ListAdminProductsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.CategorySlug,
+			&i.MinPrice,
+			&i.MaxPrice,
+			&i.VariantCount,
+			&i.TotalStock,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listVariantsByProduct = `-- name: ListVariantsByProduct :many
+SELECT id, product_id, sku, size, color, price, stock, created_at, updated_at FROM product_variants WHERE product_id = $1 ORDER BY id
+`
+
+func (q *Queries) ListVariantsByProduct(ctx context.Context, productID int64) ([]ProductVariant, error) {
+	rows, err := q.db.Query(ctx, listVariantsByProduct, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProductVariant{}
+	for rows.Next() {
+		var i ProductVariant
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProductID,
+			&i.Sku,
+			&i.Size,
+			&i.Color,
+			&i.Price,
+			&i.Stock,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const productSlugExists = `-- name: ProductSlugExists :one
+SELECT EXISTS (SELECT 1 FROM products WHERE slug = $1)
+`
+
+func (q *Queries) ProductSlugExists(ctx context.Context, slug string) (bool, error) {
+	row := q.db.QueryRow(ctx, productSlugExists, slug)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
