@@ -118,7 +118,7 @@ func (q *Queries) GetProduct(ctx context.Context, id int64) (GetProductRow, erro
 }
 
 const getVariantsByIDs = `-- name: GetVariantsByIDs :many
-SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images
+SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images, p.weight_grams
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
 WHERE v.id = ANY($1::bigint[])
@@ -133,6 +133,7 @@ type GetVariantsByIDsRow struct {
 	Stock       int32
 	ProductName string
 	Images      []byte
+	WeightGrams int32
 }
 
 func (q *Queries) GetVariantsByIDs(ctx context.Context, ids []int64) ([]GetVariantsByIDsRow, error) {
@@ -153,6 +154,7 @@ func (q *Queries) GetVariantsByIDs(ctx context.Context, ids []int64) ([]GetVaria
 			&i.Stock,
 			&i.ProductName,
 			&i.Images,
+			&i.WeightGrams,
 		); err != nil {
 			return nil, err
 		}

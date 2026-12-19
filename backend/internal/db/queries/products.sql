@@ -91,7 +91,7 @@ WHERE (@category::text = '' OR c.slug = @category::text)
   AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id);
 
 -- name: GetVariantsByIDs :many
-SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images
+SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images, p.weight_grams
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
 WHERE v.id = ANY(@ids::bigint[]);

@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -15,6 +16,8 @@ import (
 	"ecommerce-core/backend/internal/config"
 	"ecommerce-core/backend/internal/db"
 	"ecommerce-core/backend/internal/httpapi"
+	"ecommerce-core/backend/internal/shipping"
+	shipdummy "ecommerce-core/backend/internal/shipping/dummy"
 )
 
 func main() {
@@ -57,10 +60,18 @@ func run() error {
 	verifier := auth.NewClerkVerifier(cfg.ClerkSecretKey, cfg.CORSAllowedOrigins)
 
 	// WIRING: provider dipilih di sini
+	var shipProv shipping.Provider
+	switch cfg.ShippingProvider {
+	case "dummy":
+		shipProv = shipdummy.New(cfg.DummyShippingSecret, cfg.PublicBaseURL+"/webhooks/shipping/dummy")
+	default:
+		return fmt.Errorf("SHIPPING_PROVIDER %q tidak dikenal", cfg.ShippingProvider)
+	}
 
 	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold}),
+		Addr: cfg.HTTPAddr,
+		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
+			Shipping: shipProv, StoreOrigin: shipping.Origin{City: cfg.StoreOriginCity, PostalCode: cfg.StoreOriginPostalCode}}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)

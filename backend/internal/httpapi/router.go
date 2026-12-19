@@ -15,6 +15,7 @@ import (
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/catalog"
 	"ecommerce-core/backend/internal/db/gen"
+	"ecommerce-core/backend/internal/shipping"
 )
 
 // Deps berisi dependensi handler. Field ditambah di task berikutnya.
@@ -24,6 +25,8 @@ type Deps struct {
 	Verifier    auth.Verifier
 	// LowStockThreshold: varian dengan stok <= nilai ini dianggap menipis.
 	LowStockThreshold int
+	Shipping          shipping.Provider
+	StoreOrigin       shipping.Origin
 }
 
 func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
@@ -53,12 +56,14 @@ func NewRouter(deps Deps) http.Handler {
 	inv := &inventoryAdminHandler{pool: deps.Pool, q: gen.New(deps.Pool), threshold: deps.LowStockThreshold}
 	vouchers := &voucherHandler{q: gen.New(deps.Pool), svc: svc}
 	vouchersAdmin := &voucherAdminHandler{q: gen.New(deps.Pool)}
+	shippingRates := &shippingHandler{svc: svc, prov: deps.Shipping, origin: deps.StoreOrigin}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
 		r.Get("/products/{id}", publicProducts.get)
 		r.Post("/cart/validate", cart.validate)
 		r.With(RequireUser(deps.Verifier)).Post("/vouchers/check", vouchers.check)
+		r.With(RequireUser(deps.Verifier)).Post("/shipping/rates", shippingRates.rates)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
 			r.Post("/categories", categories.create)
