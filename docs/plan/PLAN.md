@@ -1224,9 +1224,9 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 1: Database, migrasi, sqlc, seed (6 task)
 
-- [ ] T03 Migrasi katalog dan stok — [T03-migration-catalog.md](tasks/T03-migration-catalog.md)
-- [ ] T04 Migrasi voucher, order, pembayaran, pengiriman — [T04-migration-commerce.md](tasks/T04-migration-commerce.md)
-- [ ] T05 Migrasi refund dan retur — [T05-migration-refund-return.md](tasks/T05-migration-refund-return.md)
+- [x] T03 Migrasi katalog dan stok — [T03-migration-catalog.md](tasks/T03-migration-catalog.md)
+- [x] T04 Migrasi voucher, order, pembayaran, pengiriman — [T04-migration-commerce.md](tasks/T04-migration-commerce.md)
+- [x] T05 Migrasi refund dan retur — [T05-migration-refund-return.md](tasks/T05-migration-refund-return.md)
 - [ ] T06 Pool pgx, helper WithTx dan helper test database — [T06-db-pool-withtx.md](tasks/T06-db-pool-withtx.md)
 - [ ] T07 Konfigurasi sqlc — [T07-sqlc-setup.md](tasks/T07-sqlc-setup.md)
 - [ ] T08 Seed data contoh (`cmd/seed`) — [T08-seed-data.md](tasks/T08-seed-data.md)
@@ -1375,3 +1375,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T01: port host PostgreSQL 5442 (bukan 5432) — 5432 sudah dipakai container lain di mesin ini; semua contoh URL database memakai `localhost:5442`.
 - T01: target `lint` dan `test-api` dilewati jika folder `backend` belum ada — agar `make check` lulus sebelum T02.
 - T01: Go tidak terpasang di mesin; toolchain diunduh ke `.tools/go` (di-gitignore) dan dipakai lewat PATH.
+- T03: URL database di perintah verifikasi memakai port 5442 (lihat deviasi T01).

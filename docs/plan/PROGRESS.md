@@ -5,3 +5,5 @@ Remote: https://github.com/indras87/ecommerce-core
 
 T01 | selesai | compose (postgres:5442, mailpit), Makefile, .gitignore, README | docker compose config -q; make up; psql ecommerce_test select 1; make check
 T02 | selesai | module Go, tool sqlc+goose, config dari env dengan test | go test ./internal/config/...; go build ./...; go tool sqlc version; go tool goose -version
+Fase 0 | pushed | 5b5c94c
+T03 | selesai | migrasi katalog+stok, db.Migrate embed | goose up/down/up; psql \d product_variants; go build ./...
