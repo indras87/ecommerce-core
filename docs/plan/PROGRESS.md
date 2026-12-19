@@ -7,3 +7,4 @@ T01 | selesai | compose (postgres:5442, mailpit), Makefile, .gitignore, README |
 T02 | selesai | module Go, tool sqlc+goose, config dari env dengan test | go test ./internal/config/...; go build ./...; go tool sqlc version; go tool goose -version
 Fase 0 | pushed | 5b5c94c
 T03 | selesai | migrasi katalog+stok, db.Migrate embed | goose up/down/up; psql \d product_variants; go build ./...
+T04 | selesai | migrasi voucher, order, pembayaran, pengiriman | goose up/down/up; psql \d orders, \d voucher_redemptions
