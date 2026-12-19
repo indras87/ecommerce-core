@@ -137,3 +137,86 @@ func MakeOrderRow(t *testing.T, pool *pgxpool.Pool, userID string) int64 {
 	}
 	return id
 }
+
+type ItemOpts struct {
+	VariantID int64
+	Quantity  int32
+}
+
+type OrderOpts struct {
+	Status      string // default pending_payment
+	UserID      string // default "u1"
+	Items       []ItemOpts
+	VoucherCode string // voucher harus sudah ada (MakeVoucher); dicatat sebagai redemption aktif
+}
+
+// MakeOrderWithItems menyisipkan order, item (snapshot dari varian), payment dan redemption opsional,
+// lalu mengurangi stok varian seolah checkout. Payment berstatus pending kecuali order bukan pending_payment.
+// Ongkir 10000, tanpa diskon barang.
+func MakeOrderWithItems(t *testing.T, pool *pgxpool.Pool, o OrderOpts) int64 {
+	t.Helper()
+	ctx := context.Background()
+	if o.Status == "" {
+		o.Status = "pending_payment"
+	}
+	if o.UserID == "" {
+		o.UserID = "u1"
+	}
+	type line struct {
+		ItemOpts
+		sku, size, color, name string
+		price                  int64
+	}
+	var lines []line
+	var subtotal int64
+	for _, it := range o.Items {
+		l := line{ItemOpts: it}
+		err := pool.QueryRow(ctx, `SELECT v.sku, v.size, v.color, v.price, p.name FROM product_variants v
+			JOIN products p ON p.id = v.product_id WHERE v.id = $1`, it.VariantID).Scan(&l.sku, &l.size, &l.color, &l.price, &l.name)
+		if err != nil {
+			t.Fatalf("MakeOrderWithItems varian %d: %v", it.VariantID, err)
+		}
+		subtotal += l.price * int64(it.Quantity)
+		lines = append(lines, l)
+	}
+	const shipping = 10000
+	var voucherCode any
+	if o.VoucherCode != "" {
+		voucherCode = o.VoucherCode
+	}
+	var orderID int64
+	err := pool.QueryRow(ctx,
+		`INSERT INTO orders (user_id, customer_email, status, recipient_name, phone, address, district, city, province,
+		   postal_code, shipping_courier, shipping_service, subtotal, shipping_cost, total, voucher_code)
+		 VALUES ($1, 'u@x.id', $2, 'Budi Santoso', '081234567890', 'Jl. Merdeka 1', 'Menteng', 'Jakarta Pusat',
+		   'DKI Jakarta', '10310', 'DUMMY', 'REG', $3, $4, $5, $6) RETURNING id`,
+		o.UserID, o.Status, subtotal, shipping, subtotal+shipping, voucherCode).Scan(&orderID)
+	if err != nil {
+		t.Fatalf("MakeOrderWithItems order: %v", err)
+	}
+	for _, l := range lines {
+		if _, err := pool.Exec(ctx, `INSERT INTO order_items (order_id, variant_id, product_name, sku, size, color, unit_price, quantity)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, orderID, l.VariantID, l.name, l.sku, l.size, l.color, l.price, l.Quantity); err != nil {
+			t.Fatalf("MakeOrderWithItems item: %v", err)
+		}
+		if _, err := pool.Exec(ctx, `UPDATE product_variants SET stock = stock - $2 WHERE id = $1`, l.VariantID, l.Quantity); err != nil {
+			t.Fatalf("MakeOrderWithItems stok varian %d: %v", l.VariantID, err)
+		}
+	}
+	payStatus := "pending"
+	if o.Status != "pending_payment" && o.Status != "cancelled" {
+		payStatus = "paid"
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO payments (order_id, provider, reference, status, amount, expires_at)
+		VALUES ($1, 'dummy', $2, $3, $4, now() + interval '30 minutes')`,
+		orderID, fmt.Sprintf("PAY-%d", seq.Add(1)), payStatus, subtotal+shipping); err != nil {
+		t.Fatalf("MakeOrderWithItems payment: %v", err)
+	}
+	if o.VoucherCode != "" {
+		if _, err := pool.Exec(ctx, `INSERT INTO voucher_redemptions (voucher_id, order_id, user_id, discount_amount)
+			SELECT id, $2, $3, 0 FROM vouchers WHERE code = $1`, o.VoucherCode, orderID, o.UserID); err != nil {
+			t.Fatalf("MakeOrderWithItems redemption: %v", err)
+		}
+	}
+	return orderID
+}
