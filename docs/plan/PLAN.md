@@ -1239,7 +1239,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 3: Produk, varian dan kategori (6 task)
 
-- [ ] T12 Kategori: query, service, endpoint publik dan admin — [T12-categories.md](tasks/T12-categories.md)
+- [x] T12 Kategori: query, service, endpoint publik dan admin — [T12-categories.md](tasks/T12-categories.md)
 - [ ] T13 Inti stok: Apply dengan catatan pergerakan — [T13-inventory-ledger.md](tasks/T13-inventory-ledger.md)
 - [ ] T14 Produk admin: tambah, daftar dan detail — [T14-product-create.md](tasks/T14-product-create.md)
 - [ ] T15 Produk admin: ubah, hapus, dan CRUD varian — [T15-product-update-variants.md](tasks/T15-product-update-variants.md)

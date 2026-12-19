@@ -24,6 +24,11 @@ func ErrUnprocessable(code, msg string) *APIError {
 	return &APIError{http.StatusUnprocessableEntity, code, msg}
 }
 
+// ErrValidation menghasilkan 400 validation_error dengan pesan "field: pesan".
+func ErrValidation(field, msg string) *APIError {
+	return ErrBadRequest("validation_error", field+": "+msg)
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

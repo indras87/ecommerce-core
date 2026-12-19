@@ -11,12 +11,16 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"ecommerce-core/backend/internal/auth"
+	"ecommerce-core/backend/internal/catalog"
 )
 
 // Deps berisi dependensi handler. Field ditambah di task berikutnya.
 type Deps struct {
 	Pool        *pgxpool.Pool
 	CORSOrigins []string
+	Verifier    auth.Verifier
 }
 
 func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
@@ -37,6 +41,17 @@ func NewRouter(deps Deps) http.Handler {
 		WriteError(w, &APIError{http.StatusMethodNotAllowed, "method_not_allowed", "Metode tidak diizinkan"})
 	})
 	r.Get("/health", health(deps.Pool))
+
+	categories := &categoryHandler{svc: catalog.NewService(deps.Pool)}
+	r.Route("/api", func(r chi.Router) {
+		r.Get("/categories", categories.list)
+		r.Route("/admin", func(r chi.Router) {
+			r.Use(RequireAdmin(deps.Verifier))
+			r.Post("/categories", categories.create)
+			r.Put("/categories/{id}", categories.update)
+			r.Delete("/categories/{id}", categories.delete)
+		})
+	})
 	return r
 }
 
