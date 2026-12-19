@@ -1229,7 +1229,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T05 Migrasi refund dan retur — [T05-migration-refund-return.md](tasks/T05-migration-refund-return.md)
 - [x] T06 Pool pgx, helper WithTx dan helper test database — [T06-db-pool-withtx.md](tasks/T06-db-pool-withtx.md)
 - [x] T07 Konfigurasi sqlc — [T07-sqlc-setup.md](tasks/T07-sqlc-setup.md)
-- [ ] T08 Seed data contoh (`cmd/seed`) — [T08-seed-data.md](tasks/T08-seed-data.md)
+- [x] T08 Seed data contoh (`cmd/seed`) — [T08-seed-data.md](tasks/T08-seed-data.md)
 
 ### Fase 2: Kerangka HTTP, config, error, auth (3 task)
 
