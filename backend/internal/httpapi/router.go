@@ -46,10 +46,12 @@ func NewRouter(deps Deps) http.Handler {
 	categories := &categoryHandler{svc: svc}
 	products := &productAdminHandler{svc: svc}
 	publicProducts := &productPublicHandler{svc: svc}
+	cart := &cartHandler{svc: svc}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
 		r.Get("/products/{id}", publicProducts.get)
+		r.Post("/cart/validate", cart.validate)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
 			r.Post("/categories", categories.create)

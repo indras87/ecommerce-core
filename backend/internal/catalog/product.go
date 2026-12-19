@@ -404,3 +404,8 @@ func (s *Service) GetPublicProduct(ctx context.Context, id int64) (ProductDetail
 	}
 	return d, nil
 }
+
+// VariantsByIDs mengembalikan varian beserta nama produk dan gambar. Id yang tidak ada tidak dikembalikan.
+func (s *Service) VariantsByIDs(ctx context.Context, ids []int64) ([]gen.GetVariantsByIDsRow, error) {
+	return s.q.GetVariantsByIDs(ctx, ids)
+}

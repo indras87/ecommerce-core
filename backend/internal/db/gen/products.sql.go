@@ -117,6 +117,53 @@ func (q *Queries) GetProduct(ctx context.Context, id int64) (GetProductRow, erro
 	return i, err
 }
 
+const getVariantsByIDs = `-- name: GetVariantsByIDs :many
+SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+WHERE v.id = ANY($1::bigint[])
+`
+
+type GetVariantsByIDsRow struct {
+	ID          int64
+	Sku         string
+	Size        string
+	Color       string
+	Price       int64
+	Stock       int32
+	ProductName string
+	Images      []byte
+}
+
+func (q *Queries) GetVariantsByIDs(ctx context.Context, ids []int64) ([]GetVariantsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, getVariantsByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetVariantsByIDsRow{}
+	for rows.Next() {
+		var i GetVariantsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Sku,
+			&i.Size,
+			&i.Color,
+			&i.Price,
+			&i.Stock,
+			&i.ProductName,
+			&i.Images,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertProduct = `-- name: InsertProduct :one
 INSERT INTO products (name, slug, short_description, description, category_id, weight_grams, images)
 VALUES ($1, $2, $3, $4, $5, $6, $7)

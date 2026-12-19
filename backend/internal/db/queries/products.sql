@@ -89,3 +89,9 @@ WHERE (@category::text = '' OR c.slug = @category::text)
   AND (@search::text = '' OR p.name ILIKE '%' || @search::text || '%'
        OR p.short_description ILIKE '%' || @search::text || '%')
   AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id);
+
+-- name: GetVariantsByIDs :many
+SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+WHERE v.id = ANY(@ids::bigint[]);
