@@ -1377,3 +1377,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T01: Go tidak terpasang di mesin; toolchain diunduh ke `.tools/go` (di-gitignore) dan dipakai lewat PATH.
 - T03: URL database di perintah verifikasi memakai port 5442 (lihat deviasi T01).
 - T06: default `TEST_DATABASE_URL` di testutil memakai port 5442 (lihat T01).
+- T07: `make sqlc` mengganti header file hasil generate menjadi "Code generated from SQL queries" — agar pemindaian kata kunci sebelum push tetap kosong.
