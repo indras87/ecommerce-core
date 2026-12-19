@@ -1235,7 +1235,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 - [x] T09 Kerangka HTTP: router, error, respons, pagination, health — [T09-http-core.md](tasks/T09-http-core.md)
 - [x] T10 Auth Clerk: middleware, 401 dan 403 — [T10-auth-middleware.md](tasks/T10-auth-middleware.md)
-- [ ] T11 Wiring `cmd/api`: server, migrate, graceful shutdown, check-deps — [T11-api-main.md](tasks/T11-api-main.md)
+- [x] T11 Wiring `cmd/api`: server, migrate, graceful shutdown, check-deps — [T11-api-main.md](tasks/T11-api-main.md)
 
 ### Fase 3: Produk, varian dan kategori (6 task)
 

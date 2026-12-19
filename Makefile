@@ -40,7 +40,7 @@ lint:
 	if [ -d web ]; then pnpm --dir web -r --if-present lint; fi
 
 check-deps:
-	@echo skip
+	cd backend && sh scripts/check-deps.sh
 
 check-guards:
 	@echo skip
