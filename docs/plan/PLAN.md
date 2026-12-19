@@ -1259,7 +1259,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 6: Domain order: transisi status dan perhitungan total (2 task)
 
-- [ ] T23 Domain order: transisi status dan total — [T23-order-rules.md](tasks/T23-order-rules.md)
+- [x] T23 Domain order: transisi status dan total — [T23-order-rules.md](tasks/T23-order-rules.md)
 - [ ] T24 Pembatalan order tepat sekali (stok dan voucher kembali) — [T24-order-cancel.md](tasks/T24-order-cancel.md)
 
 ### Fase 7: Shipping interface dan dummy, cek ongkir (2 task)
