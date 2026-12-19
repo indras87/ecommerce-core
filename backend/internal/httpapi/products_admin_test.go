@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"ecommerce-core/backend/internal/testutil"
@@ -302,5 +303,39 @@ func TestUpdateAndDeleteProduct(t *testing.T) {
 	}
 	if rec := do(h, "DELETE", path, "user", ""); rec.Code != 403 {
 		t.Errorf("hapus oleh user: %d", rec.Code)
+	}
+}
+
+// Nama sama dibuat bersamaan: semua berhasil dengan slug berbeda (tanpa 500 karena slug ganda).
+func TestCreateProductConcurrentSameNameGetsUniqueSlugs(t *testing.T) {
+	h, pool := newAPI(t)
+	testutil.MakeCategory(t, pool, "kaos")
+	const workers = 8
+	slugs := make([]string, workers)
+	codes := make([]int, workers)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			body := strings.Replace(kaosBody, `"sku":"KP-M-BLK"`, `"sku":"KP-M-`+itoa(int64(i))+`"`, 1)
+			body = strings.Replace(body, `"sku":"KP-XL-BLK"`, `"sku":"KP-XL-`+itoa(int64(i))+`"`, 1)
+			rec := do(h, "POST", "/api/admin/products", "admin", body)
+			codes[i] = rec.Code
+			if rec.Code == http.StatusCreated {
+				slugs[i], _ = decodeMap(t, rec)["slug"].(string)
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	seen := map[string]bool{}
+	for i := range workers {
+		if codes[i] != http.StatusCreated || seen[slugs[i]] {
+			t.Fatalf("worker %d: status %d slug %q (sudah dipakai: %v)", i, codes[i], slugs[i], seen[slugs[i]])
+		}
+		seen[slugs[i]] = true
 	}
 }

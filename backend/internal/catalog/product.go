@@ -206,6 +206,10 @@ func (s *Service) CreateProduct(ctx context.Context, in ProductInput, variants [
 		if err != nil {
 			return err
 		}
+		// Serialkan pembuatan produk: dua nama sama bersamaan tidak boleh memilih slug yang sama.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('products.slug'))`); err != nil {
+			return err
+		}
 		slug, err := freeSlug(ctx, q, Slugify(in.Name))
 		if err != nil {
 			return err
