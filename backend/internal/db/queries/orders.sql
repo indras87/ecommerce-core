@@ -12,3 +12,31 @@ UPDATE orders SET status = @status, updated_at = now() WHERE id = @id;
 
 -- name: SetPaymentStatusByOrder :exec
 UPDATE payments SET status = @status, updated_at = now() WHERE order_id = @order_id AND status = 'pending';
+
+-- name: LockVariantsForCheckout :many
+-- Urutan id naik wajib (aturan urutan lock); hanya baris varian yang dikunci.
+SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+WHERE v.id = ANY(@ids::bigint[])
+ORDER BY v.id
+FOR UPDATE OF v;
+
+-- name: InsertOrder :one
+INSERT INTO orders (user_id, customer_email, customer_name, status, recipient_name, phone, address, district, city,
+  province, postal_code, area_id, shipping_courier, shipping_service, subtotal, item_discount, shipping_cost,
+  shipping_discount, total, voucher_code)
+VALUES (@user_id, @customer_email, @customer_name, 'pending_payment', @recipient_name, @phone, @address, @district, @city,
+  @province, @postal_code, @area_id, @shipping_courier, @shipping_service, @subtotal, @item_discount, @shipping_cost,
+  @shipping_discount, @total, @voucher_code)
+RETURNING id;
+
+-- name: InsertOrderItem :one
+INSERT INTO order_items (order_id, variant_id, product_name, sku, size, color, image_url, unit_price, quantity)
+VALUES (@order_id, @variant_id, @product_name, @sku, @size, @color, @image_url, @unit_price, @quantity)
+RETURNING id;
+
+-- name: InsertPayment :one
+INSERT INTO payments (order_id, provider, reference, status, amount, expires_at)
+VALUES (@order_id, @provider, @reference, 'pending', @amount, @expires_at)
+RETURNING id;

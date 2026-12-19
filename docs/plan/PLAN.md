@@ -1270,7 +1270,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 ### Fase 8: Payment interface dan dummy, checkout (3 task)
 
 - [x] T27 Interface payment dan provider dummy (termasuk halaman dummy) — [T27-payment-provider.md](tasks/T27-payment-provider.md)
-- [ ] T28 Checkout: transaksi stok, voucher, order dan pembayaran — [T28-checkout-service.md](tasks/T28-checkout-service.md)
+- [x] T28 Checkout: transaksi stok, voucher, order dan pembayaran — [T28-checkout-service.md](tasks/T28-checkout-service.md)
 - [ ] T29 Endpoint checkout dan kompensasi provider gagal — [T29-checkout-endpoint.md](tasks/T29-checkout-endpoint.md)
 
 ### Fase 9: Webhook pembayaran dan pengiriman, job kedaluwarsa, email (5 task)
@@ -1387,3 +1387,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T26: query GetVariantsByIDs ditambah kolom `p.weight_grams` (kode sqlc di-generate ulang) — endpoint rates menghitung berat dari database tanpa query baru. Hasil `Rates` provider dipetakan apa adanya; error provider dicatat ke log dan client hanya menerima pesan generik 502.
 - Fase 7 review: Address.Validate memangkas spasi sebelum menghitung panjang, dan uji batas quantity/jumlah item/variantId ditambah di TestShippingRatesValidation — alamat berisi spasi saja lolos sebelumnya dan batas input belum terlindungi test.
 - T27: field `Payment`, `PaymentPages`, `StoreURL` ditambahkan ke `Deps` sekarang (bukan T29) — main.go butuh tempat menyimpan provider agar kompilasi lulus; pemasangan `PaymentPages` di router tetap di T29. Redirect `return` di halaman dummy dicocokkan dengan schema+host StoreURL (bukan awalan string) — awalan string meloloskan `http://localhost:4321.evil.example`.
+- T28: `order.Service` mendapat field `Shipping` dan `Origin` (diisi wiring) agar Checkout menghitung ongkir sendiri; `CheckoutInput.PaymentProvider` ditambah untuk kolom `payments.provider`; `CheckoutResult.Items` ditambah untuk daftar barang ke provider; kesalahan input memakai `*order.InputError{Code,Message}` dan kegagalan provider pengiriman `order.ErrShippingProvider`. `testutil/factory.go` tidak diubah karena helper yang ada sudah cukup. Test voucher konkuren memakai varian berbeda per pembeli supaya lock voucher (bukan lock varian) yang diuji; kedua test konkuren sudah diuji mutasi (hapus FOR UPDATE → gagal).

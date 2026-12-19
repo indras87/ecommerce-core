@@ -7,6 +7,8 @@ package gen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getOrderForUpdate = `-- name: GetOrderForUpdate :one
@@ -46,6 +48,65 @@ func (q *Queries) GetOrderForUpdate(ctx context.Context, id int64) (Order, error
 	return i, err
 }
 
+const insertOrder = `-- name: InsertOrder :one
+INSERT INTO orders (user_id, customer_email, customer_name, status, recipient_name, phone, address, district, city,
+  province, postal_code, area_id, shipping_courier, shipping_service, subtotal, item_discount, shipping_cost,
+  shipping_discount, total, voucher_code)
+VALUES ($1, $2, $3, 'pending_payment', $4, $5, $6, $7, $8,
+  $9, $10, $11, $12, $13, $14, $15, $16,
+  $17, $18, $19)
+RETURNING id
+`
+
+type InsertOrderParams struct {
+	UserID           string
+	CustomerEmail    string
+	CustomerName     string
+	RecipientName    string
+	Phone            string
+	Address          string
+	District         string
+	City             string
+	Province         string
+	PostalCode       string
+	AreaID           pgtype.Text
+	ShippingCourier  string
+	ShippingService  string
+	Subtotal         int64
+	ItemDiscount     int64
+	ShippingCost     int64
+	ShippingDiscount int64
+	Total            int64
+	VoucherCode      pgtype.Text
+}
+
+func (q *Queries) InsertOrder(ctx context.Context, arg InsertOrderParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertOrder,
+		arg.UserID,
+		arg.CustomerEmail,
+		arg.CustomerName,
+		arg.RecipientName,
+		arg.Phone,
+		arg.Address,
+		arg.District,
+		arg.City,
+		arg.Province,
+		arg.PostalCode,
+		arg.AreaID,
+		arg.ShippingCourier,
+		arg.ShippingService,
+		arg.Subtotal,
+		arg.ItemDiscount,
+		arg.ShippingCost,
+		arg.ShippingDiscount,
+		arg.Total,
+		arg.VoucherCode,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const insertOrderEvent = `-- name: InsertOrderEvent :exec
 INSERT INTO order_events (order_id, event_type, data) VALUES ($1, $2, $3)
 `
@@ -59,6 +120,68 @@ type InsertOrderEventParams struct {
 func (q *Queries) InsertOrderEvent(ctx context.Context, arg InsertOrderEventParams) error {
 	_, err := q.db.Exec(ctx, insertOrderEvent, arg.OrderID, arg.EventType, arg.Data)
 	return err
+}
+
+const insertOrderItem = `-- name: InsertOrderItem :one
+INSERT INTO order_items (order_id, variant_id, product_name, sku, size, color, image_url, unit_price, quantity)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id
+`
+
+type InsertOrderItemParams struct {
+	OrderID     int64
+	VariantID   pgtype.Int8
+	ProductName string
+	Sku         string
+	Size        string
+	Color       string
+	ImageUrl    string
+	UnitPrice   int64
+	Quantity    int32
+}
+
+func (q *Queries) InsertOrderItem(ctx context.Context, arg InsertOrderItemParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertOrderItem,
+		arg.OrderID,
+		arg.VariantID,
+		arg.ProductName,
+		arg.Sku,
+		arg.Size,
+		arg.Color,
+		arg.ImageUrl,
+		arg.UnitPrice,
+		arg.Quantity,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const insertPayment = `-- name: InsertPayment :one
+INSERT INTO payments (order_id, provider, reference, status, amount, expires_at)
+VALUES ($1, $2, $3, 'pending', $4, $5)
+RETURNING id
+`
+
+type InsertPaymentParams struct {
+	OrderID   int64
+	Provider  string
+	Reference string
+	Amount    int64
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) InsertPayment(ctx context.Context, arg InsertPaymentParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertPayment,
+		arg.OrderID,
+		arg.Provider,
+		arg.Reference,
+		arg.Amount,
+		arg.ExpiresAt,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const listOrderItems = `-- name: ListOrderItems :many
@@ -86,6 +209,56 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderID int64) ([]OrderIte
 			&i.UnitPrice,
 			&i.Quantity,
 			&i.RestockedQty,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockVariantsForCheckout = `-- name: LockVariantsForCheckout :many
+SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+WHERE v.id = ANY($1::bigint[])
+ORDER BY v.id
+FOR UPDATE OF v
+`
+
+type LockVariantsForCheckoutRow struct {
+	ID          int64
+	Sku         string
+	Size        string
+	Color       string
+	Price       int64
+	Stock       int32
+	ProductName string
+	Images      []byte
+}
+
+// Urutan id naik wajib (aturan urutan lock); hanya baris varian yang dikunci.
+func (q *Queries) LockVariantsForCheckout(ctx context.Context, ids []int64) ([]LockVariantsForCheckoutRow, error) {
+	rows, err := q.db.Query(ctx, lockVariantsForCheckout, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockVariantsForCheckoutRow{}
+	for rows.Next() {
+		var i LockVariantsForCheckoutRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Sku,
+			&i.Size,
+			&i.Color,
+			&i.Price,
+			&i.Stock,
+			&i.ProductName,
+			&i.Images,
 		); err != nil {
 			return nil, err
 		}

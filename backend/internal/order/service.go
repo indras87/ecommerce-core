@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"ecommerce-core/backend/internal/shipping"
 )
 
 // Service menjalankan operasi order. Clock dan PaymentTTL disuntik agar bisa dites.
@@ -11,6 +13,9 @@ type Service struct {
 	Pool       *pgxpool.Pool
 	Clock      func() time.Time
 	PaymentTTL time.Duration
+	// Shipping dan Origin dipakai Checkout untuk menghitung ulang ongkir di server; diisi oleh wiring.
+	Shipping shipping.Provider
+	Origin   shipping.Origin
 }
 
 // NewService membuat Service; clock nil berarti time.Now.
