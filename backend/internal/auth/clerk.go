@@ -22,12 +22,18 @@ type clerkVerifier struct {
 	mw func(http.Handler) http.Handler
 }
 
-func NewClerkVerifier(secretKey string) Verifier {
+// NewClerkVerifier memverifikasi token sesi Clerk. Jika authorizedParties tidak kosong
+// (origin dari CORS_ALLOWED_ORIGINS), claim azp token harus salah satunya. Token tanpa
+// azp lolos karena SDK Clerk memperlakukan claim itu opsional.
+// opts hanya untuk test (misalnya JWKSClient).
+func NewClerkVerifier(secretKey string, authorizedParties []string, opts ...clerkhttp.AuthorizationOption) Verifier {
 	clerk.SetKey(secretKey)
-	return &clerkVerifier{mw: clerkhttp.WithHeaderAuthorization(
+	all := append([]clerkhttp.AuthorizationOption{
 		clerkhttp.CustomClaimsConstructor(func(context.Context) any { return &customClaims{} }),
 		clerkhttp.AuthorizationFailureHandler(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})),
-	)}
+		clerkhttp.AuthorizedPartyMatches(authorizedParties...),
+	}, opts...)
+	return &clerkVerifier{mw: clerkhttp.WithHeaderAuthorization(all...)}
 }
 
 func (c *clerkVerifier) Verify(r *http.Request) (Principal, bool) {

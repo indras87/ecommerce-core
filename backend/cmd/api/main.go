@@ -54,7 +54,7 @@ func run() error {
 	}
 	defer pool.Close()
 
-	verifier := auth.NewClerkVerifier(cfg.ClerkSecretKey)
+	verifier := auth.NewClerkVerifier(cfg.ClerkSecretKey, cfg.CORSAllowedOrigins)
 	_ = verifier // dipakai handler mulai task berikutnya
 
 	// WIRING: provider dipilih di sini

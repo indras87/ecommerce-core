@@ -1,9 +1,19 @@
 package auth_test
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
+
+	"github.com/clerk/clerk-sdk-go/v2"
+	"github.com/clerk/clerk-sdk-go/v2/clerktest"
+	clerkhttp "github.com/clerk/clerk-sdk-go/v2/http"
+	"github.com/clerk/clerk-sdk-go/v2/jwks"
+	"github.com/go-jose/go-jose/v4"
+	"github.com/go-jose/go-jose/v4/jwt"
 
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/httpapi"
@@ -59,8 +69,57 @@ func TestRequireAdminOK(t *testing.T) {
 
 // Token tanpa kunci valid harus ditolak tanpa panggilan jaringan.
 func TestClerkVerifierRejectsMissingToken(t *testing.T) {
-	v := auth.NewClerkVerifier("sk_test_dummy")
+	v := auth.NewClerkVerifier("sk_test_dummy", nil)
 	if _, ok := v.Verify(httptest.NewRequest("GET", "/", nil)); ok {
 		t.Fatal("tanpa header harus ditolak")
+	}
+}
+
+// Token bertanda tangan valid dengan azp di luar daftar origin harus ditolak.
+func TestClerkVerifierAuthorizedParty(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := jose.NewSigner(
+		jose.SigningKey{Algorithm: jose.RS256, Key: key},
+		(&jose.SignerOptions{}).WithType("JWT").WithHeader("kid", "kid1"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(clerktest.ConvertToJWKS(t, &key.PublicKey, "kid1"))
+	}))
+	defer api.Close()
+	client := &jwks.Client{Backend: clerk.NewBackend(&clerk.BackendConfig{HTTPClient: api.Client(), URL: &api.URL})}
+	v := auth.NewClerkVerifier("sk_test_dummy", []string{"http://localhost:4321", "http://localhost:4322"}, clerkhttp.JWKSClient(client))
+
+	token := func(azp string) string {
+		c := map[string]any{"sub": "user_1", "sid": "sess_1", "iss": "https://clerk.example.com", "exp": time.Now().Add(time.Hour).Unix()}
+		if azp != "" {
+			c["azp"] = azp
+		}
+		s, err := jwt.Signed(signer).Claims(c).Serialize()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	for _, tc := range []struct {
+		azp  string
+		want bool
+	}{
+		{"http://localhost:4321", true},
+		{"http://localhost:4322", true},
+		{"http://evil.example", false},
+		{"", true}, // shortcut SDK: azp kosong lolos
+	} {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("Authorization", "Bearer "+token(tc.azp))
+		p, ok := v.Verify(req)
+		if ok != tc.want || (ok && p.UserID != "user_1") {
+			t.Errorf("azp %q: ok=%v want %v", tc.azp, ok, tc.want)
+		}
 	}
 }

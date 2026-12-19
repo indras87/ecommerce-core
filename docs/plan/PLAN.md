@@ -25,7 +25,7 @@ Dokumen ini adalah sumber kebenaran untuk membangun `ecommerce-core`. Setiap lan
 - Test e2e browser.
 - Penanganan otomatis pembayaran yang masuk setelah order dibatalkan (dicatat sebagai event dan log error; admin menanganinya manual).
 
-**Acuan (hanya dibaca):** `/Users/indragunawanw/ai_workspace/microservices-ecommerce`. Aturan validasi diambil dari `packages/types/src/*.ts` proyek itu (dirangkum di bagian 4).
+**Acuan (hanya dibaca):** `../microservices-ecommerce`. Aturan validasi diambil dari `packages/types/src/*.ts` proyek itu (dirangkum di bagian 4).
 
 ## 2. Keputusan
 
@@ -1379,3 +1379,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T06: default `TEST_DATABASE_URL` di testutil memakai port 5442 (lihat T01).
 - T07: `make sqlc` mengganti header file hasil generate menjadi "Code generated from SQL queries" — agar pemindaian kata kunci sebelum push tetap kosong.
 - T09: `DecodeJSON(w, r, dst)` menerima `w` — dibutuhkan `http.MaxBytesReader`.
+- T10 (sebelum T12): `NewClerkVerifier(secretKey, authorizedParties, opts...)` kini memeriksa claim `azp` dengan `clerkhttp.AuthorizedPartyMatches` memakai origin dari `CORS_ALLOWED_ORIGINS` — token yang ditandatangani valid tapi dari origin lain ditolak. Token tanpa `azp` tetap lolos (perilaku SDK). `opts` hanya untuk test (JWKSClient); test memakai JWKS palsu lokal.
