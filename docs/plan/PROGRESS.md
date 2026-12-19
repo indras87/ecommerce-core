@@ -27,3 +27,4 @@ T17 | selesai | POST /api/cart/validate: harga dan stok dari database, urutan di
 T18 | selesai | GET stok admin: varian (cari nama/SKU), stok menipis (batas inklusif dari LOW_STOCK_THRESHOLD), riwayat movement dengan filter variantId | go test -p 1 -run "LowStock|Movements|InventoryRead" ./internal/httpapi/ (lulus)
 Fase 3 | pushed | f9051f3
 T19 | selesai | POST penyesuaian stok admin: delta dan catatan tervalidasi, lewat inventory.Apply, 409 insufficient_stock, adminUserId tercatat | go test -p 1 -race ./internal/inventory/... ./internal/httpapi/... (lulus)
+Fase 4 | pushed | 4399623
