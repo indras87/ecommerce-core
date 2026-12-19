@@ -1269,7 +1269,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 8: Payment interface dan dummy, checkout (3 task)
 
-- [ ] T27 Interface payment dan provider dummy (termasuk halaman dummy) — [T27-payment-provider.md](tasks/T27-payment-provider.md)
+- [x] T27 Interface payment dan provider dummy (termasuk halaman dummy) — [T27-payment-provider.md](tasks/T27-payment-provider.md)
 - [ ] T28 Checkout: transaksi stok, voucher, order dan pembayaran — [T28-checkout-service.md](tasks/T28-checkout-service.md)
 - [ ] T29 Endpoint checkout dan kompensasi provider gagal — [T29-checkout-endpoint.md](tasks/T29-checkout-endpoint.md)
 
@@ -1386,3 +1386,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T14 (perbaikan saat tinjau): CreateProduct mengambil advisory lock transaksi sebelum memilih slug — dua produk bernama sama yang dibuat bersamaan sebelumnya bisa gagal 500 karena slug ganda.
 - T26: query GetVariantsByIDs ditambah kolom `p.weight_grams` (kode sqlc di-generate ulang) — endpoint rates menghitung berat dari database tanpa query baru. Hasil `Rates` provider dipetakan apa adanya; error provider dicatat ke log dan client hanya menerima pesan generik 502.
 - Fase 7 review: Address.Validate memangkas spasi sebelum menghitung panjang, dan uji batas quantity/jumlah item/variantId ditambah di TestShippingRatesValidation — alamat berisi spasi saja lolos sebelumnya dan batas input belum terlindungi test.
+- T27: field `Payment`, `PaymentPages`, `StoreURL` ditambahkan ke `Deps` sekarang (bukan T29) — main.go butuh tempat menyimpan provider agar kompilasi lulus; pemasangan `PaymentPages` di router tetap di T29. Redirect `return` di halaman dummy dicocokkan dengan schema+host StoreURL (bukan awalan string) — awalan string meloloskan `http://localhost:4321.evil.example`.

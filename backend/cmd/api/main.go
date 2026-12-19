@@ -16,6 +16,8 @@ import (
 	"ecommerce-core/backend/internal/config"
 	"ecommerce-core/backend/internal/db"
 	"ecommerce-core/backend/internal/httpapi"
+	"ecommerce-core/backend/internal/payment"
+	paydummy "ecommerce-core/backend/internal/payment/dummy"
 	"ecommerce-core/backend/internal/shipping"
 	shipdummy "ecommerce-core/backend/internal/shipping/dummy"
 )
@@ -60,6 +62,17 @@ func run() error {
 	verifier := auth.NewClerkVerifier(cfg.ClerkSecretKey, cfg.CORSAllowedOrigins)
 
 	// WIRING: provider dipilih di sini
+	var (
+		payProv  payment.Provider
+		payPages http.Handler
+	)
+	switch cfg.PaymentProvider {
+	case "dummy":
+		p := paydummy.New(cfg.DummyPaymentSecret, cfg.PublicBaseURL, cfg.StoreURL, cfg.PublicBaseURL+"/webhooks/payments/dummy")
+		payProv, payPages = p, p.Handler()
+	default:
+		return fmt.Errorf("PAYMENT_PROVIDER %q tidak dikenal", cfg.PaymentProvider)
+	}
 	var shipProv shipping.Provider
 	switch cfg.ShippingProvider {
 	case "dummy":
@@ -71,7 +84,8 @@ func run() error {
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
-			Shipping: shipProv, StoreOrigin: shipping.Origin{City: cfg.StoreOriginCity, PostalCode: cfg.StoreOriginPostalCode}}),
+			Shipping: shipProv, StoreOrigin: shipping.Origin{City: cfg.StoreOriginCity, PostalCode: cfg.StoreOriginPostalCode},
+			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)

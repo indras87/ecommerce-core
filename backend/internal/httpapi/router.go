@@ -15,6 +15,7 @@ import (
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/catalog"
 	"ecommerce-core/backend/internal/db/gen"
+	"ecommerce-core/backend/internal/payment"
 	"ecommerce-core/backend/internal/shipping"
 )
 
@@ -27,6 +28,9 @@ type Deps struct {
 	LowStockThreshold int
 	Shipping          shipping.Provider
 	StoreOrigin       shipping.Origin
+	Payment           payment.Provider
+	PaymentPages      http.Handler // halaman bayar provider dummy; nil jika bukan dummy
+	StoreURL          string
 }
 
 func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
