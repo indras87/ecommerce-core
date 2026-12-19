@@ -4,3 +4,4 @@ Tool: go1.27.5 (diunduh ke `.tools/go`, diabaikan git; PATH=.tools/go/bin), node
 Remote: https://github.com/indras87/ecommerce-core
 
 T01 | selesai | compose (postgres:5442, mailpit), Makefile, .gitignore, README | docker compose config -q; make up; psql ecommerce_test select 1; make check
+T02 | selesai | module Go, tool sqlc+goose, config dari env dengan test | go test ./internal/config/...; go build ./...; go tool sqlc version; go tool goose -version

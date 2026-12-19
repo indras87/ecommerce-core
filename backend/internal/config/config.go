@@ -1,0 +1,121 @@
+// Package config membaca konfigurasi backend dari environment variable.
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type Config struct {
+	AppEnv, HTTPAddr, DatabaseURL, PublicBaseURL, StoreURL, AdminURL string
+	CORSAllowedOrigins                                               []string
+	ClerkSecretKey, ClerkWebhookSecret                               string
+	SMTPHost, SMTPPort, SMTPUser, SMTPPass, SMTPFrom                 string
+	PaymentProvider, ShippingProvider                                string
+	DummyPaymentSecret, DummyShippingSecret                          string
+	PaymentTTL                                                       time.Duration
+	StoreOriginCity, StoreOriginPostalCode                           string
+	LowStockThreshold, ReturnWindowDays                              int
+	CloudinaryCloudName                                              string
+}
+
+func str(key, def string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
+func dur(key string, def time.Duration, errs *[]string) time.Duration {
+	v := str(key, "")
+	if v == "" {
+		return def
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil || d <= 0 {
+		*errs = append(*errs, key+" tidak valid")
+		return def
+	}
+	return d
+}
+
+func intv(key string, def int, errs *[]string) int {
+	v := str(key, "")
+	if v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 1 {
+		*errs = append(*errs, key+" tidak valid")
+		return def
+	}
+	return n
+}
+
+// Load membaca semua env dan mengembalikan satu error berisi semua masalah.
+func Load() (Config, error) {
+	var missing, invalid []string
+	req := func(key string) string {
+		v := str(key, "")
+		if v == "" {
+			missing = append(missing, key)
+		}
+		return v
+	}
+
+	c := Config{
+		AppEnv:                str("APP_ENV", "development"),
+		HTTPAddr:              str("HTTP_ADDR", ":8080"),
+		DatabaseURL:           req("DATABASE_URL"),
+		PublicBaseURL:         req("PUBLIC_BASE_URL"),
+		StoreURL:              req("STORE_URL"),
+		AdminURL:              req("ADMIN_URL"),
+		ClerkSecretKey:        req("CLERK_SECRET_KEY"),
+		ClerkWebhookSecret:    req("CLERK_WEBHOOK_SECRET"),
+		CloudinaryCloudName:   req("CLOUDINARY_CLOUD_NAME"),
+		StoreOriginCity:       req("STORE_ORIGIN_CITY"),
+		StoreOriginPostalCode: req("STORE_ORIGIN_POSTAL_CODE"),
+		SMTPHost:              req("SMTP_HOST"),
+		SMTPPort:              req("SMTP_PORT"),
+		SMTPFrom:              req("SMTP_FROM"),
+		SMTPUser:              str("SMTP_USER", ""),
+		SMTPPass:              str("SMTP_PASS", ""),
+		PaymentProvider:       str("PAYMENT_PROVIDER", "dummy"),
+		ShippingProvider:      str("SHIPPING_PROVIDER", "dummy"),
+		PaymentTTL:            dur("PAYMENT_TTL", 30*time.Minute, &invalid),
+		LowStockThreshold:     intv("LOW_STOCK_THRESHOLD", 5, &invalid),
+		ReturnWindowDays:      intv("RETURN_WINDOW_DAYS", 7, &invalid),
+	}
+
+	if c.PaymentProvider == "dummy" {
+		c.DummyPaymentSecret = req("DUMMY_PAYMENT_SECRET")
+	} else {
+		invalid = append(invalid, "PAYMENT_PROVIDER hanya mendukung dummy")
+	}
+	if c.ShippingProvider == "dummy" {
+		c.DummyShippingSecret = req("DUMMY_SHIPPING_SECRET")
+	} else {
+		invalid = append(invalid, "SHIPPING_PROVIDER hanya mendukung dummy")
+	}
+
+	for _, o := range strings.Split(str("CORS_ALLOWED_ORIGINS", c.StoreURL+","+c.AdminURL), ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			c.CORSAllowedOrigins = append(c.CORSAllowedOrigins, o)
+		}
+	}
+
+	var parts []string
+	if len(missing) > 0 {
+		parts = append(parts, "env wajib belum diisi: "+strings.Join(missing, ", "))
+	}
+	if len(invalid) > 0 {
+		parts = append(parts, "env tidak valid: "+strings.Join(invalid, "; "))
+	}
+	if len(parts) > 0 {
+		return Config{}, fmt.Errorf("%s", strings.Join(parts, "; "))
+	}
+	return c, nil
+}

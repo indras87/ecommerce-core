@@ -1220,7 +1220,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 ### Fase 0: Fondasi repo dan docker compose (2 task)
 
 - [x] T01 Fondasi repo: docker compose, Makefile, .gitignore — [T01-repo-foundation.md](tasks/T01-repo-foundation.md)
-- [ ] T02 Kerangka module Go dan config dari env — [T02-backend-skeleton.md](tasks/T02-backend-skeleton.md)
+- [x] T02 Kerangka module Go dan config dari env — [T02-backend-skeleton.md](tasks/T02-backend-skeleton.md)
 
 ### Fase 1: Database, migrasi, sqlc, seed (6 task)
 

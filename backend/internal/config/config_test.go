@@ -1,0 +1,89 @@
+package config
+
+import (
+	"strings"
+	"testing"
+)
+
+var base = map[string]string{
+	"DATABASE_URL": "postgres://x", "PUBLIC_BASE_URL": "http://localhost:8080",
+	"STORE_URL": "http://localhost:4321", "ADMIN_URL": "http://localhost:4322",
+	"CLERK_SECRET_KEY": "sk", "CLERK_WEBHOOK_SECRET": "whsec", "CLOUDINARY_CLOUD_NAME": "demo",
+	"STORE_ORIGIN_CITY": "Bandung", "STORE_ORIGIN_POSTAL_CODE": "40111",
+	"SMTP_HOST": "localhost", "SMTP_PORT": "1025", "SMTP_FROM": "Toko <a@b.c>",
+	"DUMMY_PAYMENT_SECRET": "p", "DUMMY_SHIPPING_SECRET": "s",
+}
+
+func setup(t *testing.T, drop ...string) {
+	t.Helper()
+	for k, v := range base {
+		t.Setenv(k, v)
+	}
+	for _, k := range []string{"CORS_ALLOWED_ORIGINS", "PAYMENT_PROVIDER", "SHIPPING_PROVIDER"} {
+		t.Setenv(k, "")
+	}
+	for _, k := range drop {
+		t.Setenv(k, "")
+	}
+}
+
+func TestLoadOK(t *testing.T) {
+	setup(t)
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.HTTPAddr != ":8080" || c.LowStockThreshold != 5 || c.ReturnWindowDays != 7 || c.PaymentTTL.Minutes() != 30 {
+		t.Fatalf("default salah: %+v", c)
+	}
+}
+
+func TestLoadMissingRequired(t *testing.T) {
+	tests := []struct {
+		drop []string
+	}{{[]string{"DATABASE_URL"}}, {[]string{"DATABASE_URL", "SMTP_FROM"}}}
+	for _, tt := range tests {
+		setup(t, tt.drop...)
+		_, err := Load()
+		if err == nil {
+			t.Fatalf("harus error untuk %v", tt.drop)
+		}
+		for _, k := range tt.drop {
+			if !strings.Contains(err.Error(), k) {
+				t.Errorf("error %q tidak menyebut %s", err, k)
+			}
+		}
+	}
+}
+
+func TestLoadDummySecretsConditional(t *testing.T) {
+	setup(t, "DUMMY_PAYMENT_SECRET")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "DUMMY_PAYMENT_SECRET") {
+		t.Fatalf("harus menyebut DUMMY_PAYMENT_SECRET: %v", err)
+	}
+	setup(t, "DUMMY_SHIPPING_SECRET")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "DUMMY_SHIPPING_SECRET") {
+		t.Fatalf("harus menyebut DUMMY_SHIPPING_SECRET: %v", err)
+	}
+}
+
+func TestLoadCORSDefault(t *testing.T) {
+	setup(t)
+	c, _ := Load()
+	if len(c.CORSAllowedOrigins) != 2 || c.CORSAllowedOrigins[0] != base["STORE_URL"] || c.CORSAllowedOrigins[1] != base["ADMIN_URL"] {
+		t.Fatalf("CORS default salah: %v", c.CORSAllowedOrigins)
+	}
+	t.Setenv("CORS_ALLOWED_ORIGINS", " http://a , http://b ")
+	c, _ = Load()
+	if len(c.CORSAllowedOrigins) != 2 || c.CORSAllowedOrigins[0] != "http://a" {
+		t.Fatalf("CORS eksplisit salah: %v", c.CORSAllowedOrigins)
+	}
+}
+
+func TestLoadRejectsUnknownProvider(t *testing.T) {
+	setup(t)
+	t.Setenv("PAYMENT_PROVIDER", "midtrans")
+	if _, err := Load(); err == nil {
+		t.Fatal("midtrans harus ditolak")
+	}
+}
