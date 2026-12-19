@@ -1241,7 +1241,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 - [x] T12 Kategori: query, service, endpoint publik dan admin — [T12-categories.md](tasks/T12-categories.md)
 - [x] T13 Inti stok: Apply dengan catatan pergerakan — [T13-inventory-ledger.md](tasks/T13-inventory-ledger.md)
-- [ ] T14 Produk admin: tambah, daftar dan detail — [T14-product-create.md](tasks/T14-product-create.md)
+- [x] T14 Produk admin: tambah, daftar dan detail — [T14-product-create.md](tasks/T14-product-create.md)
 - [ ] T15 Produk admin: ubah, hapus, dan CRUD varian — [T15-product-update-variants.md](tasks/T15-product-update-variants.md)
 - [ ] T16 Produk publik: daftar dan detail — [T16-product-public.md](tasks/T16-product-public.md)
 - [ ] T17 Validasi keranjang — [T17-cart-validate.md](tasks/T17-cart-validate.md)
