@@ -31,3 +31,4 @@ Fase 4 | pushed | 4399623
 T20 | selesai | paket voucher tanpa DB: Validate dengan tujuh kode error berurutan, Compute persen/nominal/gratis ongkir tanpa overflow, NormalizeCode | go test -count=1 ./internal/voucher/... (lulus); make check (lulus)
 T21 | selesai | voucher: Claim (FOR UPDATE), Record, Release, Preview; POST /api/vouchers/check dengan 401 dan 422 voucher_*; factory MakeVoucher dan MakeOrderRow | go test -p 1 -race ./internal/voucher/... ./internal/httpapi/...; go test -p 1 -count=5 -run Concurrent ./internal/voucher/ (lulus)
 T22 | selesai | CRUD voucher admin: validasi tipe/nilai/batas, kode unik 409 code_taken, usedCount aktif, hapus terpakai 409 voucher_in_use | go test -p 1 -race ./internal/httpapi/... ./internal/voucher/... (lulus)
+Fase 5 | pushed | eb28172
