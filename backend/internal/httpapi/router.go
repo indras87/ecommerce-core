@@ -52,6 +52,7 @@ func NewRouter(deps Deps) http.Handler {
 	cart := &cartHandler{svc: svc}
 	inv := &inventoryAdminHandler{pool: deps.Pool, q: gen.New(deps.Pool), threshold: deps.LowStockThreshold}
 	vouchers := &voucherHandler{q: gen.New(deps.Pool), svc: svc}
+	vouchersAdmin := &voucherAdminHandler{q: gen.New(deps.Pool)}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
@@ -75,6 +76,11 @@ func NewRouter(deps Deps) http.Handler {
 			r.Get("/inventory/movements", inv.movements)
 			r.Post("/inventory/variants/{id}/adjust", inv.adjust)
 			r.Delete("/variants/{id}", products.deleteVariant)
+			r.Get("/vouchers", vouchersAdmin.list)
+			r.Get("/vouchers/{id}", vouchersAdmin.get)
+			r.Post("/vouchers", vouchersAdmin.create)
+			r.Put("/vouchers/{id}", vouchersAdmin.update)
+			r.Delete("/vouchers/{id}", vouchersAdmin.delete)
 		})
 	})
 	return r

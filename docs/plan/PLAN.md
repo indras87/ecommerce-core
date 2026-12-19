@@ -1255,7 +1255,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 - [x] T20 Aturan voucher: validasi dan hitung diskon — [T20-voucher-rules.md](tasks/T20-voucher-rules.md)
 - [x] T21 Voucher: klaim, kuota konkuren, cek pelanggan — [T21-voucher-redeem-check.md](tasks/T21-voucher-redeem-check.md)
-- [ ] T22 Voucher: CRUD admin — [T22-voucher-admin.md](tasks/T22-voucher-admin.md)
+- [x] T22 Voucher: CRUD admin — [T22-voucher-admin.md](tasks/T22-voucher-admin.md)
 
 ### Fase 6: Domain order: transisi status dan perhitungan total (2 task)
 
@@ -1382,3 +1382,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T10 (sebelum T12): `NewClerkVerifier(secretKey, authorizedParties, opts...)` kini memeriksa claim `azp` dengan `clerkhttp.AuthorizedPartyMatches` memakai origin dari `CORS_ALLOWED_ORIGINS` — token yang ditandatangani valid tapi dari origin lain ditolak. Token tanpa `azp` tetap lolos (perilaku SDK). `opts` hanya untuk test (JWKSClient); test memakai JWKS palsu lokal.
 - T14: query MIN/MAX harga dibungkus COALESCE agar sqlc memberi int64 (bukan nullable); minPrice null ditentukan dari variantCount = 0.
 - T15: query GetVariant dan CountVariantsByProductColor tidak dibuat karena tidak ada alur yang membutuhkannya; ditambah LockProduct (SELECT ... FOR UPDATE) agar tambah varian dan ubah produk saling menunggu sehingga gambar warna tidak hilang bersamaan.
+- T22: query CountRedemptionsByVoucher tidak dibuat; hapus voucher mengandalkan FK RESTRICT dari voucher_redemptions (409 voucher_in_use) agar atomik tanpa race; usedCount dihitung langsung di ListVouchers/GetVoucherByID. Field isActive opsional (kosong = aktif).
