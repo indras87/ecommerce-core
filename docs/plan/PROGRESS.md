@@ -34,3 +34,4 @@ T22 | selesai | CRUD voucher admin: validasi tipe/nilai/batas, kode unik 409 cod
 Fase 5 | pushed | eb28172
 T23 | selesai | order: CanTransition/Transition satu-satunya aturan transisi, ComputeTotals, konstanta dan AddEvent | go test ./internal/order/... (lulus); make sqlc
 T24 | selesai | order.Service.CancelUnpaid + cancelInTx: cek status setelah FOR UPDATE, stok dan voucher kembali tepat sekali, varian terhapus aman; factory MakeOrderWithItems | go test -p 1 -race ./internal/order/...; go test -count=5 -race -run Concurrent ./internal/order/ (lulus); make check
+Fase 6 | pushed | 34c8a2d
