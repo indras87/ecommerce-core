@@ -1383,3 +1383,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T14: query MIN/MAX harga dibungkus COALESCE agar sqlc memberi int64 (bukan nullable); minPrice null ditentukan dari variantCount = 0.
 - T15: query GetVariant dan CountVariantsByProductColor tidak dibuat karena tidak ada alur yang membutuhkannya; ditambah LockProduct (SELECT ... FOR UPDATE) agar tambah varian dan ubah produk saling menunggu sehingga gambar warna tidak hilang bersamaan.
 - T22: query CountRedemptionsByVoucher tidak dibuat; hapus voucher mengandalkan FK RESTRICT dari voucher_redemptions (409 voucher_in_use) agar atomik tanpa race; usedCount dihitung langsung di ListVouchers/GetVoucherByID. Field isActive opsional (kosong = aktif).
+- T14 (perbaikan saat tinjau): CreateProduct mengambil advisory lock transaksi sebelum memilih slug — dua produk bernama sama yang dibuat bersamaan sebelumnya bisa gagal 500 karena slug ganda.
