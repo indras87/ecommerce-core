@@ -31,6 +31,30 @@ func (q *Queries) CountAdminProducts(ctx context.Context, arg CountAdminProducts
 	return count, err
 }
 
+const deleteProduct = `-- name: DeleteProduct :execrows
+DELETE FROM products WHERE id = $1
+`
+
+func (q *Queries) DeleteProduct(ctx context.Context, id int64) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteProduct, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteVariant = `-- name: DeleteVariant :execrows
+DELETE FROM product_variants WHERE id = $1
+`
+
+func (q *Queries) DeleteVariant(ctx context.Context, id int64) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteVariant, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getProduct = `-- name: GetProduct :one
 SELECT p.id, p.name, p.slug, p.short_description, p.description, p.category_id, p.weight_grams, p.images, p.created_at, p.updated_at, c.slug AS category_slug
 FROM products p
@@ -257,6 +281,28 @@ func (q *Queries) ListVariantsByProduct(ctx context.Context, productID int64) ([
 	return items, nil
 }
 
+const lockProduct = `-- name: LockProduct :one
+SELECT id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at FROM products WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockProduct(ctx context.Context, id int64) (Product, error) {
+	row := q.db.QueryRow(ctx, lockProduct, id)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.ShortDescription,
+		&i.Description,
+		&i.CategoryID,
+		&i.WeightGrams,
+		&i.Images,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const productSlugExists = `-- name: ProductSlugExists :one
 SELECT EXISTS (SELECT 1 FROM products WHERE slug = $1)
 `
@@ -266,4 +312,77 @@ func (q *Queries) ProductSlugExists(ctx context.Context, slug string) (bool, err
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const updateProduct = `-- name: UpdateProduct :one
+UPDATE products
+SET name = $1, short_description = $2, description = $3,
+    category_id = $4, weight_grams = $5, images = $6, updated_at = now()
+WHERE id = $7
+RETURNING id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at
+`
+
+type UpdateProductParams struct {
+	Name             string
+	ShortDescription string
+	Description      string
+	CategoryID       int64
+	WeightGrams      int32
+	Images           []byte
+	ID               int64
+}
+
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
+	row := q.db.QueryRow(ctx, updateProduct,
+		arg.Name,
+		arg.ShortDescription,
+		arg.Description,
+		arg.CategoryID,
+		arg.WeightGrams,
+		arg.Images,
+		arg.ID,
+	)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.ShortDescription,
+		&i.Description,
+		&i.CategoryID,
+		&i.WeightGrams,
+		&i.Images,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateVariant = `-- name: UpdateVariant :one
+UPDATE product_variants SET sku = $1, price = $2, updated_at = now()
+WHERE id = $3
+RETURNING id, product_id, sku, size, color, price, stock, created_at, updated_at
+`
+
+type UpdateVariantParams struct {
+	Sku   string
+	Price int64
+	ID    int64
+}
+
+func (q *Queries) UpdateVariant(ctx context.Context, arg UpdateVariantParams) (ProductVariant, error) {
+	row := q.db.QueryRow(ctx, updateVariant, arg.Sku, arg.Price, arg.ID)
+	var i ProductVariant
+	err := row.Scan(
+		&i.ID,
+		&i.ProductID,
+		&i.Sku,
+		&i.Size,
+		&i.Color,
+		&i.Price,
+		&i.Stock,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

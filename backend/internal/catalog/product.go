@@ -78,8 +78,8 @@ func (in ProductInput) Validate() error {
 }
 
 func (v VariantInput) Validate() error {
-	if n := len(v.SKU); n < 1 || n > 64 || !skuRe.MatchString(v.SKU) {
-		return &ValidationError{"sku", "harus 1 sampai 64 karakter huruf, angka, titik, garis bawah atau strip"}
+	if err := validSKU(v.SKU); err != nil {
+		return err
 	}
 	if !slices.Contains(Sizes, v.Size) {
 		return &ValidationError{"size", "ukuran tidak dikenal"}
@@ -87,11 +87,25 @@ func (v VariantInput) Validate() error {
 	if !slices.Contains(Colors, v.Color) {
 		return &ValidationError{"color", "warna tidak dikenal"}
 	}
-	if v.Price < 1 || v.Price > 100000000 {
-		return &ValidationError{"price", "harus 1 sampai 100000000"}
+	if err := validPrice(v.Price); err != nil {
+		return err
 	}
 	if v.Stock < 0 || v.Stock > 100000 {
 		return &ValidationError{"stock", "harus 0 sampai 100000"}
+	}
+	return nil
+}
+
+func validSKU(sku string) error {
+	if n := len(sku); n < 1 || n > 64 || !skuRe.MatchString(sku) {
+		return &ValidationError{"sku", "harus 1 sampai 64 karakter huruf, angka, titik, garis bawah atau strip"}
+	}
+	return nil
+}
+
+func validPrice(price int64) error {
+	if price < 1 || price > 100000000 {
+		return &ValidationError{"price", "harus 1 sampai 100000000"}
 	}
 	return nil
 }
@@ -210,21 +224,9 @@ func (s *Service) CreateProduct(ctx context.Context, in ProductInput, variants [
 		}
 		d = ProductDetail{Product: p, CategorySlug: cat.Slug}
 		for _, v := range variants {
-			row, err := q.InsertVariant(ctx, gen.InsertVariantParams{
-				ProductID: p.ID, Sku: v.SKU, Size: v.Size, Color: v.Color, Price: v.Price, Stock: int32(v.Stock),
-			})
-			switch {
-			case uniqueViolation(err, "product_variants_sku_key"):
-				return ErrSKUTaken
-			case uniqueViolation(err, "product_variants_product_id_size_color_key"):
-				return ErrVariantExists
-			case err != nil:
+			row, err := insertVariant(ctx, q, p.ID, v)
+			if err != nil {
 				return err
-			}
-			if row.Stock > 0 {
-				if err := insertInitialMovement(ctx, q, row.ID, row.Stock); err != nil {
-					return err
-				}
 			}
 			d.Variants = append(d.Variants, row)
 		}
@@ -236,14 +238,92 @@ func (s *Service) CreateProduct(ctx context.Context, in ProductInput, variants [
 	return d, nil
 }
 
-// insertInitialMovement mencatat stok awal. Stok sudah ikut di INSERT varian, jadi tidak lewat inventory.Apply.
-func insertInitialMovement(ctx context.Context, q *gen.Queries, variantID int64, stock int32) error {
-	return q.InsertMovement(ctx, gen.InsertMovementParams{
-		VariantID:  variantID,
-		Delta:      stock,
-		Reason:     inventory.ReasonInitial,
-		StockAfter: stock,
+// insertVariant menyimpan varian dan mencatat stok awal > 0 sebagai movement initial.
+// Stok sudah ikut di INSERT, jadi tidak lewat inventory.Apply.
+func insertVariant(ctx context.Context, q *gen.Queries, productID int64, v VariantInput) (gen.ProductVariant, error) {
+	row, err := q.InsertVariant(ctx, gen.InsertVariantParams{
+		ProductID: productID, Sku: v.SKU, Size: v.Size, Color: v.Color, Price: v.Price, Stock: int32(v.Stock),
 	})
+	switch {
+	case uniqueViolation(err, "product_variants_sku_key"):
+		return row, ErrSKUTaken
+	case uniqueViolation(err, "product_variants_product_id_size_color_key"):
+		return row, ErrVariantExists
+	case err != nil:
+		return row, err
+	}
+	if row.Stock > 0 {
+		err = q.InsertMovement(ctx, gen.InsertMovementParams{
+			VariantID: row.ID, Delta: row.Stock, Reason: inventory.ReasonInitial, StockAfter: row.Stock,
+		})
+	}
+	return row, err
+}
+
+// UpdateProduct mengganti field produk (bukan varian). Setiap warna varian yang ada harus tetap punya gambar.
+func (s *Service) UpdateProduct(ctx context.Context, id int64, in ProductInput) (ProductDetail, error) {
+	if err := in.Validate(); err != nil {
+		return ProductDetail{}, err
+	}
+	images, err := json.Marshal(in.Images)
+	if err != nil {
+		return ProductDetail{}, err
+	}
+	var d ProductDetail
+	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+		q := gen.New(tx)
+		if _, err := q.LockProduct(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		cat, err := q.GetCategoryBySlug(ctx, in.CategorySlug)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return &ValidationError{"categorySlug", "kategori tidak ditemukan"}
+		}
+		if err != nil {
+			return err
+		}
+		vs, err := q.ListVariantsByProduct(ctx, id)
+		if err != nil {
+			return err
+		}
+		for _, v := range vs {
+			if err := requireImage(v.Color, in.Images); err != nil {
+				return err
+			}
+		}
+		p, err := q.UpdateProduct(ctx, gen.UpdateProductParams{
+			ID:               id,
+			Name:             strings.TrimSpace(in.Name),
+			ShortDescription: strings.TrimSpace(in.ShortDescription),
+			Description:      strings.TrimSpace(in.Description),
+			CategoryID:       cat.ID,
+			WeightGrams:      int32(in.WeightGrams),
+			Images:           images,
+		})
+		if err != nil {
+			return err
+		}
+		d = ProductDetail{Product: p, CategorySlug: cat.Slug, Variants: vs}
+		return nil
+	})
+	if err != nil {
+		return ProductDetail{}, err
+	}
+	return d, nil
+}
+
+// DeleteProduct menghapus produk beserta varian. Varian yang pernah dipesan tetap aman di order_items.
+func (s *Service) DeleteProduct(ctx context.Context, id int64) error {
+	n, err := s.q.DeleteProduct(ctx, id)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 // freeSlug mengembalikan base jika belum dipakai, lalu base-2, base-3, dan seterusnya.

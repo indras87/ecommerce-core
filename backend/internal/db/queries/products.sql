@@ -42,3 +42,24 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE (@category::text = '' OR c.slug = @category::text)
   AND (@search::text = '' OR p.name ILIKE '%' || @search::text || '%');
+
+-- name: LockProduct :one
+SELECT * FROM products WHERE id = @id FOR UPDATE;
+
+-- name: UpdateProduct :one
+UPDATE products
+SET name = @name, short_description = @short_description, description = @description,
+    category_id = @category_id, weight_grams = @weight_grams, images = @images, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: DeleteProduct :execrows
+DELETE FROM products WHERE id = @id;
+
+-- name: UpdateVariant :one
+UPDATE product_variants SET sku = @sku, price = @price, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: DeleteVariant :execrows
+DELETE FROM product_variants WHERE id = @id;

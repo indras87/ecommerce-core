@@ -1242,7 +1242,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T12 Kategori: query, service, endpoint publik dan admin — [T12-categories.md](tasks/T12-categories.md)
 - [x] T13 Inti stok: Apply dengan catatan pergerakan — [T13-inventory-ledger.md](tasks/T13-inventory-ledger.md)
 - [x] T14 Produk admin: tambah, daftar dan detail — [T14-product-create.md](tasks/T14-product-create.md)
-- [ ] T15 Produk admin: ubah, hapus, dan CRUD varian — [T15-product-update-variants.md](tasks/T15-product-update-variants.md)
+- [x] T15 Produk admin: ubah, hapus, dan CRUD varian — [T15-product-update-variants.md](tasks/T15-product-update-variants.md)
 - [ ] T16 Produk publik: daftar dan detail — [T16-product-public.md](tasks/T16-product-public.md)
 - [ ] T17 Validasi keranjang — [T17-cart-validate.md](tasks/T17-cart-validate.md)
 
@@ -1380,3 +1380,5 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T07: `make sqlc` mengganti header file hasil generate menjadi "Code generated from SQL queries" — agar pemindaian kata kunci sebelum push tetap kosong.
 - T09: `DecodeJSON(w, r, dst)` menerima `w` — dibutuhkan `http.MaxBytesReader`.
 - T10 (sebelum T12): `NewClerkVerifier(secretKey, authorizedParties, opts...)` kini memeriksa claim `azp` dengan `clerkhttp.AuthorizedPartyMatches` memakai origin dari `CORS_ALLOWED_ORIGINS` — token yang ditandatangani valid tapi dari origin lain ditolak. Token tanpa `azp` tetap lolos (perilaku SDK). `opts` hanya untuk test (JWKSClient); test memakai JWKS palsu lokal.
+- T14: query MIN/MAX harga dibungkus COALESCE agar sqlc memberi int64 (bukan nullable); minPrice null ditentukan dari variantCount = 0.
+- T15: query GetVariant dan CountVariantsByProductColor tidak dibuat karena tidak ada alur yang membutuhkannya; ditambah LockProduct (SELECT ... FOR UPDATE) agar tambah varian dan ubah produk saling menunggu sehingga gambar warna tidak hilang bersamaan.

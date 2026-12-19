@@ -159,3 +159,94 @@ func (h *productAdminHandler) get(w http.ResponseWriter, r *http.Request) {
 	}
 	WriteJSON(w, http.StatusOK, toProductDetailJSON(d))
 }
+
+// variantError menerjemahkan error service untuk endpoint varian; ErrNotFound berarti varian tidak ada.
+func variantError(err error) error {
+	if errors.Is(err, catalog.ErrNotFound) {
+		return ErrNotFound("Varian tidak ditemukan")
+	}
+	return productError(err)
+}
+
+func (h *productAdminHandler) update(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	var in catalog.ProductInput
+	if err := DecodeJSON(w, r, &in); err != nil {
+		WriteError(w, err)
+		return
+	}
+	d, err := h.svc.UpdateProduct(r.Context(), id, in)
+	if err != nil {
+		WriteError(w, productError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, toProductDetailJSON(d))
+}
+
+func (h *productAdminHandler) delete(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	if err := h.svc.DeleteProduct(r.Context(), id); err != nil {
+		WriteError(w, productError(err))
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *productAdminHandler) addVariant(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	var in catalog.VariantInput
+	if err := DecodeJSON(w, r, &in); err != nil {
+		WriteError(w, err)
+		return
+	}
+	v, err := h.svc.AddVariant(r.Context(), id, in)
+	if err != nil {
+		WriteError(w, productError(err))
+		return
+	}
+	WriteJSON(w, http.StatusCreated, toVariantJSON(v))
+}
+
+func (h *productAdminHandler) updateVariant(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	var in catalog.VariantUpdate
+	if err := DecodeJSON(w, r, &in); err != nil {
+		WriteError(w, err)
+		return
+	}
+	v, err := h.svc.UpdateVariant(r.Context(), id, in)
+	if err != nil {
+		WriteError(w, variantError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, toVariantJSON(v))
+}
+
+func (h *productAdminHandler) deleteVariant(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	if err := h.svc.DeleteVariant(r.Context(), id); err != nil {
+		WriteError(w, variantError(err))
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

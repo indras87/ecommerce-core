@@ -156,3 +156,151 @@ func TestAdminProductsListIncludesProductWithoutVariants(t *testing.T) {
 		t.Errorf("detail tak ada: %d", rec.Code)
 	}
 }
+
+// createKaos membuat produk kaosBody dan mengembalikan id produk serta id varian (urut: M, XL).
+func createKaos(t *testing.T, h http.Handler) (int64, []int64) {
+	t.Helper()
+	rec := do(h, "POST", "/api/admin/products", "admin", kaosBody)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("buat: %d %q", rec.Code, rec.Body.String())
+	}
+	d := decodeMap(t, rec)
+	var vids []int64
+	for _, v := range d["variants"].([]any) {
+		vids = append(vids, int64(v.(map[string]any)["id"].(float64)))
+	}
+	return int64(d["id"].(float64)), vids
+}
+
+func TestUpdateVariantPriceChangesMinPrice(t *testing.T) {
+	h, pool := newAPI(t)
+	testutil.MakeCategory(t, pool, "kaos")
+	pid, vids := createKaos(t, h)
+
+	rec := do(h, "PUT", "/api/admin/variants/"+itoa(vids[0]), "admin", `{"sku":"KP-M-BLK","price":105000}`)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"price":105000`) {
+		t.Fatalf("ubah harga: %d %q", rec.Code, rec.Body.String())
+	}
+	rec = do(h, "GET", "/api/admin/products/"+itoa(pid), "admin", "")
+	if d := decodeMap(t, rec); d["minPrice"] != float64(105000) || d["maxPrice"] != float64(119000) {
+		t.Fatalf("minPrice tidak ikut berubah: %q", rec.Body.String())
+	}
+	if rec := do(h, "PUT", "/api/admin/variants/"+itoa(vids[0]), "admin", `{"sku":"KP-M-BLK","price":105000,"stock":5}`); rec.Code != 400 {
+		t.Errorf("stok di body harus ditolak: %d", rec.Code)
+	}
+	if rec := do(h, "PUT", "/api/admin/variants/9999", "admin", `{"sku":"X-1","price":1}`); rec.Code != 404 || errCode(t, rec) != "not_found" {
+		t.Errorf("varian tak ada: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(h, "PUT", "/api/admin/variants/"+itoa(vids[0]), "admin", `{"sku":"KP-XL-BLK","price":1}`); rec.Code != 409 || errCode(t, rec) != "sku_taken" {
+		t.Errorf("sku ganda: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(h, "PUT", "/api/admin/variants/"+itoa(vids[0]), "user", `{}`); rec.Code != 403 {
+		t.Errorf("user biasa: %d", rec.Code)
+	}
+}
+
+func TestDeleteVariantKeepsOrderSnapshot(t *testing.T) {
+	h, pool := newAPI(t)
+	testutil.MakeCategory(t, pool, "kaos")
+	_, vids := createKaos(t, h)
+	ctx := context.Background()
+	var orderID int64
+	err := pool.QueryRow(ctx, `INSERT INTO orders (user_id, customer_email, status, recipient_name, phone, address, district, city,
+		province, postal_code, shipping_courier, shipping_service, subtotal, shipping_cost, total)
+		VALUES ('u1', 'u@x.id', 'paid', 'Budi Santoso', '081234567890', 'Jl. Merdeka 1', 'Menteng', 'Jakarta Pusat',
+		'DKI Jakarta', '10310', 'jne', 'reg', 99000, 10000, 109000) RETURNING id`).Scan(&orderID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO order_items (order_id, variant_id, product_name, sku, size, color, unit_price, quantity)
+		VALUES ($1, $2, 'Kaos Polos', 'KP-M-BLK', 'm', 'black', 99000, 1)`, orderID, vids[0]); err != nil {
+		t.Fatal(err)
+	}
+
+	if rec := do(h, "DELETE", "/api/admin/variants/"+itoa(vids[0]), "admin", ""); rec.Code != 204 {
+		t.Fatalf("hapus varian: %d %q", rec.Code, rec.Body.String())
+	}
+	var variantID *int64
+	var sku string
+	var price int64
+	if err := pool.QueryRow(ctx, `SELECT variant_id, sku, unit_price FROM order_items WHERE order_id = $1`, orderID).Scan(&variantID, &sku, &price); err != nil {
+		t.Fatal(err)
+	}
+	if variantID != nil || sku != "KP-M-BLK" || price != 99000 {
+		t.Fatalf("snapshot rusak: variant=%v sku=%q harga=%d", variantID, sku, price)
+	}
+	if rec := do(h, "DELETE", "/api/admin/variants/"+itoa(vids[0]), "admin", ""); rec.Code != 404 {
+		t.Errorf("hapus dua kali: %d", rec.Code)
+	}
+}
+
+func TestAddVariantDuplicate(t *testing.T) {
+	h, pool := newAPI(t)
+	testutil.MakeCategory(t, pool, "kaos")
+	pid, _ := createKaos(t, h)
+	path := "/api/admin/products/" + itoa(pid) + "/variants"
+
+	if rec := do(h, "POST", path, "admin", `{"sku":"KP-L-BLK","size":"l","color":"black","price":99000,"stock":5}`); rec.Code != 201 ||
+		!strings.Contains(rec.Body.String(), `"sku":"KP-L-BLK"`) {
+		t.Fatalf("tambah: %d %q", rec.Code, rec.Body.String())
+	}
+	var initial int
+	if err := pool.QueryRow(context.Background(),
+		`SELECT count(*) FROM inventory_movements m JOIN product_variants v ON v.id = m.variant_id WHERE v.sku = 'KP-L-BLK' AND m.reason = 'initial'`).Scan(&initial); err != nil || initial != 1 {
+		t.Fatalf("movement initial varian baru: %d %v", initial, err)
+	}
+	if rec := do(h, "POST", path, "admin", `{"sku":"KP-L-BLK2","size":"l","color":"black","price":1,"stock":0}`); rec.Code != 409 || errCode(t, rec) != "variant_exists" {
+		t.Errorf("kombinasi ganda: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(h, "POST", path, "admin", `{"sku":"KP-M-BLK","size":"s","color":"black","price":1,"stock":0}`); rec.Code != 409 || errCode(t, rec) != "sku_taken" {
+		t.Errorf("sku ganda: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(h, "POST", path, "admin", `{"sku":"KP-S-WHT","size":"s","color":"white","price":1,"stock":0}`); rec.Code != 422 || errCode(t, rec) != "image_required" {
+		t.Errorf("warna tanpa gambar: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(h, "POST", "/api/admin/products/9999/variants", "admin", `{"sku":"A-1","size":"s","color":"black","price":1,"stock":0}`); rec.Code != 404 {
+		t.Errorf("produk tak ada: %d", rec.Code)
+	}
+	if rec := do(h, "POST", path, "", `{}`); rec.Code != 401 {
+		t.Errorf("tanpa token: %d", rec.Code)
+	}
+}
+
+func TestUpdateAndDeleteProduct(t *testing.T) {
+	h, pool := newAPI(t)
+	testutil.MakeCategory(t, pool, "kaos")
+	pid, _ := createKaos(t, h)
+	path := "/api/admin/products/" + itoa(pid)
+
+	noBlack := `{"name":"Kaos Polos","shortDescription":"Kaos katun nyaman","description":"Kaos katun 30s","categorySlug":"kaos","weightGrams":200,"images":{"white":"https://x.id/w.jpg"}}`
+	if rec := do(h, "PUT", path, "admin", noBlack); rec.Code != 422 || errCode(t, rec) != "image_required" {
+		t.Errorf("gambar hilang: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(h, "PUT", path, "admin", kaosBody); rec.Code != 400 || errCode(t, rec) != "invalid_json" {
+		t.Errorf("variants di PUT harus ditolak: %d %q", rec.Code, rec.Body.String())
+	}
+	update := `{"name":"Kaos Baru","shortDescription":"Kaos baru","description":"Deskripsi baru","categorySlug":"kaos","weightGrams":250,
+		"images":{"black":"https://res.cloudinary.com/demo/image/upload/c.jpg"}}`
+	rec := do(h, "PUT", path, "admin", update)
+	if rec.Code != 200 {
+		t.Fatalf("ubah: %d %q", rec.Code, rec.Body.String())
+	}
+	if d := decodeMap(t, rec); d["name"] != "Kaos Baru" || d["slug"] != "kaos-polos" || len(d["variants"].([]any)) != 2 {
+		t.Fatalf("respons ubah: %q", rec.Body.String())
+	}
+	if rec := do(h, "PUT", "/api/admin/products/9999", "admin", update); rec.Code != 404 {
+		t.Errorf("ubah tak ada: %d", rec.Code)
+	}
+	if rec := do(h, "DELETE", path, "admin", ""); rec.Code != 204 {
+		t.Fatalf("hapus: %d", rec.Code)
+	}
+	if rec := do(h, "GET", path, "admin", ""); rec.Code != 404 {
+		t.Errorf("detail setelah hapus: %d", rec.Code)
+	}
+	if rec := do(h, "DELETE", path, "admin", ""); rec.Code != 404 {
+		t.Errorf("hapus dua kali: %d", rec.Code)
+	}
+	if rec := do(h, "DELETE", path, "user", ""); rec.Code != 403 {
+		t.Errorf("hapus oleh user: %d", rec.Code)
+	}
+}

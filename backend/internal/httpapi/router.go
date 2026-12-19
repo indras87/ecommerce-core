@@ -55,6 +55,11 @@ func NewRouter(deps Deps) http.Handler {
 			r.Post("/products", products.create)
 			r.Get("/products", products.list)
 			r.Get("/products/{id}", products.get)
+			r.Put("/products/{id}", products.update)
+			r.Delete("/products/{id}", products.delete)
+			r.Post("/products/{id}/variants", products.addVariant)
+			r.Put("/variants/{id}", products.updateVariant)
+			r.Delete("/variants/{id}", products.deleteVariant)
 		})
 	})
 	return r
