@@ -13,15 +13,18 @@ type APIError struct {
 	Status  int
 	Code    string
 	Message string
+	Details any // opsional; ditulis sebagai "details" bila diisi
 }
 
 func (e *APIError) Error() string { return e.Code + ": " + e.Message }
 
-func ErrBadRequest(code, msg string) *APIError { return &APIError{http.StatusBadRequest, code, msg} }
-func ErrNotFound(msg string) *APIError         { return &APIError{http.StatusNotFound, "not_found", msg} }
-func ErrConflict(code, msg string) *APIError   { return &APIError{http.StatusConflict, code, msg} }
+func ErrBadRequest(code, msg string) *APIError {
+	return &APIError{http.StatusBadRequest, code, msg, nil}
+}
+func ErrNotFound(msg string) *APIError       { return &APIError{http.StatusNotFound, "not_found", msg, nil} }
+func ErrConflict(code, msg string) *APIError { return &APIError{http.StatusConflict, code, msg, nil} }
 func ErrUnprocessable(code, msg string) *APIError {
-	return &APIError{http.StatusUnprocessableEntity, code, msg}
+	return &APIError{http.StatusUnprocessableEntity, code, msg, nil}
 }
 
 // ErrValidation menghasilkan 400 validation_error dengan pesan "field: pesan".
@@ -44,9 +47,13 @@ func WriteError(w http.ResponseWriter, err error) {
 	var ae *APIError
 	if !errors.As(err, &ae) {
 		slog.Error("error internal", "error", err)
-		ae = &APIError{http.StatusInternalServerError, "internal_error", "Terjadi kesalahan pada server"}
+		ae = &APIError{http.StatusInternalServerError, "internal_error", "Terjadi kesalahan pada server", nil}
 	}
-	WriteJSON(w, ae.Status, map[string]any{"error": map[string]string{"code": ae.Code, "message": ae.Message}})
+	body := map[string]any{"code": ae.Code, "message": ae.Message}
+	if ae.Details != nil {
+		body["details"] = ae.Details
+	}
+	WriteJSON(w, ae.Status, map[string]any{"error": body})
 }
 
 // DecodeJSON membaca body JSON (maks 1 MB, field tak dikenal ditolak).

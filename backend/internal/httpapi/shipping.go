@@ -100,7 +100,7 @@ func (h *shippingHandler) rates(w http.ResponseWriter, r *http.Request) {
 	rates, err := h.prov.Rates(r.Context(), shipping.RateRequest{Origin: h.origin, Destination: dest, WeightGrams: weight, Items: items})
 	if err != nil {
 		slog.Error("provider shipping gagal", "provider", h.prov.Name(), "error", err)
-		WriteError(w, &APIError{http.StatusBadGateway, "shipping_provider_error", "Gagal mengambil tarif pengiriman"})
+		WriteError(w, &APIError{http.StatusBadGateway, "shipping_provider_error", "Gagal mengambil tarif pengiriman", nil})
 		return
 	}
 	out := make([]rateJSON, 0, len(rates))

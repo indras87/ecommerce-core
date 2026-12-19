@@ -284,6 +284,22 @@ func (q *Queries) SetOrderStatus(ctx context.Context, arg SetOrderStatusParams) 
 	return err
 }
 
+const setPaymentProviderInfo = `-- name: SetPaymentProviderInfo :exec
+UPDATE payments SET redirect_url = $1, provider_reference = $2, updated_at = now()
+WHERE id = $3
+`
+
+type SetPaymentProviderInfoParams struct {
+	RedirectUrl       pgtype.Text
+	ProviderReference pgtype.Text
+	ID                int64
+}
+
+func (q *Queries) SetPaymentProviderInfo(ctx context.Context, arg SetPaymentProviderInfoParams) error {
+	_, err := q.db.Exec(ctx, setPaymentProviderInfo, arg.RedirectUrl, arg.ProviderReference, arg.ID)
+	return err
+}
+
 const setPaymentStatusByOrder = `-- name: SetPaymentStatusByOrder :exec
 UPDATE payments SET status = $1, updated_at = now() WHERE order_id = $2 AND status = 'pending'
 `

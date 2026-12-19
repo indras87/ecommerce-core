@@ -40,3 +40,7 @@ RETURNING id;
 INSERT INTO payments (order_id, provider, reference, status, amount, expires_at)
 VALUES (@order_id, @provider, @reference, 'pending', @amount, @expires_at)
 RETURNING id;
+
+-- name: SetPaymentProviderInfo :exec
+UPDATE payments SET redirect_url = @redirect_url, provider_reference = @provider_reference, updated_at = now()
+WHERE id = @id;

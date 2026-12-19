@@ -61,7 +61,6 @@ type CheckoutInput struct {
 	Address             shipping.Address
 	Courier, Service    string
 	VoucherCode         string
-	ReturnURL           string
 	PaymentProvider     string // nama provider pembayaran; disimpan di payments.provider
 }
 

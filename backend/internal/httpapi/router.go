@@ -15,6 +15,7 @@ import (
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/catalog"
 	"ecommerce-core/backend/internal/db/gen"
+	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
 	"ecommerce-core/backend/internal/shipping"
 )
@@ -31,6 +32,7 @@ type Deps struct {
 	Payment           payment.Provider
 	PaymentPages      http.Handler // halaman bayar provider dummy; nil jika bukan dummy
 	StoreURL          string
+	Orders            *order.Service
 }
 
 func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
@@ -48,7 +50,7 @@ func NewRouter(deps Deps) http.Handler {
 	}))
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) { WriteError(w, ErrNotFound("Rute tidak ditemukan")) })
 	r.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
-		WriteError(w, &APIError{http.StatusMethodNotAllowed, "method_not_allowed", "Metode tidak diizinkan"})
+		WriteError(w, &APIError{http.StatusMethodNotAllowed, "method_not_allowed", "Metode tidak diizinkan", nil})
 	})
 	r.Get("/health", health(deps.Pool))
 
@@ -61,6 +63,10 @@ func NewRouter(deps Deps) http.Handler {
 	vouchers := &voucherHandler{q: gen.New(deps.Pool), svc: svc}
 	vouchersAdmin := &voucherAdminHandler{q: gen.New(deps.Pool)}
 	shippingRates := &shippingHandler{svc: svc, prov: deps.Shipping, origin: deps.StoreOrigin}
+	checkout := &checkoutHandler{orders: deps.Orders, provider: deps.Payment, storeURL: deps.StoreURL}
+	if deps.PaymentPages != nil {
+		r.Mount("/dummy/payments", deps.PaymentPages)
+	}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
@@ -68,6 +74,7 @@ func NewRouter(deps Deps) http.Handler {
 		r.Post("/cart/validate", cart.validate)
 		r.With(RequireUser(deps.Verifier)).Post("/vouchers/check", vouchers.check)
 		r.With(RequireUser(deps.Verifier)).Post("/shipping/rates", shippingRates.rates)
+		r.With(RequireUser(deps.Verifier)).Post("/checkout", checkout.checkout)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
 			r.Post("/categories", categories.create)
@@ -116,7 +123,7 @@ func recoverer(next http.Handler) http.Handler {
 					panic(p)
 				}
 				slog.Error("panic di handler", "panic", p, "stack", string(debug.Stack()))
-				WriteError(w, &APIError{http.StatusInternalServerError, "internal_error", "Terjadi kesalahan pada server"})
+				WriteError(w, &APIError{http.StatusInternalServerError, "internal_error", "Terjadi kesalahan pada server", nil})
 			}
 		}()
 		next.ServeHTTP(w, r)
