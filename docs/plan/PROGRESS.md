@@ -8,3 +8,4 @@ T02 | selesai | module Go, tool sqlc+goose, config dari env dengan test | go tes
 Fase 0 | pushed | 5b5c94c
 T03 | selesai | migrasi katalog+stok, db.Migrate embed | goose up/down/up; psql \d product_variants; go build ./...
 T04 | selesai | migrasi voucher, order, pembayaran, pengiriman | goose up/down/up; psql \d orders, \d voucher_redemptions
+T05 | selesai | migrasi refund dan retur, unique index retur aktif | goose up/down/up; insert retur aktif ganda ditolak unique_violation
