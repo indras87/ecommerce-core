@@ -18,3 +18,4 @@ T10 | selesai | Principal, Verifier (Clerk + Fake), RequireUser/RequireAdmin 401
 T11 | selesai | cmd/api wiring, subcommand migrate, graceful shutdown, check-deps | make migrate; make check-deps; curl /health 200; make check
 Fase 2 | pushed | c113ae7
 T12 | selesai | kategori: query sqlc, catalog service, 4 endpoint dengan 401/403/409 | go test -p 1 ./internal/catalog/... ./internal/httpapi/...; make check
+T13 | selesai | inventory.Apply/ApplyAll atomik dengan movement, factory MakeProduct/MakeVariant | go test -p 1 -race ./internal/inventory/...; go test -count=5 -run Concurrent; make check
