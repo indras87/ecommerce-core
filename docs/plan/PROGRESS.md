@@ -10,3 +10,4 @@ T03 | selesai | migrasi katalog+stok, db.Migrate embed | goose up/down/up; psql 
 T04 | selesai | migrasi voucher, order, pembayaran, pengiriman | goose up/down/up; psql \d orders, \d voucher_redemptions
 T05 | selesai | migrasi refund dan retur, unique index retur aktif | goose up/down/up; insert retur aktif ganda ditolak unique_violation
 T06 | selesai | pool pgx, WithTx, testutil.NewDB dengan guard _test | go test -p 1 ./internal/db/...
+T07 | selesai | sqlc.yaml, query Ping, kode gen ter-commit | make sqlc; go test -p 1 ./internal/db/... (TestPing)
