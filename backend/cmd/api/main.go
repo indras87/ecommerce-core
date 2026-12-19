@@ -60,7 +60,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier}),
+		Handler:           httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)

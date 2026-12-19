@@ -1248,7 +1248,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 4: Stok: pergerakan, penyesuaian admin, stok menipis (2 task)
 
-- [ ] T18 Stok admin: daftar varian, stok menipis, riwayat — [T18-inventory-admin-read.md](tasks/T18-inventory-admin-read.md)
+- [x] T18 Stok admin: daftar varian, stok menipis, riwayat — [T18-inventory-admin-read.md](tasks/T18-inventory-admin-read.md)
 - [ ] T19 Penyesuaian stok manual — [T19-inventory-adjust.md](tasks/T19-inventory-adjust.md)
 
 ### Fase 5: Voucher: domain, validasi, CRUD admin (3 task)

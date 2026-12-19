@@ -24,3 +24,5 @@ T14 | selesai | produk admin: buat dengan varian dan stok awal, daftar, detail; 
 T15 | selesai | ubah/hapus produk, tambah/ubah/hapus varian; lock produk saat tambah dan ubah; snapshot order terjaga | go test -p 1 ./internal/catalog/... ./internal/httpapi/... (lulus)
 T16 | selesai | daftar dan detail produk publik: filter, cari (escape %/_), sort, pagination, minPrice/maxPrice dari agregat | go test -p 1 ./internal/httpapi/... (lulus)
 T17 | selesai | POST /api/cart/validate: harga dan stok dari database, urutan dipertahankan, batas 50 item dan quantity 1-20 | go test -p 1 -run CartValidate ./internal/httpapi/... (lulus)
+T18 | selesai | GET stok admin: varian (cari nama/SKU), stok menipis (batas inklusif dari LOW_STOCK_THRESHOLD), riwayat movement dengan filter variantId | go test -p 1 -run "LowStock|Movements|InventoryRead" ./internal/httpapi/ (lulus)
+Fase 3 | pushed | f9051f3

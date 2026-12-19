@@ -1,0 +1,130 @@
+package httpapi
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"ecommerce-core/backend/internal/catalog"
+	"ecommerce-core/backend/internal/db/gen"
+)
+
+type inventoryAdminHandler struct {
+	q         *gen.Queries
+	threshold int
+}
+
+type stockVariantJSON struct {
+	VariantID   int64  `json:"variantId"`
+	ProductID   int64  `json:"productId"`
+	ProductName string `json:"productName"`
+	SKU         string `json:"sku"`
+	Size        string `json:"size"`
+	Color       string `json:"color"`
+	Price       int64  `json:"price"`
+	Stock       int32  `json:"stock"`
+}
+
+type movementJSON struct {
+	ID              int64     `json:"id"`
+	VariantID       int64     `json:"variantId"`
+	SKU             string    `json:"sku"`
+	Delta           int32     `json:"delta"`
+	Reason          string    `json:"reason"`
+	StockAfter      int32     `json:"stockAfter"`
+	OrderID         *int64    `json:"orderId"`
+	ReturnRequestID *int64    `json:"returnRequestId"`
+	AdminUserID     *string   `json:"adminUserId"`
+	Note            *string   `json:"note"`
+	CreatedAt       time.Time `json:"createdAt"`
+}
+
+// int8Ptr dan textPtr mengubah kolom nullable menjadi pointer agar JSON memberi null.
+func int8Ptr(v pgtype.Int8) *int64 {
+	if !v.Valid {
+		return nil
+	}
+	return &v.Int64
+}
+
+func textPtr(v pgtype.Text) *string {
+	if !v.Valid {
+		return nil
+	}
+	return &v.String
+}
+
+func (h *inventoryAdminHandler) listVariants(w http.ResponseWriter, r *http.Request) {
+	limit, offset, err := ParsePage(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	search := catalog.EscapeLike(strings.TrimSpace(r.URL.Query().Get("search")))
+	rows, err := h.q.ListAdminVariants(r.Context(), gen.ListAdminVariantsParams{Search: search, Lim: int32(limit), Off: int32(offset)})
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	total, err := h.q.CountAdminVariants(r.Context(), search)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	items := make([]stockVariantJSON, len(rows))
+	for i, row := range rows {
+		items[i] = stockVariantJSON{row.VariantID, row.ProductID, row.ProductName, row.Sku, row.Size, row.Color, row.Price, row.Stock}
+	}
+	WriteJSON(w, http.StatusOK, NewPage(items, total))
+}
+
+func (h *inventoryAdminHandler) lowStock(w http.ResponseWriter, r *http.Request) {
+	rows, err := h.q.ListLowStock(r.Context(), int32(h.threshold))
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	items := make([]stockVariantJSON, len(rows))
+	for i, row := range rows {
+		items[i] = stockVariantJSON{row.VariantID, row.ProductID, row.ProductName, row.Sku, row.Size, row.Color, row.Price, row.Stock}
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"threshold": h.threshold, "items": items, "total": len(items)})
+}
+
+func (h *inventoryAdminHandler) movements(w http.ResponseWriter, r *http.Request) {
+	limit, offset, err := ParsePage(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	var variantID int64
+	if v := r.URL.Query().Get("variantId"); v != "" {
+		variantID, err = strconv.ParseInt(v, 10, 64)
+		if err != nil || variantID < 1 {
+			WriteError(w, ErrValidation("variantId", "tidak valid"))
+			return
+		}
+	}
+	rows, err := h.q.ListMovements(r.Context(), gen.ListMovementsParams{VariantID: variantID, Lim: int32(limit), Off: int32(offset)})
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	total, err := h.q.CountMovements(r.Context(), variantID)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	items := make([]movementJSON, len(rows))
+	for i, m := range rows {
+		items[i] = movementJSON{
+			ID: m.ID, VariantID: m.VariantID, SKU: m.Sku, Delta: m.Delta, Reason: m.Reason, StockAfter: m.StockAfter,
+			OrderID: int8Ptr(m.OrderID), ReturnRequestID: int8Ptr(m.ReturnRequestID),
+			AdminUserID: textPtr(m.AdminUserID), Note: textPtr(m.Note), CreatedAt: m.CreatedAt.Time,
+		}
+	}
+	WriteJSON(w, http.StatusOK, NewPage(items, total))
+}

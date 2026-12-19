@@ -14,6 +14,7 @@ import (
 
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/catalog"
+	"ecommerce-core/backend/internal/db/gen"
 )
 
 // Deps berisi dependensi handler. Field ditambah di task berikutnya.
@@ -21,6 +22,8 @@ type Deps struct {
 	Pool        *pgxpool.Pool
 	CORSOrigins []string
 	Verifier    auth.Verifier
+	// LowStockThreshold: varian dengan stok <= nilai ini dianggap menipis.
+	LowStockThreshold int
 }
 
 func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
@@ -47,6 +50,7 @@ func NewRouter(deps Deps) http.Handler {
 	products := &productAdminHandler{svc: svc}
 	publicProducts := &productPublicHandler{svc: svc}
 	cart := &cartHandler{svc: svc}
+	inv := &inventoryAdminHandler{q: gen.New(deps.Pool), threshold: deps.LowStockThreshold}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
@@ -64,6 +68,9 @@ func NewRouter(deps Deps) http.Handler {
 			r.Delete("/products/{id}", products.delete)
 			r.Post("/products/{id}/variants", products.addVariant)
 			r.Put("/variants/{id}", products.updateVariant)
+			r.Get("/inventory/variants", inv.listVariants)
+			r.Get("/inventory/low-stock", inv.lowStock)
+			r.Get("/inventory/movements", inv.movements)
 			r.Delete("/variants/{id}", products.deleteVariant)
 		})
 	})
