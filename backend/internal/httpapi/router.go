@@ -1,0 +1,69 @@
+package httpapi
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"runtime/debug"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Deps berisi dependensi handler. Field ditambah di task berikutnya.
+type Deps struct {
+	Pool        *pgxpool.Pool
+	CORSOrigins []string
+}
+
+func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(r.Context(), d)
+}
+
+func NewRouter(deps Deps) http.Handler {
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID, middleware.RealIP, requestLogger, recoverer)
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins: deps.CORSOrigins,
+		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowedHeaders: []string{"Authorization", "Content-Type"},
+		MaxAge:         300,
+	}))
+	r.NotFound(func(w http.ResponseWriter, _ *http.Request) { WriteError(w, ErrNotFound("Rute tidak ditemukan")) })
+	r.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
+		WriteError(w, &APIError{http.StatusMethodNotAllowed, "method_not_allowed", "Metode tidak diizinkan"})
+	})
+	r.Get("/health", health(deps.Pool))
+	return r
+}
+
+func requestLogger(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+		next.ServeHTTP(ww, r)
+		status := ww.Status()
+		if status == 0 {
+			status = http.StatusOK
+		}
+		slog.Info("request", "method", r.Method, "path", r.URL.Path, "status", status, "duration", time.Since(start))
+	})
+}
+
+func recoverer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if p := recover(); p != nil {
+				if p == http.ErrAbortHandler {
+					panic(p)
+				}
+				slog.Error("panic di handler", "panic", p, "stack", string(debug.Stack()))
+				WriteError(w, &APIError{http.StatusInternalServerError, "internal_error", "Terjadi kesalahan pada server"})
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}

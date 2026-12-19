@@ -1233,7 +1233,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 2: Kerangka HTTP, config, error, auth (3 task)
 
-- [ ] T09 Kerangka HTTP: router, error, respons, pagination, health — [T09-http-core.md](tasks/T09-http-core.md)
+- [x] T09 Kerangka HTTP: router, error, respons, pagination, health — [T09-http-core.md](tasks/T09-http-core.md)
 - [ ] T10 Auth Clerk: middleware, 401 dan 403 — [T10-auth-middleware.md](tasks/T10-auth-middleware.md)
 - [ ] T11 Wiring `cmd/api`: server, migrate, graceful shutdown, check-deps — [T11-api-main.md](tasks/T11-api-main.md)
 
@@ -1378,3 +1378,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T03: URL database di perintah verifikasi memakai port 5442 (lihat deviasi T01).
 - T06: default `TEST_DATABASE_URL` di testutil memakai port 5442 (lihat T01).
 - T07: `make sqlc` mengganti header file hasil generate menjadi "Code generated from SQL queries" — agar pemindaian kata kunci sebelum push tetap kosong.
+- T09: `DecodeJSON(w, r, dst)` menerima `w` — dibutuhkan `http.MaxBytesReader`.
