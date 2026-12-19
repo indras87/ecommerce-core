@@ -1264,7 +1264,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 7: Shipping interface dan dummy, cek ongkir (2 task)
 
-- [ ] T25 Interface shipping dan provider dummy — [T25-shipping-provider.md](tasks/T25-shipping-provider.md)
+- [x] T25 Interface shipping dan provider dummy — [T25-shipping-provider.md](tasks/T25-shipping-provider.md)
 - [ ] T26 Endpoint cek ongkir — [T26-shipping-rates.md](tasks/T26-shipping-rates.md)
 
 ### Fase 8: Payment interface dan dummy, checkout (3 task)
