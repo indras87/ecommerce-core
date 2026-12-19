@@ -28,7 +28,7 @@ func isDigits(s string) bool {
 func (a Address) Validate() error {
 	bad := func(field, msg string) error { return &ValidationError{field, msg} }
 	between := func(field, v string, lo, hi int) error {
-		if n := utf8.RuneCountInString(v); n < lo || n > hi {
+		if n := utf8.RuneCountInString(strings.TrimSpace(v)); n < lo || n > hi {
 			return bad(field, "harus "+strconv.Itoa(lo)+" sampai "+strconv.Itoa(hi)+" karakter")
 		}
 		return nil
