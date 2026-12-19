@@ -40,6 +40,13 @@ func TestAddressValidate(t *testing.T) {
 		{"kecamatan spasi saja", "district", func(a *Address) { a.District = "   " }},
 		{"kota spasi saja", "city", func(a *Address) { a.City = "   " }},
 		{"provinsi spasi saja", "province", func(a *Address) { a.Province = "   " }},
+		{"nama berisi NUL", "recipientName", func(a *Address) { a.RecipientName = "Bu\x00di" }},
+		{"alamat berisi NUL", "address", func(a *Address) { a.Address = "Jl. Merdeka\x00 1" }},
+		{"kecamatan berisi NUL", "district", func(a *Address) { a.District = "Cob\x00long" }},
+		{"kota berisi NUL", "city", func(a *Address) { a.City = "Band\x00ung" }},
+		{"provinsi berisi NUL", "province", func(a *Address) { a.Province = "Jawa\x00 Barat" }},
+		{"area id berisi NUL", "areaId", func(a *Address) { a.AreaID = "a\x00b" }},
+		{"alamat berisi baris baru", "address", func(a *Address) { a.Address = "Jl. Merdeka\n1" }},
 		{"area id panjang", "areaId", func(a *Address) { a.AreaID = strings.Repeat("a", 101) }},
 	}
 	for _, c := range cases {

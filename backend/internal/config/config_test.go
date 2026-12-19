@@ -87,3 +87,20 @@ func TestLoadRejectsUnknownProvider(t *testing.T) {
 		t.Fatal("midtrans harus ditolak")
 	}
 }
+
+func TestLoadTrimsTrailingSlashFromURLs(t *testing.T) {
+	setup(t)
+	t.Setenv("PUBLIC_BASE_URL", "http://localhost:8080/")
+	t.Setenv("STORE_URL", "http://localhost:4321//")
+	t.Setenv("ADMIN_URL", "http://localhost:4322/")
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.PublicBaseURL != "http://localhost:8080" || c.StoreURL != "http://localhost:4321" || c.AdminURL != "http://localhost:4322" {
+		t.Fatalf("URL tidak dipangkas: %q %q %q", c.PublicBaseURL, c.StoreURL, c.AdminURL)
+	}
+	if c.CORSAllowedOrigins[0] != "http://localhost:4321" || c.CORSAllowedOrigins[1] != "http://localhost:4322" {
+		t.Fatalf("CORS default harus dari URL yang sudah dipangkas: %v", c.CORSAllowedOrigins)
+	}
+}

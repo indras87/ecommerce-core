@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"ecommerce-core/backend/internal/catalog"
 	"ecommerce-core/backend/internal/shipping"
@@ -26,10 +27,12 @@ type addressIn struct {
 	AreaID        string `json:"areaId"`
 }
 
+// toShipping memangkas spasi di tepi field teks agar yang tersimpan sama dengan yang divalidasi.
 func (a addressIn) toShipping() shipping.Address {
+	t := strings.TrimSpace
 	return shipping.Address{
-		RecipientName: a.RecipientName, Phone: a.Phone, Address: a.Address, District: a.District,
-		City: a.City, Province: a.Province, PostalCode: a.PostalCode, AreaID: a.AreaID,
+		RecipientName: t(a.RecipientName), Phone: a.Phone, Address: t(a.Address), District: t(a.District),
+		City: t(a.City), Province: t(a.Province), PostalCode: a.PostalCode, AreaID: t(a.AreaID),
 	}
 }
 

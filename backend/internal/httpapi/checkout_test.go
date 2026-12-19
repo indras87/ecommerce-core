@@ -175,6 +175,71 @@ func TestCheckoutProviderFailureCompensates(t *testing.T) {
 	}
 }
 
+// Byte NUL ditolak PostgreSQL (22021); tanpa validasi di depan, hasilnya 500.
+func TestCheckoutRejectsControlCharacters(t *testing.T) {
+	e := newCheckoutEnv(t)
+	v := testutil.MakeVariant(t, e.pool, testutil.VariantOpts{Stock: 5})
+	items := "[" + line(v, 1) + "]"
+	cases := map[string]string{}
+	for _, field := range []string{"recipientName", "address", "district"} {
+		bad := strings.Replace(validAddr, `"`+field+`":"`, `"`+field+`":"x\u0000`, 1)
+		cases[field] = strings.Replace(checkoutBody(items, ""), validAddr, bad, 1)
+	}
+	cases["voucherCode"] = checkoutBody(items, `PRO\u0000MO`)
+	cases["courier"] = strings.Replace(checkoutBody(items, ""), `"courier":"FAKE"`, `"courier":"FA\u0000KE"`, 1)
+	cases["service"] = strings.Replace(checkoutBody(items, ""), `"service":"REG"`, `"service":"RE\u0000G"`, 1)
+	for name, body := range cases {
+		if rec := do(e.h, "POST", "/api/checkout", "user", body); rec.Code != 400 || errCode(t, rec) != "validation_error" {
+			t.Errorf("NUL di %s: %d %q", name, rec.Code, rec.Body.String())
+		}
+	}
+	if one[int](t, e.pool, `SELECT count(*) FROM orders`) != 0 || one[int](t, e.pool, `SELECT stock FROM product_variants WHERE id=$1`, v) != 5 {
+		t.Error("input ditolak tidak boleh mengubah data")
+	}
+}
+
+func TestCheckoutTrimsAddressBeforeStoring(t *testing.T) {
+	e := newCheckoutEnv(t)
+	v := testutil.MakeVariant(t, e.pool, testutil.VariantOpts{Stock: 5})
+	padded := strings.NewReplacer(`"Budi Santoso"`, `"  Budi Santoso "`, `"Jl. Merdeka No. 1"`, `" Jl. Merdeka No. 1  "`,
+		`"Coblong"`, `" Coblong"`, `"Bandung"`, `"Bandung "`, `"Jawa Barat"`, `"  Jawa Barat  "`).Replace(validAddr)
+	body := strings.Replace(checkoutBody("["+line(v, 1)+"]", ""), validAddr, padded, 1)
+	if rec := do(e.h, "POST", "/api/checkout", "user", body); rec.Code != 201 {
+		t.Fatalf("%d %q", rec.Code, rec.Body.String())
+	}
+	var name, addr, district, city, province string
+	if err := e.pool.QueryRow(context.Background(), `SELECT recipient_name, address, district, city, province FROM orders`).
+		Scan(&name, &addr, &district, &city, &province); err != nil {
+		t.Fatal(err)
+	}
+	if name != "Budi Santoso" || addr != "Jl. Merdeka No. 1" || district != "Coblong" || city != "Bandung" || province != "Jawa Barat" {
+		t.Errorf("alamat tersimpan tidak terpangkas: %q %q %q %q %q", name, addr, district, city, province)
+	}
+}
+
+// Provider sukses tetapi data pembayaran gagal disimpan (NUL ditolak PostgreSQL): pelanggan tidak punya URL bayar,
+// jadi order dibatalkan dan responsnya 502 payment_provider_error, bukan 500 dengan order menggantung.
+func TestCheckoutPaymentInfoSaveFailureCompensates(t *testing.T) {
+	e := newCheckoutEnv(t)
+	e.pay.CreateFn = func(context.Context, payment.CreateRequest) (payment.Payment, error) {
+		return payment.Payment{ProviderRef: "REF\x00X", RedirectURL: "https://pay.example/x"}, nil
+	}
+	v := testutil.MakeVariant(t, e.pool, testutil.VariantOpts{Stock: 5})
+	testutil.MakeVoucher(t, e.pool, testutil.VoucherOpts{Code: "SEKALI", UsageLimit: 1})
+
+	rec := do(e.h, "POST", "/api/checkout", "user", checkoutBody("["+line(v, 2)+"]", "SEKALI"))
+	if rec.Code != 502 || errCode(t, rec) != "payment_provider_error" {
+		t.Fatalf("%d %q", rec.Code, rec.Body.String())
+	}
+	if one[string](t, e.pool, `SELECT status FROM orders`) != "cancelled" || one[string](t, e.pool, `SELECT status FROM payments`) != "failed" {
+		t.Error("order harus cancelled dan payment failed")
+	}
+	if one[int](t, e.pool, `SELECT stock FROM product_variants WHERE id=$1`, v) != 5 ||
+		one[int](t, e.pool, `SELECT count(*) FROM voucher_redemptions WHERE released_at IS NULL`) != 0 {
+		t.Error("stok dan voucher harus kembali")
+	}
+}
+
 func TestCheckoutIgnoresClientPrice(t *testing.T) {
 	e := newCheckoutEnv(t)
 	v := testutil.MakeVariant(t, e.pool, testutil.VariantOpts{Price: 100000, Stock: 5})

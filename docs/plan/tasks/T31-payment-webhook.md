@@ -37,3 +37,4 @@ Urutan lock: order → payment. Lihat PLAN.md bagian 8.
 ## Jebakan umum
 - Balas 200 untuk duplikat; jika tidak provider akan mengirim ulang tanpa henti.
 - Jangan memercayai `status` di body tanpa verifikasi tanda tangan.
+- Webhook wajib mencocokkan `amount` dengan `payments.amount` dan memakai `payment.Rank` agar status tidak mundur.

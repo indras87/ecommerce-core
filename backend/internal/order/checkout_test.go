@@ -210,11 +210,23 @@ func TestCheckoutInputValidation(t *testing.T) {
 	noRate := input("u1", "", order.Item{VariantID: v, Quantity: 1})
 	noRate.Service = "TIDAK-ADA"
 
+	nulName := input("u1", "", order.Item{VariantID: v, Quantity: 1})
+	nulName.Address.RecipientName = "Bu\x00di"
+	nulVoucher := input("u1", "PRO\x00MO", order.Item{VariantID: v, Quantity: 1})
+	nulCourier := input("u1", "", order.Item{VariantID: v, Quantity: 1})
+	nulCourier.Courier = "FA\x00KE"
+	nulService := input("u1", "", order.Item{VariantID: v, Quantity: 1})
+	nulService.Service = "RE\x00G"
+
 	cases := []struct {
 		name string
 		in   order.CheckoutInput
 		code string
 	}{
+		{"NUL di nama penerima", nulName, "validation_error"},
+		{"NUL di kode voucher", nulVoucher, "validation_error"},
+		{"NUL di kurir", nulCourier, "validation_error"},
+		{"NUL di layanan", nulService, "validation_error"},
 		{"varian ganda", input("u1", "", order.Item{VariantID: v, Quantity: 1}, order.Item{VariantID: v, Quantity: 2}), "duplicate_variant"},
 		{"tanpa email", noEmail, "email_required"},
 		{"tanpa item", input("u1", ""), "validation_error"},
@@ -336,5 +348,69 @@ func TestCheckoutConcurrentVoucherQuota(t *testing.T) {
 		count(t, pool, `SELECT count(*) FROM orders`) != 2 ||
 		count(t, pool, `SELECT count(*) FROM inventory_movements WHERE reason='order_reserved'`) != 2 {
 		t.Error("jumlah order, redemption atau movement tidak sesuai kuota")
+	}
+}
+
+// Checkout [a,b] dan [b,a] bersamaan dengan pembatalan order lain yang memuat kedua varian: lock varian
+// harus selalu berurutan id naik, kalau tidak PostgreSQL membatalkan salah satu transaksi (deadlock).
+// Uji mutasi: ubah "ORDER BY v.id" menjadi "ORDER BY v.id DESC" di LockVariantsForCheckout, test ini harus gagal.
+func TestCheckoutAndCancelLockOrderNoDeadlock(t *testing.T) {
+	pool := testutil.NewDB(t)
+	a := testutil.MakeVariant(t, pool, testutil.VariantOpts{Stock: 10000})
+	b := testutil.MakeVariant(t, pool, testutil.VariantOpts{Stock: 10000})
+	svc := checkoutSvc(pool, time.Now())
+
+	const n = 20
+	pending := make([]int64, n)
+	for i := range pending {
+		pending[i] = testutil.MakeOrderWithItems(t, pool, testutil.OrderOpts{
+			Items: []testutil.ItemOpts{{VariantID: b, Quantity: 1}, {VariantID: a, Quantity: 1}},
+		})
+	}
+	before := map[int64]int32{a: stockOf(t, pool, a), b: stockOf(t, pool, b)}
+
+	errs := make(chan error, 2*n)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		items := []order.Item{{VariantID: a, Quantity: 1}, {VariantID: b, Quantity: 1}}
+		if i%2 == 1 {
+			items[0], items[1] = items[1], items[0]
+		}
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, err := svc.Checkout(ctx, input(fmt.Sprintf("user%d", i), "", items...))
+			errs <- err
+		}()
+		go func() {
+			defer wg.Done()
+			<-start
+			ok, err := svc.CancelUnpaid(ctx, pending[i], "expired", "kedaluwarsa")
+			if err == nil && !ok {
+				err = errors.New("order tidak dibatalkan")
+			}
+			errs <- err
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Errorf("error tak terduga (deadlock?): %v", err)
+		}
+	}
+
+	// n checkout memotong n unit per varian, n pembatalan mengembalikan n unit; stok akhir = stok awal + jumlah movement.
+	for _, v := range []int64{a, b} {
+		moved := scan[int64](t, pool, `SELECT coalesce(sum(delta),0) FROM inventory_movements WHERE variant_id=$1`, v)
+		if got := stockOf(t, pool, v); int64(got) != int64(before[v])+moved || moved != 0 {
+			t.Errorf("varian %d: stok akhir %d, awal %d, jumlah movement %d", v, got, before[v], moved)
+		}
+	}
+	if c := count(t, pool, `SELECT count(*) FROM orders WHERE status='pending_payment'`); c != n {
+		t.Errorf("order pending %d, want %d", c, n)
 	}
 }

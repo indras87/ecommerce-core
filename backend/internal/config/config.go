@@ -65,14 +65,16 @@ func Load() (Config, error) {
 		}
 		return v
 	}
+	// URL basis disambung dengan path berawalan "/"; garis miring di akhir menghasilkan "//".
+	reqURL := func(key string) string { return strings.TrimRight(req(key), "/") }
 
 	c := Config{
 		AppEnv:                str("APP_ENV", "development"),
 		HTTPAddr:              str("HTTP_ADDR", ":8080"),
 		DatabaseURL:           req("DATABASE_URL"),
-		PublicBaseURL:         req("PUBLIC_BASE_URL"),
-		StoreURL:              req("STORE_URL"),
-		AdminURL:              req("ADMIN_URL"),
+		PublicBaseURL:         reqURL("PUBLIC_BASE_URL"),
+		StoreURL:              reqURL("STORE_URL"),
+		AdminURL:              reqURL("ADMIN_URL"),
 		ClerkSecretKey:        req("CLERK_SECRET_KEY"),
 		ClerkWebhookSecret:    req("CLERK_WEBHOOK_SECRET"),
 		CloudinaryCloudName:   req("CLOUDINARY_CLOUD_NAME"),

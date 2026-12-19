@@ -81,6 +81,14 @@ func TestShippingRatesValidation(t *testing.T) {
 		{"sebagian varian tidak ada", `{"address":` + validAddr + `,"items":[{"variantId":` + itoa(v) + `,"quantity":1},{"variantId":999999,"quantity":1}]}`, 400, "variant_not_found"},
 		{"bukan json", `nope`, 400, "invalid_json"},
 	}
+	for _, field := range []string{"recipientName", "address", "district"} {
+		bad := strings.Replace(validAddr, `"`+field+`":"`, `"`+field+`":"x\u0000`, 1)
+		cases = append(cases, struct {
+			name, body string
+			status     int
+			code       string
+		}{"NUL di " + field, `{"address":` + bad + `,"items":` + items + `}`, 400, "validation_error"})
+	}
 	for _, c := range cases {
 		rec := do(h, "POST", "/api/shipping/rates", "user", c.body)
 		if rec.Code != c.status || errCode(t, rec) != c.code {

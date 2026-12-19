@@ -3,6 +3,7 @@ package shipping
 import (
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -24,10 +25,16 @@ func isDigits(s string) bool {
 	return s != ""
 }
 
+// HasControl melaporkan apakah s berisi karakter kontrol (termasuk NUL, yang ditolak PostgreSQL pada kolom teks).
+func HasControl(s string) bool { return strings.ContainsFunc(s, unicode.IsControl) }
+
 // Validate memeriksa alamat sesuai aturan PLAN bagian 4. Error bertipe *ValidationError.
 func (a Address) Validate() error {
 	bad := func(field, msg string) error { return &ValidationError{field, msg} }
 	between := func(field, v string, lo, hi int) error {
+		if HasControl(v) {
+			return bad(field, "tidak boleh berisi karakter kontrol")
+		}
 		if n := utf8.RuneCountInString(strings.TrimSpace(v)); n < lo || n > hi {
 			return bad(field, "harus "+strconv.Itoa(lo)+" sampai "+strconv.Itoa(hi)+" karakter")
 		}
@@ -54,8 +61,8 @@ func (a Address) Validate() error {
 	if len(a.PostalCode) != 5 || !isDigits(a.PostalCode) {
 		return bad("postalCode", "harus 5 digit angka")
 	}
-	if utf8.RuneCountInString(a.AreaID) > 100 {
-		return bad("areaId", "maksimal 100 karakter")
+	if utf8.RuneCountInString(a.AreaID) > 100 || HasControl(a.AreaID) {
+		return bad("areaId", "maksimal 100 karakter dan tanpa karakter kontrol")
 	}
 	return nil
 }

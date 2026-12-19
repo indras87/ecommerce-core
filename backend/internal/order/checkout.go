@@ -95,6 +95,11 @@ func (in CheckoutInput) validate() error {
 	if in.Courier == "" || in.Service == "" {
 		return invalid("shipping", "courier dan service wajib diisi")
 	}
+	for _, f := range []struct{ name, v string }{{"courier", in.Courier}, {"service", in.Service}, {"voucherCode", in.VoucherCode}} {
+		if shipping.HasControl(f.v) {
+			return invalid(f.name, "tidak boleh berisi karakter kontrol")
+		}
+	}
 	if in.PaymentProvider == "" {
 		return errors.New("order: PaymentProvider belum diisi")
 	}
