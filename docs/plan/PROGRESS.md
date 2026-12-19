@@ -28,3 +28,4 @@ T18 | selesai | GET stok admin: varian (cari nama/SKU), stok menipis (batas inkl
 Fase 3 | pushed | f9051f3
 T19 | selesai | POST penyesuaian stok admin: delta dan catatan tervalidasi, lewat inventory.Apply, 409 insufficient_stock, adminUserId tercatat | go test -p 1 -race ./internal/inventory/... ./internal/httpapi/... (lulus)
 Fase 4 | pushed | 4399623
+T20 | selesai | paket voucher tanpa DB: Validate dengan tujuh kode error berurutan, Compute persen/nominal/gratis ongkir tanpa overflow, NormalizeCode | go test -count=1 ./internal/voucher/... (lulus); make check (lulus)

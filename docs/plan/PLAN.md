@@ -1253,7 +1253,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 5: Voucher: domain, validasi, CRUD admin (3 task)
 
-- [ ] T20 Aturan voucher: validasi dan hitung diskon — [T20-voucher-rules.md](tasks/T20-voucher-rules.md)
+- [x] T20 Aturan voucher: validasi dan hitung diskon — [T20-voucher-rules.md](tasks/T20-voucher-rules.md)
 - [ ] T21 Voucher: klaim, kuota konkuren, cek pelanggan — [T21-voucher-redeem-check.md](tasks/T21-voucher-redeem-check.md)
 - [ ] T22 Voucher: CRUD admin — [T22-voucher-admin.md](tasks/T22-voucher-admin.md)
 
