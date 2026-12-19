@@ -1,8 +1,10 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -87,5 +89,39 @@ func TestInventoryReadListsAndAuth(t *testing.T) {
 		if rec := do(h, "GET", p, "user", ""); rec.Code != 403 {
 			t.Errorf("%s user biasa: %d", p, rec.Code)
 		}
+	}
+}
+
+func TestAdjustEndpoint(t *testing.T) {
+	h, pool := newInventoryAPI(t)
+	id := testutil.MakeVariant(t, pool, testutil.VariantOpts{Stock: 20, SKU: "ADJ-1"})
+	path := "/api/admin/inventory/variants/" + itoa(id) + "/adjust"
+
+	rec := do(h, "POST", path, "admin", `{"delta":-3,"note":"Barang rusak di gudang"}`)
+	if rec.Code != 200 || rec.Body.String() != `{"variantId":`+itoa(id)+`,"stock":17}`+"\n" {
+		t.Fatalf("adjust: %d %q", rec.Code, rec.Body.String())
+	}
+	var adminID string
+	if err := pool.QueryRow(context.Background(), `SELECT admin_user_id FROM inventory_movements WHERE variant_id = $1`, id).Scan(&adminID); err != nil || adminID != "a1" {
+		t.Fatalf("adminUserId: %q %v", adminID, err)
+	}
+	rec = do(h, "POST", path, "admin", `{"delta":-100,"note":"kebanyakan"}`)
+	if rec.Code != 409 || errCode(t, rec) != "insufficient_stock" || !strings.Contains(rec.Body.String(), "stok tidak mencukupi") {
+		t.Errorf("stok kurang: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(h, "POST", path, "admin", `{"delta":1,"note":"ab"}`); rec.Code != 400 {
+		t.Errorf("catatan pendek: %d", rec.Code)
+	}
+	if rec := do(h, "POST", path, "admin", `{"delta":0,"note":"nol"}`); rec.Code != 400 {
+		t.Errorf("delta nol: %d", rec.Code)
+	}
+	if rec := do(h, "POST", "/api/admin/inventory/variants/9999/adjust", "admin", `{"delta":1,"note":"tidak ada"}`); rec.Code != 404 {
+		t.Errorf("varian tidak ada: %d", rec.Code)
+	}
+	if rec := do(h, "POST", path, "", `{"delta":1,"note":"tanpa token"}`); rec.Code != 401 {
+		t.Errorf("tanpa token: %d", rec.Code)
+	}
+	if rec := do(h, "POST", path, "user", `{"delta":1,"note":"user biasa"}`); rec.Code != 403 {
+		t.Errorf("user biasa: %d", rec.Code)
 	}
 }
