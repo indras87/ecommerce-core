@@ -51,11 +51,13 @@ func NewRouter(deps Deps) http.Handler {
 	publicProducts := &productPublicHandler{svc: svc}
 	cart := &cartHandler{svc: svc}
 	inv := &inventoryAdminHandler{pool: deps.Pool, q: gen.New(deps.Pool), threshold: deps.LowStockThreshold}
+	vouchers := &voucherHandler{q: gen.New(deps.Pool), svc: svc}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
 		r.Get("/products/{id}", publicProducts.get)
 		r.Post("/cart/validate", cart.validate)
+		r.With(RequireUser(deps.Verifier)).Post("/vouchers/check", vouchers.check)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
 			r.Post("/categories", categories.create)
