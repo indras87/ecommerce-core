@@ -68,3 +68,4 @@ Fase 13 | pushed | a48af67
 T47 | selesai | workspace pnpm web/ dengan @core/shared: formatRupiah dan formatPriceRange | pnpm --dir web/shared test; pnpm --dir web/shared check; make test-web check-web
 T48 | selesai | @core/shared: tipe API sesuai JSON backend, apiFetch dengan ApiError, uploadToCloudinary (maks 5 MB, hanya image/*) | pnpm --dir web/shared test (10 test); pnpm --dir web/shared check
 T49 | selesai | kerangka Astro store (server, node standalone, Clerk, Svelte 5, Tailwind 4) dengan halaman sementara | pnpm --dir web/store check (0 error); pnpm --dir web/store build; pnpm dev lalu curl -sI localhost:4321 → 200
+T50 | selesai | Layout store (header, footer, Show signed-in/out), serverApi dan clientApi/clientToken | pnpm --dir web/store check (0 error); build; curl localhost:4321 menampilkan Masuk
