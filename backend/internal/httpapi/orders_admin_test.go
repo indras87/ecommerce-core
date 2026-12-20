@@ -199,3 +199,21 @@ func TestOrderEventsHideAdminDataFromCustomer(t *testing.T) {
 		t.Errorf("admin harus melihat data lengkap: %v", d)
 	}
 }
+
+func TestSearchParamsRejectNULAndInvalidUTF8(t *testing.T) {
+	e := newAdminOrdersEnv(t)
+	for _, path := range []string{
+		"/api/admin/orders?q=", "/api/admin/inventory/variants?search=",
+		"/api/admin/products?search=", "/api/admin/products?category=", "/api/products?search=", "/api/products?category=",
+	} {
+		for _, bad := range []string{"a%00b", "%FF%FE", "%C3%28"} {
+			rec := do(e.h, "GET", path+bad, "admin", "")
+			if rec.Code != 400 || errCode(t, rec) != "validation_error" {
+				t.Errorf("%s%s: %d %s", path, bad, rec.Code, rec.Body.String())
+			}
+		}
+		if rec := do(e.h, "GET", path+"kaos%20%C3%A9", "admin", ""); rec.Code != 200 {
+			t.Errorf("%s UTF-8 valid: %d %s", path, rec.Code, rec.Body.String())
+		}
+	}
+}

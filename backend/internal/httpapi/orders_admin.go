@@ -20,7 +20,12 @@ func (h *adminOrdersHandler) list(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, ErrValidation("status", "tidak dikenal"))
 		return
 	}
-	items, total, err := h.orders.ListAdminOrders(r.Context(), status, r.URL.Query().Get("q"), limit, offset)
+	q, err := QueryText(r, "q")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	items, total, err := h.orders.ListAdminOrders(r.Context(), status, q, limit, offset)
 	if err != nil {
 		WriteError(w, err)
 		return

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
 
 	"ecommerce-core/backend/internal/catalog"
@@ -32,14 +31,23 @@ func (h *productPublicHandler) list(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, err)
 		return
 	}
-	q := r.URL.Query()
-	sort := q.Get("sort")
+	search, err := QueryText(r, "search")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	category, err := QueryText(r, "category")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	sort := r.URL.Query().Get("sort")
 	if !slices.Contains(publicSorts, sort) {
 		WriteError(w, ErrBadRequest("invalid_sort", "sort harus newest, oldest, price_asc atau price_desc"))
 		return
 	}
 	rows, total, err := h.svc.ListPublicProducts(r.Context(), catalog.PublicFilter{
-		Search: strings.TrimSpace(q.Get("search")), Category: strings.TrimSpace(q.Get("category")), Sort: sort,
+		Search: search, Category: category, Sort: sort,
 		Limit: limit, Offset: offset,
 	})
 	if err != nil {

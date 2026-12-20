@@ -4,6 +4,8 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -42,4 +44,14 @@ func ParsePage(r *http.Request) (limit, offset int, err error) {
 		}
 	}
 	return limit, offset, nil
+}
+
+// QueryText membaca parameter teks pencarian (q, search, category) dan memangkas spasi tepi.
+// NUL atau UTF-8 tidak valid ditolak 400: Postgres tidak bisa menyimpannya sebagai parameter teks (500).
+func QueryText(r *http.Request, key string) (string, error) {
+	v := r.URL.Query().Get(key)
+	if !utf8.ValidString(v) || strings.ContainsRune(v, 0) {
+		return "", ErrValidation(key, "mengandung karakter tidak valid")
+	}
+	return strings.TrimSpace(v), nil
 }

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"ecommerce-core/backend/internal/catalog"
@@ -122,9 +121,18 @@ func (h *productAdminHandler) list(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, err)
 		return
 	}
-	q := r.URL.Query()
+	search, err := QueryText(r, "search")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	category, err := QueryText(r, "category")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
 	rows, total, err := h.svc.ListAdminProducts(r.Context(), catalog.ProductFilter{
-		Search: strings.TrimSpace(q.Get("search")), Category: strings.TrimSpace(q.Get("category")),
+		Search: search, Category: category,
 		Limit: limit, Offset: offset,
 	})
 	if err != nil {

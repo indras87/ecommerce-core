@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -68,7 +67,12 @@ func (h *inventoryAdminHandler) listVariants(w http.ResponseWriter, r *http.Requ
 		WriteError(w, err)
 		return
 	}
-	search := catalog.EscapeLike(strings.TrimSpace(r.URL.Query().Get("search")))
+	text, err := QueryText(r, "search")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	search := catalog.EscapeLike(text)
 	rows, err := h.q.ListAdminVariants(r.Context(), gen.ListAdminVariantsParams{Search: search, Lim: int32(limit), Off: int32(offset)})
 	if err != nil {
 		WriteError(w, err)
