@@ -105,6 +105,10 @@ func NewRouter(deps Deps) http.Handler {
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}", userOrders.get)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}/payment", userOrders.payment)
 		r.With(RequireUser(deps.Verifier)).Post("/orders/{id}/returns", userReturns.submit)
+		r.With(RequireUser(deps.Verifier)).Get("/returns", userReturns.list)
+		r.With(RequireUser(deps.Verifier)).Get("/returns/{id}", userReturns.get)
+		r.With(RequireUser(deps.Verifier)).Post("/returns/{id}/cancel", userReturns.cancel)
+		r.With(RequireUser(deps.Verifier)).Post("/returns/{id}/ship-back", userReturns.shipBack)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
 			r.Post("/categories", categories.create)

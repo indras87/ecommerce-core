@@ -172,3 +172,134 @@ func TestSubmitReturnConcurrentRequests(t *testing.T) {
 		t.Fatalf("kode: %v", codes)
 	}
 }
+
+// submitted membuat retur requested milik u1 lewat API.
+func (e *returnsEnv) submitted(t *testing.T) (returnID, orderID, item1 int64) {
+	t.Helper()
+	orderID, item1, _ = e.newOrder(t)
+	rec := do(e.h, "POST", submitPath(orderID), "user", returnBody(item1, 1, ""))
+	if rec.Code != 201 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	return int64(decodeMap(t, rec)["id"].(float64)), orderID, item1
+}
+
+func TestReturnCustomerOwnership404(t *testing.T) {
+	e := newReturnsEnv(t)
+	id, _, _ := e.submitted(t)
+	e.exec(t, `UPDATE return_requests SET status='approved' WHERE id=$1`, id)
+	rp := "/api/returns/" + itoa(id)
+	for _, c := range []struct{ method, path, body string }{
+		{"GET", rp, ""}, {"POST", rp + "/cancel", ""}, {"POST", rp + "/ship-back", `{"courier":"JNE","trackingNumber":"JNE123"}`},
+	} {
+		if rec := do(e.h, c.method, c.path, "other", c.body); rec.Code != 404 || errCode(t, rec) != "not_found" {
+			t.Errorf("%s %s: %d %s", c.method, c.path, rec.Code, rec.Body.String())
+		}
+		if rec := do(e.h, c.method, c.path, "", c.body); rec.Code != 401 {
+			t.Errorf("%s %s tanpa token: %d", c.method, c.path, rec.Code)
+		}
+	}
+	rec := do(e.h, "GET", "/api/returns", "other", "")
+	if m := decodeMap(t, rec); rec.Code != 200 || m["total"] != float64(0) || len(m["items"].([]any)) != 0 {
+		t.Errorf("daftar orang lain: %d %v", rec.Code, m)
+	}
+	if rec := do(e.h, "GET", "/api/returns", "", ""); rec.Code != 401 {
+		t.Errorf("daftar tanpa token: %d", rec.Code)
+	}
+	if one[string](t, e.pool, `SELECT status FROM return_requests WHERE id=$1`, id) != "approved" {
+		t.Error("status tidak boleh berubah")
+	}
+}
+
+func TestReturnListAndDetailShape(t *testing.T) {
+	e := newReturnsEnv(t)
+	id, orderID, item1 := e.submitted(t)
+	rec := do(e.h, "GET", "/api/returns", "user", "")
+	m := decodeMap(t, rec)
+	if rec.Code != 200 || m["total"] != float64(1) {
+		t.Fatalf("%d %v", rec.Code, m)
+	}
+	it := m["items"].([]any)[0].(map[string]any)
+	if it["id"] != float64(id) || it["orderId"] != float64(orderID) || it["status"] != "requested" || it["reason"] != "damaged" || it["createdAt"] == nil {
+		t.Errorf("item daftar: %v", it)
+	}
+	rec = do(e.h, "GET", "/api/returns/"+itoa(id), "user", "")
+	d := decodeMap(t, rec)
+	if rec.Code != 200 || d["description"] != "Jahitan lengan robek saat dibuka." || d["adminNote"] != nil || d["courier"] != nil || d["trackingNumber"] != nil ||
+		len(d["photoUrls"].([]any)) != 1 {
+		t.Fatalf("detail: %d %v", rec.Code, d)
+	}
+	items := d["items"].([]any)
+	if len(items) != 1 || items[0].(map[string]any)["orderItemId"] != float64(item1) || items[0].(map[string]any)["quantity"] != float64(1) {
+		t.Errorf("items: %v", items)
+	}
+	ts := d["timestamps"].(map[string]any)
+	if ts["requestedAt"] == nil || ts["approvedAt"] != nil || len(ts) != 7 {
+		t.Errorf("timestamps: %v", ts)
+	}
+}
+
+func TestReturnCancelEndpoint(t *testing.T) {
+	e := newReturnsEnv(t)
+	id, orderID, item1 := e.submitted(t)
+	e.exec(t, `UPDATE return_requests SET status='approved' WHERE id=$1`, id)
+	if rec := do(e.h, "POST", "/api/returns/"+itoa(id)+"/cancel", "user", ""); rec.Code != 409 || errCode(t, rec) != "invalid_return_state" {
+		t.Fatalf("dari approved: %d %s", rec.Code, rec.Body.String())
+	}
+	e.exec(t, `UPDATE return_requests SET status='requested' WHERE id=$1`, id)
+	codes := make([]int, 4)
+	var wg sync.WaitGroup
+	for i := range codes {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes[i] = do(e.h, "POST", "/api/returns/"+itoa(id)+"/cancel", "user", "").Code
+		}()
+	}
+	wg.Wait()
+	ok, conflict := 0, 0
+	for _, c := range codes {
+		switch c {
+		case 200:
+			ok++
+		case 409:
+			conflict++
+		}
+	}
+	if ok != 1 || conflict != len(codes)-1 {
+		t.Fatalf("cancel bersamaan: %v", codes)
+	}
+	if rec := do(e.h, "GET", "/api/returns/"+itoa(id), "user", ""); decodeMap(t, rec)["status"] != "cancelled" {
+		t.Error("status cancelled")
+	}
+	if rec := do(e.h, "POST", submitPath(orderID), "user", returnBody(item1, 1, "")); rec.Code != 201 {
+		t.Errorf("ajukan ulang: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestShipBackEndpoint(t *testing.T) {
+	e := newReturnsEnv(t)
+	id, _, _ := e.submitted(t)
+	path := "/api/returns/" + itoa(id) + "/ship-back"
+	good := `{"courier":"JNE","trackingNumber":"JNE1234567890"}`
+	if rec := do(e.h, "POST", path, "user", good); rec.Code != 409 || errCode(t, rec) != "invalid_return_state" {
+		t.Fatalf("dari requested: %d %s", rec.Code, rec.Body.String())
+	}
+	e.exec(t, `UPDATE return_requests SET status='approved' WHERE id=$1`, id)
+	for name, body := range map[string]string{
+		"kurir pendek": `{"courier":"J","trackingNumber":"JNE123"}`, "resi pendek": `{"courier":"JNE","trackingNumber":"ab"}`,
+		"resi simbol": `{"courier":"JNE","trackingNumber":"JNE 123!"}`, "tanpa body": `{}`,
+	} {
+		if rec := do(e.h, "POST", path, "user", body); rec.Code != 400 || errCode(t, rec) != "validation_error" {
+			t.Errorf("%s: %d %s", name, rec.Code, rec.Body.String())
+		}
+	}
+	rec := do(e.h, "POST", path, "user", good)
+	if m := decodeMap(t, rec); rec.Code != 200 || m["status"] != "shipped_back" || m["id"] != float64(id) {
+		t.Fatalf("%d %v", rec.Code, m)
+	}
+	d := decodeMap(t, do(e.h, "GET", "/api/returns/"+itoa(id), "user", ""))
+	if d["courier"] != "JNE" || d["trackingNumber"] != "JNE1234567890" || d["timestamps"].(map[string]any)["shippedBackAt"] == nil {
+		t.Errorf("detail setelah ship-back: %v", d)
+	}
+}

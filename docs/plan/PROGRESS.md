@@ -56,3 +56,4 @@ T38 | selesai | refund.Service: dua transaksi, sisa dihitung dari succeeded+pend
 T39 | selesai | POST /api/admin/orders/{id}/refunds dan /cancel-refund (401/403/400/404/409/422), webhook refund memanggil Finalize idempotent, Deps.Refunds di-wire | go test -p 1 -race ./internal/httpapi/... ./internal/refund/...; check-deps
 Fase 11 | pushed | 8e776b0
 T40 | selesai | POST /api/orders/{id}/returns: validasi item/alasan/deskripsi/foto Cloudinary, lock order, batas waktu inklusif dari delivered_at (jam disuntik), satu retur aktif, akumulasi jumlah, CanTransition | go test -p 1 -race ./internal/returns/... ./internal/httpapi/...; check-deps
+T41 | selesai | GET /api/returns, GET /api/returns/{id}, POST cancel dan ship-back: 404 untuk milik orang lain sebelum 409, transisi lewat CanTransition dengan UPDATE bersyarat | go test -p 1 -race ./internal/returns/... ./internal/httpapi/...; cancel bersamaan hanya satu 200; check-deps

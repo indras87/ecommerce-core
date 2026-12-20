@@ -75,3 +75,69 @@ func (h *returnsUserHandler) submit(w http.ResponseWriter, r *http.Request) {
 	}
 	WriteJSON(w, http.StatusCreated, map[string]any{"id": returnID, "orderId": id, "status": returns.StatusRequested})
 }
+
+func (h *returnsUserHandler) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset, err := ParsePage(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	p, _ := auth.FromContext(r.Context())
+	items, total, err := h.svc.ListByUser(r.Context(), p.UserID, limit, offset)
+	if err != nil {
+		WriteError(w, returnsError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, NewPage(items, total))
+}
+
+func (h *returnsUserHandler) get(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	p, _ := auth.FromContext(r.Context())
+	d, err := h.svc.Get(r.Context(), p.UserID, id)
+	if err != nil {
+		WriteError(w, returnsError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, d)
+}
+
+func (h *returnsUserHandler) cancel(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	p, _ := auth.FromContext(r.Context())
+	if err := h.svc.Cancel(r.Context(), p.UserID, id); err != nil {
+		WriteError(w, returnsError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"id": id, "status": returns.StatusCancelled})
+}
+
+func (h *returnsUserHandler) shipBack(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	var body struct {
+		Courier        string `json:"courier"`
+		TrackingNumber string `json:"trackingNumber"`
+	}
+	if err := DecodeJSON(w, r, &body); err != nil {
+		WriteError(w, err)
+		return
+	}
+	p, _ := auth.FromContext(r.Context())
+	if err := h.svc.ShipBack(r.Context(), p.UserID, id, body.Courier, body.TrackingNumber); err != nil {
+		WriteError(w, returnsError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"id": id, "status": returns.StatusShippedBack})
+}
