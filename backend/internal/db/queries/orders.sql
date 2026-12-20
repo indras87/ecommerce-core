@@ -113,3 +113,8 @@ ORDER BY created_at DESC, id DESC LIMIT @lim OFFSET @off;
 SELECT count(*) FROM orders
 WHERE (@status::text = '' OR status = @status::text)
   AND (@q_email::text = '' OR id = @q_id::bigint OR customer_email ILIKE '%' || @q_email::text || '%');
+
+-- name: InsertShipment :one
+INSERT INTO shipments (order_id, provider, courier, service, cost, tracking_number, provider_reference, status)
+VALUES (@order_id, @provider, @courier, @service, @cost, @tracking_number, @provider_reference, @status)
+RETURNING id;

@@ -29,6 +29,8 @@ type Deps struct {
 	// LowStockThreshold: varian dengan stok <= nilai ini dianggap menipis.
 	LowStockThreshold int
 	Shipping          shipping.Provider
+	// ShippingSimulator diisi main.go hanya saat SHIPPING_PROVIDER=dummy; nil berarti rute simulasi tidak ada.
+	ShippingSimulator shipping.Simulator
 	StoreOrigin       shipping.Origin
 	Payment           payment.Provider
 	PaymentPages      http.Handler // halaman bayar provider dummy; nil jika bukan dummy
@@ -67,6 +69,7 @@ func NewRouter(deps Deps) http.Handler {
 	shippingRates := &shippingHandler{svc: svc, prov: deps.Shipping, origin: deps.StoreOrigin}
 	userOrders := &userOrdersHandler{orders: deps.Orders}
 	adminOrders := &adminOrdersHandler{orders: deps.Orders}
+	shipments := &shipmentAdminHandler{orders: deps.Orders, prov: deps.Shipping, origin: deps.StoreOrigin, sim: deps.ShippingSimulator}
 	checkout := &checkoutHandler{orders: deps.Orders, provider: deps.Payment, storeURL: deps.StoreURL}
 	if deps.PaymentPages != nil {
 		r.Mount("/dummy/payments", deps.PaymentPages)
@@ -112,6 +115,10 @@ func NewRouter(deps Deps) http.Handler {
 			r.Delete("/vouchers/{id}", vouchersAdmin.delete)
 			r.Get("/orders", adminOrders.list)
 			r.Get("/orders/{id}", adminOrders.get)
+			r.Post("/orders/{id}/shipment", shipments.create)
+			if deps.ShippingSimulator != nil {
+				r.Post("/orders/{id}/shipment/simulate-next", shipments.simulateNext)
+			}
 		})
 	})
 	return r

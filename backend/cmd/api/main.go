@@ -84,6 +84,11 @@ func run() error {
 		return fmt.Errorf("SHIPPING_PROVIDER %q tidak dikenal", cfg.ShippingProvider)
 	}
 
+	var shipSim shipping.Simulator // hanya provider dummy yang punya simulasi
+	if cfg.ShippingProvider == "dummy" {
+		shipSim, _ = shipProv.(shipping.Simulator)
+	}
+
 	mailer := mail.NewSMTP(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPFrom)
 	origin := shipping.Origin{City: cfg.StoreOriginCity, PostalCode: cfg.StoreOriginPostalCode}
 	orders := order.NewService(pool, time.Now, cfg.PaymentTTL)
@@ -99,7 +104,7 @@ func run() error {
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
-			Shipping: shipProv, StoreOrigin: origin,
+			Shipping: shipProv, ShippingSimulator: shipSim, StoreOrigin: origin,
 			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Mailer: mailer}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

@@ -1,6 +1,7 @@
 package order
 
 import (
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,6 +22,9 @@ type Service struct {
 	Mailer mail.Mailer
 	// ReturnWindowDays adalah batas hari pengajuan retur sejak delivered_at.
 	ReturnWindowDays int
+
+	// shipInflight berisi id order yang pengirimannya sedang dibuat (lihat CreateShipment).
+	shipInflight sync.Map
 }
 
 // NewService membuat Service; clock nil berarti time.Now.

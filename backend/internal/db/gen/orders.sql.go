@@ -424,6 +424,39 @@ func (q *Queries) InsertPayment(ctx context.Context, arg InsertPaymentParams) (i
 	return id, err
 }
 
+const insertShipment = `-- name: InsertShipment :one
+INSERT INTO shipments (order_id, provider, courier, service, cost, tracking_number, provider_reference, status)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id
+`
+
+type InsertShipmentParams struct {
+	OrderID           int64
+	Provider          string
+	Courier           string
+	Service           string
+	Cost              int64
+	TrackingNumber    string
+	ProviderReference pgtype.Text
+	Status            string
+}
+
+func (q *Queries) InsertShipment(ctx context.Context, arg InsertShipmentParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertShipment,
+		arg.OrderID,
+		arg.Provider,
+		arg.Courier,
+		arg.Service,
+		arg.Cost,
+		arg.TrackingNumber,
+		arg.ProviderReference,
+		arg.Status,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const listExpiredPendingOrders = `-- name: ListExpiredPendingOrders :many
 SELECT o.id FROM orders o JOIN payments p ON p.order_id = o.id
 WHERE o.status = 'pending_payment' AND p.status = 'pending' AND p.expires_at < $1

@@ -1284,7 +1284,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 ### Fase 10: Order admin, pengiriman, statistik (3 task)
 
 - [x] T35 Order admin: daftar dan detail — [T35-admin-orders-read.md](tasks/T35-admin-orders-read.md)
-- [ ] T36 Admin: buat pengiriman dan simulasi dummy — [T36-admin-shipment.md](tasks/T36-admin-shipment.md)
+- [x] T36 Admin: buat pengiriman dan simulasi dummy — [T36-admin-shipment.md](tasks/T36-admin-shipment.md)
 - [ ] T37 Statistik admin: grafik 6 bulan dan ringkasan dashboard — [T37-admin-stats.md](tasks/T37-admin-stats.md)
 
 ### Fase 11: Refund (2 task)
@@ -1403,3 +1403,5 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - Fase 9 review: email di request webhook dibatasi 3 detik (`mailTimeout`) dan SMTP memakai `DialContext` dengan deadline koneksi, tanpa goroutine pengirim — sebelumnya timeout 10 detik dan goroutine bisa bertahan sampai TCP timeout.
 - Fase 9 review: tabel kontrak webhook pembayaran dan pengiriman memuat 400 `invalid_notification` dan 500 — sesuai handler `webhooks_payment.go` dan `webhooks_shipping.go`.
 - T31: query UpdatePaymentStatus tidak dibuat, memakai SetPaymentStatusByOrder yang sudah ada — dipakai ulang
+- T35: `order.ValidStatus` ditambah untuk memvalidasi filter `status`; `q` yang seluruhnya angka dicocokkan sebagai id persis dan juga ke email (email bisa memuat angka). Detail admin memakai `AdminView` yang menyematkan `View` dan menimpa `payment` (field terluar menang di JSON) — tidak ada struct kedua yang menyalin field.
+- T36: `Service.CreateShipment` memakai penjaga per proses (`shipInflight`) agar dua request bersamaan di satu instance hanya memanggil provider sekali; antar-instance, lock order di transaksi 2 tetap menjaga satu shipment (provider bisa terpanggil dua kali, resi yang kalah dicatat di log). `Service.ShipmentOf` ditambah untuk simulate-next; kegagalan simulasi selain `no_next_status` dibalas 502 `shipping_provider_error`. `Deps.ShippingSimulator` diisi main.go lewat type assertion hanya saat `SHIPPING_PROVIDER=dummy`. Uji simulasi dengan provider dummy sungguhan ada di `cmd/api/shipping_wiring_test.go` (paket domain tidak boleh mengimpor dummy).
