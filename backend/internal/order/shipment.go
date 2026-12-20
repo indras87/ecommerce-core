@@ -32,6 +32,8 @@ type Shipment struct {
 	Service        string `json:"service"`
 	TrackingNumber string `json:"trackingNumber"`
 	Status         string `json:"status"`
+	// OrderStatus hanya diisi ShipmentOf.
+	OrderStatus string `json:"-"`
 }
 
 // CreateShipment membuat pengiriman untuk order paid dan memajukan order ke shipped.
@@ -182,7 +184,15 @@ func (s *Service) saveShipment(ctx context.Context, orderID int64, provider stri
 
 // ShipmentOf mengembalikan pengiriman order; tidak ada (atau order tidak ada) → ErrShipmentNotFound.
 func (s *Service) ShipmentOf(ctx context.Context, orderID int64) (Shipment, error) {
-	rows, err := gen.New(s.Pool).ListShipmentByOrder(ctx, orderID)
+	q := gen.New(s.Pool)
+	o, err := q.GetOrderByID(ctx, orderID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Shipment{}, ErrShipmentNotFound
+	}
+	if err != nil {
+		return Shipment{}, err
+	}
+	rows, err := q.ListShipmentByOrder(ctx, orderID)
 	if err != nil {
 		return Shipment{}, err
 	}
@@ -190,5 +200,5 @@ func (s *Service) ShipmentOf(ctx context.Context, orderID int64) (Shipment, erro
 		return Shipment{}, ErrShipmentNotFound
 	}
 	sh := rows[0]
-	return Shipment{OrderID: orderID, Courier: sh.Courier, Service: sh.Service, TrackingNumber: sh.TrackingNumber, Status: sh.Status}, nil
+	return Shipment{OrderID: orderID, Courier: sh.Courier, Service: sh.Service, TrackingNumber: sh.TrackingNumber, Status: sh.Status, OrderStatus: o.Status}, nil
 }

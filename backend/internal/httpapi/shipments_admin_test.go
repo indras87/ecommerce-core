@@ -221,3 +221,21 @@ func TestSimulateNextSequence(t *testing.T) {
 		t.Errorf("setelah delivered: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestSimulateNextRejectsOrderNotShipped(t *testing.T) {
+	e := newShipmentEnv(t, true)
+	id := e.newOrder(t, "paid")
+	if rec := do(e.h, "POST", shipPath(id), "admin", ""); rec.Code != 201 {
+		t.Fatal(rec.Code)
+	}
+	if _, err := e.pool.Exec(context.Background(), `UPDATE orders SET status='refunded' WHERE id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	rec := do(e.h, "POST", shipPath(id)+"/simulate-next", "admin", "")
+	if rec.Code != 409 || errCode(t, rec) != "invalid_order_state" {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if one[string](t, e.pool, `SELECT status FROM shipments WHERE order_id=$1`, id) != "shipped" {
+		t.Error("shipment tidak boleh berubah")
+	}
+}

@@ -59,6 +59,12 @@ func (h *shipmentAdminHandler) simulateNext(w http.ResponseWriter, r *http.Reque
 		WriteError(w, err)
 		return
 	}
+	// Shipment delivered dibiarkan sampai simulator: jawabannya no_next_status. Selain itu order harus masih shipped,
+	// kalau tidak notifikasi akan diabaikan webhook dan simulasi tampak berhasil padahal tidak mengubah apa pun.
+	if sh.Status != string(shipping.StatusDelivered) && sh.OrderStatus != string(order.Shipped) {
+		WriteError(w, ErrConflict("invalid_order_state", "Simulasi hanya bisa dijalankan untuk order yang sedang dikirim"))
+		return
+	}
 	next, err := h.sim.SimulateNext(r.Context(), sh.TrackingNumber, shipping.Status(sh.Status))
 	switch {
 	case err == nil:
