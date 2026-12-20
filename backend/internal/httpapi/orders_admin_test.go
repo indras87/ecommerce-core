@@ -172,3 +172,30 @@ func TestAdminOrderDetailRefundable(t *testing.T) {
 		t.Errorf("sisa tidak boleh negatif: %v", got)
 	}
 }
+
+func TestOrderEventsHideAdminDataFromCustomer(t *testing.T) {
+	e := newAdminOrdersEnv(t)
+	id := e.newOrder(t, "u1", "shipped", "u@x.id")
+	e.exec(t, `INSERT INTO order_events (order_id, event_type, data) VALUES ($1,'shipment_created','{"courier":"DUMMY","adminUserId":"a1","adminNote":"rahasia"}')`, id)
+	path := "/api/orders/" + itoa(id)
+
+	data := func(token, path string) map[string]any {
+		rec := do(e.h, "GET", path, token, "")
+		if rec.Code != 200 {
+			t.Fatalf("%s: %d %s", path, rec.Code, rec.Body.String())
+		}
+		for _, ev := range decodeMap(t, rec)["events"].([]any) {
+			if m := ev.(map[string]any); m["type"] == "shipment_created" {
+				return m["data"].(map[string]any)
+			}
+		}
+		t.Fatal("event shipment_created tidak ada")
+		return nil
+	}
+	if d := data("user", path); d["courier"] != "DUMMY" || len(d) != 1 {
+		t.Errorf("pelanggan hanya boleh melihat data publik: %v", d)
+	}
+	if d := data("admin", "/api/admin/orders/"+itoa(id)); d["adminUserId"] != "a1" || d["adminNote"] != "rahasia" {
+		t.Errorf("admin harus melihat data lengkap: %v", d)
+	}
+}

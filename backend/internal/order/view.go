@@ -168,9 +168,30 @@ func (s *Service) UserOrderView(ctx context.Context, userID string, orderID int6
 			return err
 		}
 		v, err = s.buildView(ctx, q, o)
+		if err == nil {
+			scrubAdminData(v.Events)
+		}
 		return err
 	})
 	return v, err
+}
+
+// scrubAdminData membuang kunci berawalan "admin" (adminUserId, adminNote, ...) dari data event.
+// Konvensi: data internal admin di order_events selalu memakai kunci berawalan "admin".
+func scrubAdminData(events []ViewEvent) {
+	for i, e := range events {
+		var m map[string]json.RawMessage
+		if json.Unmarshal(e.Data, &m) != nil {
+			events[i].Data = json.RawMessage("{}")
+			continue
+		}
+		for k := range m {
+			if strings.HasPrefix(strings.ToLower(k), "admin") {
+				delete(m, k)
+			}
+		}
+		events[i].Data, _ = json.Marshal(m)
+	}
 }
 
 // UserPaymentStatus mengembalikan status pembayaran order milik userID.
