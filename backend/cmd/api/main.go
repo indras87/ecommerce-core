@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"time"
 
+	svix "github.com/svix/svix-webhooks/go"
+
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/config"
 	"ecommerce-core/backend/internal/db"
@@ -65,6 +67,10 @@ func run() error {
 	defer pool.Close()
 
 	verifier := auth.NewClerkVerifier(cfg.ClerkSecretKey, cfg.CORSAllowedOrigins)
+	clerkHook, err := svix.NewWebhook(cfg.ClerkWebhookSecret)
+	if err != nil {
+		return fmt.Errorf("CLERK_WEBHOOK_SECRET tidak valid: %w", err)
+	}
 
 	// WIRING: provider dipilih di sini
 	var (
@@ -110,7 +116,7 @@ func run() error {
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
 			Shipping: shipProv, ShippingSimulator: shipSim, StoreOrigin: origin,
-			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Refunds: refunds, Returns: returnSvc, Users: auth.NewClerkDirectory(), Mailer: mailer}),
+			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Refunds: refunds, Returns: returnSvc, Users: auth.NewClerkDirectory(), ClerkWebhook: clerkHook, Mailer: mailer}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)

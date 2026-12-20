@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
+	svix "github.com/svix/svix-webhooks/go"
 
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/catalog"
@@ -41,7 +42,9 @@ type Deps struct {
 	Refunds           *refund.Service
 	Returns           *returns.Service
 	Users             auth.Directory
-	Mailer            mail.Mailer
+	// ClerkWebhook memverifikasi webhook Clerk; nil berarti rute /webhooks/clerk tidak dipasang.
+	ClerkWebhook *svix.Webhook
+	Mailer       mail.Mailer
 	// Clock dipakai statistik; nil berarti time.Now.
 	Clock func() time.Time
 }
@@ -95,6 +98,9 @@ func NewRouter(deps Deps) http.Handler {
 	}
 	if deps.Shipping != nil && deps.Orders != nil {
 		r.Post("/webhooks/shipping/"+deps.Shipping.Name(), shippingWebhook(deps.Orders, deps.Shipping))
+	}
+	if deps.ClerkWebhook != nil {
+		r.Post("/webhooks/clerk", clerkWebhook(gen.New(deps.Pool), deps.ClerkWebhook, deps.Mailer))
 	}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
