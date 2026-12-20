@@ -58,3 +58,15 @@ UPDATE payments SET status = 'paid', paid_at = @paid_at, raw_payload = @raw_payl
 SELECT o.id FROM orders o JOIN payments p ON p.order_id = o.id
 WHERE o.status = 'pending_payment' AND p.status = 'pending' AND p.expires_at < @now
 ORDER BY p.expires_at LIMIT 50 FOR UPDATE OF o SKIP LOCKED;
+
+-- name: GetShipmentByTracking :one
+SELECT * FROM shipments WHERE provider = @provider AND tracking_number = @tracking_number;
+
+-- name: GetShipmentForUpdate :one
+SELECT * FROM shipments WHERE id = @id FOR UPDATE;
+
+-- name: UpdateShipmentStatus :exec
+UPDATE shipments SET status = @status, updated_at = now() WHERE id = @id;
+
+-- name: SetOrderDelivered :exec
+UPDATE orders SET status = 'delivered', delivered_at = @delivered_at, updated_at = now() WHERE id = @id;

@@ -103,6 +103,57 @@ func (q *Queries) GetPaymentForUpdate(ctx context.Context, id int64) (Payment, e
 	return i, err
 }
 
+const getShipmentByTracking = `-- name: GetShipmentByTracking :one
+SELECT id, order_id, provider, courier, service, cost, tracking_number, provider_reference, status, created_at, updated_at FROM shipments WHERE provider = $1 AND tracking_number = $2
+`
+
+type GetShipmentByTrackingParams struct {
+	Provider       string
+	TrackingNumber string
+}
+
+func (q *Queries) GetShipmentByTracking(ctx context.Context, arg GetShipmentByTrackingParams) (Shipment, error) {
+	row := q.db.QueryRow(ctx, getShipmentByTracking, arg.Provider, arg.TrackingNumber)
+	var i Shipment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.Courier,
+		&i.Service,
+		&i.Cost,
+		&i.TrackingNumber,
+		&i.ProviderReference,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getShipmentForUpdate = `-- name: GetShipmentForUpdate :one
+SELECT id, order_id, provider, courier, service, cost, tracking_number, provider_reference, status, created_at, updated_at FROM shipments WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetShipmentForUpdate(ctx context.Context, id int64) (Shipment, error) {
+	row := q.db.QueryRow(ctx, getShipmentForUpdate, id)
+	var i Shipment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.Courier,
+		&i.Service,
+		&i.Cost,
+		&i.TrackingNumber,
+		&i.ProviderReference,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertOrder = `-- name: InsertOrder :one
 INSERT INTO orders (user_id, customer_email, customer_name, status, recipient_name, phone, address, district, city,
   province, postal_code, area_id, shipping_courier, shipping_service, subtotal, item_discount, shipping_cost,
@@ -351,6 +402,20 @@ func (q *Queries) LockVariantsForCheckout(ctx context.Context, ids []int64) ([]L
 	return items, nil
 }
 
+const setOrderDelivered = `-- name: SetOrderDelivered :exec
+UPDATE orders SET status = 'delivered', delivered_at = $1, updated_at = now() WHERE id = $2
+`
+
+type SetOrderDeliveredParams struct {
+	DeliveredAt pgtype.Timestamptz
+	ID          int64
+}
+
+func (q *Queries) SetOrderDelivered(ctx context.Context, arg SetOrderDeliveredParams) error {
+	_, err := q.db.Exec(ctx, setOrderDelivered, arg.DeliveredAt, arg.ID)
+	return err
+}
+
 const setOrderStatus = `-- name: SetOrderStatus :exec
 UPDATE orders SET status = $1, updated_at = now() WHERE id = $2
 `
@@ -407,5 +472,19 @@ type UpdatePaymentPaidParams struct {
 
 func (q *Queries) UpdatePaymentPaid(ctx context.Context, arg UpdatePaymentPaidParams) error {
 	_, err := q.db.Exec(ctx, updatePaymentPaid, arg.PaidAt, arg.RawPayload, arg.ID)
+	return err
+}
+
+const updateShipmentStatus = `-- name: UpdateShipmentStatus :exec
+UPDATE shipments SET status = $1, updated_at = now() WHERE id = $2
+`
+
+type UpdateShipmentStatusParams struct {
+	Status string
+	ID     int64
+}
+
+func (q *Queries) UpdateShipmentStatus(ctx context.Context, arg UpdateShipmentStatusParams) error {
+	_, err := q.db.Exec(ctx, updateShipmentStatus, arg.Status, arg.ID)
 	return err
 }

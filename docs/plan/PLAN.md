@@ -1278,7 +1278,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T30 Mailer SMTP, fake, dan template email — [T30-mailer.md](tasks/T30-mailer.md)
 - [x] T31 Webhook pembayaran (idempotent) — [T31-payment-webhook.md](tasks/T31-payment-webhook.md)
 - [x] T32 Job pembatalan order kedaluwarsa — [T32-expiry-job.md](tasks/T32-expiry-job.md)
-- [ ] T33 Webhook pengiriman (idempotent) — [T33-shipping-webhook.md](tasks/T33-shipping-webhook.md)
+- [x] T33 Webhook pengiriman (idempotent) — [T33-shipping-webhook.md](tasks/T33-shipping-webhook.md)
 - [ ] T34 Order milik pelanggan: daftar, detail, status pembayaran — [T34-user-orders.md](tasks/T34-user-orders.md)
 
 ### Fase 10: Order admin, pengiriman, statistik (3 task)
