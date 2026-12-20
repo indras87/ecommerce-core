@@ -82,6 +82,7 @@ func NewRouter(deps Deps) http.Handler {
 	stats := &statsAdminHandler{q: gen.New(deps.Pool), clock: clock, threshold: deps.LowStockThreshold}
 	shipments := &shipmentAdminHandler{orders: deps.Orders, prov: deps.Shipping, origin: deps.StoreOrigin, sim: deps.ShippingSimulator}
 	userReturns := &returnsUserHandler{svc: deps.Returns}
+	adminReturns := &returnsAdminHandler{svc: deps.Returns}
 	refunds := &refundAdminHandler{refunds: deps.Refunds}
 	checkout := &checkoutHandler{orders: deps.Orders, provider: deps.Payment, storeURL: deps.StoreURL}
 	if deps.PaymentPages != nil {
@@ -136,6 +137,10 @@ func NewRouter(deps Deps) http.Handler {
 			r.Get("/orders", adminOrders.list)
 			r.Get("/orders/{id}", adminOrders.get)
 			r.Post("/orders/{id}/shipment", shipments.create)
+			r.Get("/returns", adminReturns.list)
+			r.Get("/returns/{id}", adminReturns.get)
+			r.Post("/returns/{id}/approve", adminReturns.approve())
+			r.Post("/returns/{id}/reject", adminReturns.reject())
 			r.Post("/orders/{id}/refunds", refunds.create)
 			r.Post("/orders/{id}/cancel-refund", refunds.cancel)
 			if deps.ShippingSimulator != nil {

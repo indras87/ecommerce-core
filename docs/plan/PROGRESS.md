@@ -57,3 +57,4 @@ T39 | selesai | POST /api/admin/orders/{id}/refunds dan /cancel-refund (401/403/
 Fase 11 | pushed | 8e776b0
 T40 | selesai | POST /api/orders/{id}/returns: validasi item/alasan/deskripsi/foto Cloudinary, lock order, batas waktu inklusif dari delivered_at (jam disuntik), satu retur aktif, akumulasi jumlah, CanTransition | go test -p 1 -race ./internal/returns/... ./internal/httpapi/...; check-deps
 T41 | selesai | GET /api/returns, GET /api/returns/{id}, POST cancel dan ship-back: 404 untuk milik orang lain sebelum 409, transisi lewat CanTransition dengan UPDATE bersyarat | go test -p 1 -race ./internal/returns/... ./internal/httpapi/...; cancel bersamaan hanya satu 200; check-deps
+T42 | selesai | GET /api/admin/returns (filter status), detail dengan suggestedRefund pro-rata (math/big, dibatasi sisa), approve dan reject (catatan wajib) dengan lock baris retur, email dan event | go test -p 1 -race ./internal/returns/... ./internal/httpapi/...; check-deps
