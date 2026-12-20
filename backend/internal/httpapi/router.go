@@ -69,6 +69,9 @@ func NewRouter(deps Deps) http.Handler {
 	if deps.PaymentPages != nil {
 		r.Mount("/dummy/payments", deps.PaymentPages)
 	}
+	if deps.Payment != nil && deps.Orders != nil {
+		r.Post("/webhooks/payments/"+deps.Payment.Name(), paymentWebhook(deps.Orders, deps.Payment))
+	}
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)

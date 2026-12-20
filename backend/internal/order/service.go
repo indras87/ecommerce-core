@@ -5,6 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/shipping"
 )
 
@@ -16,6 +17,8 @@ type Service struct {
 	// Shipping dan Origin dipakai Checkout untuk menghitung ulang ongkir di server; diisi oleh wiring.
 	Shipping shipping.Provider
 	Origin   shipping.Origin
+	// Mailer mengirim email setelah commit (best-effort); nil berarti tidak ada email.
+	Mailer mail.Mailer
 }
 
 // NewService membuat Service; clock nil berarti time.Now.

@@ -86,7 +86,7 @@ func run() error {
 	mailer := mail.NewSMTP(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPFrom)
 	origin := shipping.Origin{City: cfg.StoreOriginCity, PostalCode: cfg.StoreOriginPostalCode}
 	orders := order.NewService(pool, time.Now, cfg.PaymentTTL)
-	orders.Shipping, orders.Origin = shipProv, origin
+	orders.Shipping, orders.Origin, orders.Mailer = shipProv, origin, mailer
 
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,

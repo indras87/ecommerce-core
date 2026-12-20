@@ -48,6 +48,61 @@ func (q *Queries) GetOrderForUpdate(ctx context.Context, id int64) (Order, error
 	return i, err
 }
 
+const getPaymentByReference = `-- name: GetPaymentByReference :one
+SELECT id, order_id, provider, reference, provider_reference, status, amount, redirect_url, expires_at, paid_at, raw_payload, created_at, updated_at FROM payments WHERE provider = $1 AND reference = $2
+`
+
+type GetPaymentByReferenceParams struct {
+	Provider  string
+	Reference string
+}
+
+func (q *Queries) GetPaymentByReference(ctx context.Context, arg GetPaymentByReferenceParams) (Payment, error) {
+	row := q.db.QueryRow(ctx, getPaymentByReference, arg.Provider, arg.Reference)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.Reference,
+		&i.ProviderReference,
+		&i.Status,
+		&i.Amount,
+		&i.RedirectUrl,
+		&i.ExpiresAt,
+		&i.PaidAt,
+		&i.RawPayload,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getPaymentForUpdate = `-- name: GetPaymentForUpdate :one
+SELECT id, order_id, provider, reference, provider_reference, status, amount, redirect_url, expires_at, paid_at, raw_payload, created_at, updated_at FROM payments WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetPaymentForUpdate(ctx context.Context, id int64) (Payment, error) {
+	row := q.db.QueryRow(ctx, getPaymentForUpdate, id)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.Reference,
+		&i.ProviderReference,
+		&i.Status,
+		&i.Amount,
+		&i.RedirectUrl,
+		&i.ExpiresAt,
+		&i.PaidAt,
+		&i.RawPayload,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertOrder = `-- name: InsertOrder :one
 INSERT INTO orders (user_id, customer_email, customer_name, status, recipient_name, phone, address, district, city,
   province, postal_code, area_id, shipping_courier, shipping_service, subtotal, item_discount, shipping_cost,
@@ -311,5 +366,20 @@ type SetPaymentStatusByOrderParams struct {
 
 func (q *Queries) SetPaymentStatusByOrder(ctx context.Context, arg SetPaymentStatusByOrderParams) error {
 	_, err := q.db.Exec(ctx, setPaymentStatusByOrder, arg.Status, arg.OrderID)
+	return err
+}
+
+const updatePaymentPaid = `-- name: UpdatePaymentPaid :exec
+UPDATE payments SET status = 'paid', paid_at = $1, raw_payload = $2, updated_at = now() WHERE id = $3
+`
+
+type UpdatePaymentPaidParams struct {
+	PaidAt     pgtype.Timestamptz
+	RawPayload []byte
+	ID         int64
+}
+
+func (q *Queries) UpdatePaymentPaid(ctx context.Context, arg UpdatePaymentPaidParams) error {
+	_, err := q.db.Exec(ctx, updatePaymentPaid, arg.PaidAt, arg.RawPayload, arg.ID)
 	return err
 }

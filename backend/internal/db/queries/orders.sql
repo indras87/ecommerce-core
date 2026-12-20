@@ -44,3 +44,12 @@ RETURNING id;
 -- name: SetPaymentProviderInfo :exec
 UPDATE payments SET redirect_url = @redirect_url, provider_reference = @provider_reference, updated_at = now()
 WHERE id = @id;
+
+-- name: GetPaymentByReference :one
+SELECT * FROM payments WHERE provider = @provider AND reference = @reference;
+
+-- name: GetPaymentForUpdate :one
+SELECT * FROM payments WHERE id = @id FOR UPDATE;
+
+-- name: UpdatePaymentPaid :exec
+UPDATE payments SET status = 'paid', paid_at = @paid_at, raw_payload = @raw_payload, updated_at = now() WHERE id = @id;
