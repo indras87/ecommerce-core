@@ -1,7 +1,48 @@
 ---
+import { ApiError, type Category, type Page, type ProductSummary } from "@core/shared";
 import Layout from "../layouts/Layout.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { serverApi } from "../lib/api";
+
+let products: ProductSummary[] = [];
+let categories: Category[] = [];
+let error = "";
+try {
+  const [p, c] = await Promise.all([
+    serverApi<Page<ProductSummary>>(Astro.locals, "/api/products?limit=8&sort=newest"),
+    serverApi<Page<Category>>(Astro.locals, "/api/categories"),
+  ]);
+  products = p.items;
+  categories = c.items;
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
+}
 ---
 
-<Layout title="Toko">
-  <h1 class="text-2xl font-semibold">Toko</h1>
+<Layout title="Beranda">
+  <section class="mb-10 rounded-lg bg-slate-900 px-8 py-12 text-white">
+    <h1 class="text-3xl font-semibold">Selamat datang di Toko</h1>
+    <p class="mt-2 text-slate-300">Pakaian dan sepatu pilihan dengan pengiriman ke seluruh Indonesia.</p>
+    <a href="/products" class="mt-6 inline-block rounded bg-white px-5 py-2 text-sm font-medium text-slate-900">Belanja sekarang</a>
+  </section>
+  {
+    categories.length > 0 && (
+      <section class="mb-10">
+        <h2 class="mb-3 text-lg font-semibold">Kategori</h2>
+        <div class="flex flex-wrap gap-2">
+          {categories.map((c) => (
+            <a href={`/products?${new URLSearchParams({ category: c.slug })}`} class="rounded-full border border-slate-300 px-4 py-1 text-sm hover:bg-slate-100">{c.name}</a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+  <section>
+    <h2 class="mb-3 text-lg font-semibold">Produk terbaru</h2>
+    {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {!error && products.length === 0 && <p class="text-slate-500">Belum ada produk.</p>}
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      {products.map((p) => <ProductCard product={p} />)}
+    </div>
+  </section>
 </Layout>

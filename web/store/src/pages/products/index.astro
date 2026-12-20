@@ -1,0 +1,50 @@
+---
+import { ApiError, type Category, type Page, type ProductSummary } from "@core/shared";
+import Layout from "../../layouts/Layout.astro";
+import Pagination from "../../components/Pagination.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import ProductFilters from "../../components/ProductFilters.astro";
+import { serverApi } from "../../lib/api";
+
+const PAGE_SIZE = 12;
+const sorts = ["newest", "oldest", "price_asc", "price_desc"];
+const params = Astro.url.searchParams;
+const category = params.get("category") ?? "";
+const search = (params.get("search") ?? "").trim();
+const sort = sorts.includes(params.get("sort") ?? "") ? (params.get("sort") as string) : "newest";
+const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+const q = new URLSearchParams({ sort, limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE) });
+if (category) q.set("category", category);
+if (search) q.set("search", search);
+
+let products: Page<ProductSummary> = { items: [], total: 0 };
+let categories: Category[] = [];
+let error = "";
+try {
+  [products, { items: categories }] = await Promise.all([
+    serverApi<Page<ProductSummary>>(Astro.locals, `/api/products?${q}`),
+    serverApi<Page<Category>>(Astro.locals, "/api/categories"),
+  ]);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
+}
+
+const filterQuery = new URLSearchParams({ sort });
+if (category) filterQuery.set("category", category);
+if (search) filterQuery.set("search", search);
+---
+
+<Layout title="Produk">
+  <h1 class="mb-4 text-2xl font-semibold">Produk</h1>
+  <ProductFilters categories={categories} category={category} search={search} sort={sort} />
+  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {
+    !error && products.items.length === 0 && <p class="text-slate-500">Produk tidak ditemukan</p>
+  }
+  <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    {products.items.map((p) => <ProductCard product={p} />)}
+  </div>
+  <Pagination page={page} total={products.total} pageSize={PAGE_SIZE} path="/products" query={filterQuery} />
+</Layout>

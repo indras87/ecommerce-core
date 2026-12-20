@@ -1,0 +1,29 @@
+---
+import type { Category } from "@core/shared";
+
+interface Props {
+  categories: Category[];
+  category: string;
+  search: string;
+  sort: string;
+}
+const { categories, category, search, sort } = Astro.props;
+const sorts = [
+  { value: "newest", label: "Terbaru" },
+  { value: "oldest", label: "Terlama" },
+  { value: "price_asc", label: "Harga terendah" },
+  { value: "price_desc", label: "Harga tertinggi" },
+];
+---
+
+<form method="get" class="mb-6 flex flex-wrap gap-3">
+  <input type="search" name="search" value={search} placeholder="Cari produk" maxlength="100" class="min-w-48 flex-1 rounded border border-slate-300 px-3 py-2 text-sm" />
+  <select name="category" class="rounded border border-slate-300 px-3 py-2 text-sm">
+    <option value="">Semua kategori</option>
+    {categories.map((c) => <option value={c.slug} selected={c.slug === category}>{c.name}</option>)}
+  </select>
+  <select name="sort" class="rounded border border-slate-300 px-3 py-2 text-sm">
+    {sorts.map((s) => <option value={s.value} selected={s.value === sort}>{s.label}</option>)}
+  </select>
+  <button type="submit" class="rounded bg-slate-900 px-4 py-2 text-sm text-white">Terapkan</button>
+</form>

@@ -1317,7 +1317,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 ### Fase 15: Store (9 task)
 
 - [x] T53 Store: halaman sign-in dan sign-up — [T53-store-auth.md](tasks/T53-store-auth.md)
-- [ ] T54 Store: beranda dan daftar produk — [T54-store-catalog.md](tasks/T54-store-catalog.md)
+- [x] T54 Store: beranda dan daftar produk — [T54-store-catalog.md](tasks/T54-store-catalog.md)
 - [ ] T55 Store: state keranjang, halaman keranjang, validasi ulang — [T55-store-cart.md](tasks/T55-store-cart.md)
 - [ ] T56 Store: detail produk dengan pilihan varian — [T56-store-product.md](tasks/T56-store-product.md)
 - [ ] T57 Store: halaman checkout (alamat, ongkir, voucher, bayar) — [T57-store-checkout.md](tasks/T57-store-checkout.md)
