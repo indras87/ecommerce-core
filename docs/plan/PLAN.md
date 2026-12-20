@@ -1307,7 +1307,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 14: web/shared dan kerangka Astro (6 task)
 
-- [ ] T47 Workspace pnpm web/ dan paket shared dasar — [T47-web-workspace.md](tasks/T47-web-workspace.md)
+- [x] T47 Workspace pnpm web/ dan paket shared dasar — [T47-web-workspace.md](tasks/T47-web-workspace.md)
 - [ ] T48 Shared: tipe API, apiFetch, upload Cloudinary — [T48-web-shared.md](tasks/T48-web-shared.md)
 - [ ] T49 Kerangka Astro store: konfigurasi, Clerk, Svelte, Tailwind — [T49-store-skeleton.md](tasks/T49-store-skeleton.md)
 - [ ] T50 Store: layout, header, dan helper API — [T50-store-layout.md](tasks/T50-store-layout.md)
