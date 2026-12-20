@@ -115,6 +115,15 @@ func TestUserOrdersListNewestFirstAndPaged(t *testing.T) {
 	if rec := do(e.h, "GET", "/api/orders?limit=0", "user", ""); rec.Code != 400 {
 		t.Errorf("limit 0: %d", rec.Code)
 	}
+	for off, want := range map[string]func(int) bool{
+		"2147483648": func(c int) bool { return c == 400 }, "4294967296": func(c int) bool { return c == 400 },
+		"2147483647": func(c int) bool { return c == 200 },
+	} {
+		rec := do(e.h, "GET", "/api/orders?offset="+off, "user", "")
+		if !want(rec.Code) || (rec.Code == 400 && errCode(t, rec) != "invalid_pagination") {
+			t.Errorf("offset=%s: %d %s", off, rec.Code, rec.Body.String())
+		}
+	}
 }
 
 func TestReturnEligibleBoundary(t *testing.T) {

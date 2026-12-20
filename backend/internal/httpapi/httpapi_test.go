@@ -61,6 +61,9 @@ func TestParsePage(t *testing.T) {
 		{"limit=0", 0, 0, true},
 		{"limit=abc", 0, 0, true},
 		{"offset=-1", 0, 0, true},
+		{"offset=2147483647", 20, 2147483647, false},
+		{"offset=2147483648", 0, 0, true},
+		{"offset=4294967296", 0, 0, true},
 	}
 	for _, tt := range tests {
 		l, o, err := ParsePage(httptest.NewRequest("GET", "/?"+tt.q, nil))

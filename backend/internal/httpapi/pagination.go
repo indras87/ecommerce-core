@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"math"
 	"net/http"
 	"strconv"
 )
@@ -35,8 +36,9 @@ func ParsePage(r *http.Request) (limit, offset int, err error) {
 	}
 	if v := q.Get("offset"); v != "" {
 		offset, err = strconv.Atoi(v)
-		if err != nil || offset < 0 {
-			return 0, 0, ErrBadRequest("invalid_pagination", "offset harus 0 atau lebih")
+		// Batas int32 menjaga parameter OFFSET query tetap muat di kolom integer Postgres.
+		if err != nil || offset < 0 || offset > math.MaxInt32 {
+			return 0, 0, ErrBadRequest("invalid_pagination", "offset harus 0 sampai 2147483647")
 		}
 	}
 	return limit, offset, nil
