@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -211,6 +212,12 @@ func TestSearchParamsRejectNULAndInvalidUTF8(t *testing.T) {
 			if rec.Code != 400 || errCode(t, rec) != "validation_error" {
 				t.Errorf("%s%s: %d %s", path, bad, rec.Code, rec.Body.String())
 			}
+		}
+		if rec := do(e.h, "GET", path+strings.Repeat("a", 101), "admin", ""); rec.Code != 400 {
+			t.Errorf("%s 101 karakter: %d", path, rec.Code)
+		}
+		if rec := do(e.h, "GET", path+strings.Repeat("a", 100), "admin", ""); rec.Code != 200 {
+			t.Errorf("%s 100 karakter: %d", path, rec.Code)
 		}
 		if rec := do(e.h, "GET", path+"kaos%20%C3%A9", "admin", ""); rec.Code != 200 {
 			t.Errorf("%s UTF-8 valid: %d %s", path, rec.Code, rec.Body.String())
