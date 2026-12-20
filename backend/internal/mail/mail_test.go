@@ -200,3 +200,32 @@ func TestSMTPRejectsBadAddressAndHonorsContext(t *testing.T) {
 		t.Errorf("ctx harus membatalkan Send: %v setelah %v", err, time.Since(start))
 	}
 }
+
+func TestSMTPSilentServerTimesOutWithoutLeak(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	closed := make(chan struct{})
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		_, _ = io.Copy(io.Discard, c) // tidak pernah membalas; selesai saat klien menutup koneksi
+		close(closed)
+	}()
+	_, port, _ := net.SplitHostPort(ln.Addr().String())
+	start := time.Now()
+	err = NewSMTP("127.0.0.1", port, "", "", "Toko <no-reply@toko.local>").Send(context.Background(), Message{To: "a@x.id", Subject: "s", HTML: "x"})
+	if d := time.Since(start); err == nil || d > 4*time.Second {
+		t.Fatalf("Send harus gagal sekitar 3 detik: %v setelah %v", err, d)
+	}
+	select {
+	case <-closed:
+	case <-time.After(time.Second):
+		t.Fatal("koneksi tidak ditutup setelah timeout")
+	}
+}
