@@ -72,3 +72,4 @@ T50 | selesai | Layout store (header, footer, Show signed-in/out), serverApi dan
 T51 | selesai | kerangka Astro admin (port 4322): middleware redirect ke sign-in, halaman sign-in, serverApi/clientApi, chart.js | pnpm --dir web/admin check (0 error); build; curl -sI localhost:4322 → 307 ke /sign-in, /sign-in 200
 T52 | selesai | guardAdmin (belum login → sign-in, bukan admin → /unauthorized), AdminLayout, /unauthorized, check-guards masuk make check | pnpm --dir web/admin check; build; make check-guards (0, halaman tanpa guard → 1)
 Fase 14 | pushed | a475919
+T53 | selesai | halaman sign-in/sign-up store dengan Clerk berbahasa Indonesia dan helper requireUser | pnpm --dir web/store check (0 error); build; /sign-in dan /sign-up 200

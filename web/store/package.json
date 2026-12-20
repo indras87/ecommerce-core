@@ -13,6 +13,7 @@
     "@astrojs/node": "^11.2.1",
     "@astrojs/svelte": "^9.1.7",
     "@clerk/astro": "^4.2.1",
+    "@clerk/localizations": "^4.30.0",
     "@core/shared": "workspace:*",
     "@nanostores/persistent": "^1.3.5",
     "@tailwindcss/vite": "^4.3.5",

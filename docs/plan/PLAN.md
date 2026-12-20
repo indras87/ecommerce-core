@@ -1316,7 +1316,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 15: Store (9 task)
 
-- [ ] T53 Store: halaman sign-in dan sign-up — [T53-store-auth.md](tasks/T53-store-auth.md)
+- [x] T53 Store: halaman sign-in dan sign-up — [T53-store-auth.md](tasks/T53-store-auth.md)
 - [ ] T54 Store: beranda dan daftar produk — [T54-store-catalog.md](tasks/T54-store-catalog.md)
 - [ ] T55 Store: state keranjang, halaman keranjang, validasi ulang — [T55-store-cart.md](tasks/T55-store-cart.md)
 - [ ] T56 Store: detail produk dengan pilihan varian — [T56-store-product.md](tasks/T56-store-product.md)
@@ -1423,3 +1423,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T49: `typescript` di `web/store` dipasang `^5` (5.9) — `@astrojs/check` dan `@astrojs/svelte` menolak TypeScript 7 (peer `<7`), sedangkan `web/shared` tetap TypeScript 7. Versi terpasang: astro 7, `@clerk/astro` 4, svelte 5, tailwind 4. `web/store/.env` lokal (diabaikan git) memakai publishable key palsu agar build dan dev jalan tanpa akun Clerk.
 - T50: `@clerk/astro` v4 tidak punya `SignedIn`/`SignedOut`; layout memakai `<Show when="signed-in">` dan `<Show when="signed-out">`. `src/env.d.ts` ditambah untuk tipe `Astro.locals.auth()` dan variabel env.
 - T52: `check-guards` dimasukkan ke target `check` di Makefile. Tipe `sessionClaims.metadata.role` lewat `CustomJwtSessionClaims` di `web/admin/src/env.d.ts`. Admin yang belum login dialihkan oleh middleware dan `guardAdmin`; user non-admin ke `/unauthorized` (uji role dengan akun Clerk asli ada di MANUAL_CHECKS.md).
+- T53: `.env.example` store sudah memuat `PUBLIC_CLERK_SIGN_IN_URL` dan `PUBLIC_CLERK_SIGN_UP_URL` sejak T49. Lokalisasi Indonesia lewat `@clerk/localizations` (`idID`) di `clerk({ localization })`.

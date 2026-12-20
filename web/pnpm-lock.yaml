@@ -68,6 +68,9 @@ importers:
       '@clerk/astro':
         specifier: ^4.2.1
         version: 4.2.1(astro@7.5.2(jiti@2.7.0)(yaml@2.9.1))
+      '@clerk/localizations':
+        specifier: ^4.30.0
+        version: 4.30.0
       '@core/shared':
         specifier: workspace:*
         version: link:../shared
@@ -334,6 +337,10 @@ packages:
 
   '@clerk/backend@3.41.0':
     resolution: {integrity: sha512-sDGzXhdLW5JvB/KgEZNrXwPnfP96ojq0M1xv33xnf0THYnqEjbYrx+paBezLoXm1ABMNMAROmdECypexDk63Yw==}
+    engines: {node: '>=20.9.0'}
+
+  '@clerk/localizations@4.30.0':
+    resolution: {integrity: sha512-HuhylBWNOqcCqB0YC9D0Yl4VoxUaVRMlpu+murskpgLjTq80REAGtWTi7C7/XYP9GkgA/2w6/bkFJedhWtZykA==}
     engines: {node: '>=20.9.0'}
 
   '@clerk/shared@4.55.0':
@@ -2611,6 +2618,13 @@ snapshots:
     dependencies:
       '@clerk/shared': 4.55.0
       standardwebhooks: 1.4.2
+    transitivePeerDependencies:
+      - react
+      - react-dom
+
+  '@clerk/localizations@4.30.0':
+    dependencies:
+      '@clerk/shared': 4.55.0
     transitivePeerDependencies:
       - react
       - react-dom
