@@ -239,6 +239,32 @@ func (q *Queries) InsertPayment(ctx context.Context, arg InsertPaymentParams) (i
 	return id, err
 }
 
+const listExpiredPendingOrders = `-- name: ListExpiredPendingOrders :many
+SELECT o.id FROM orders o JOIN payments p ON p.order_id = o.id
+WHERE o.status = 'pending_payment' AND p.status = 'pending' AND p.expires_at < $1
+ORDER BY p.expires_at LIMIT 50 FOR UPDATE OF o SKIP LOCKED
+`
+
+func (q *Queries) ListExpiredPendingOrders(ctx context.Context, now pgtype.Timestamptz) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listExpiredPendingOrders, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrderItems = `-- name: ListOrderItems :many
 SELECT id, order_id, variant_id, product_name, sku, size, color, image_url, unit_price, quantity, restocked_qty FROM order_items WHERE order_id = $1 ORDER BY id
 `

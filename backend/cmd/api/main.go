@@ -16,6 +16,7 @@ import (
 	"ecommerce-core/backend/internal/config"
 	"ecommerce-core/backend/internal/db"
 	"ecommerce-core/backend/internal/httpapi"
+	"ecommerce-core/backend/internal/jobs"
 	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
@@ -88,6 +89,13 @@ func run() error {
 	orders := order.NewService(pool, time.Now, cfg.PaymentTTL)
 	orders.Shipping, orders.Origin, orders.Mailer = shipProv, origin, mailer
 
+	expirer := &jobs.Expirer{Pool: pool, Orders: orders, Clock: time.Now}
+	expireDone := make(chan struct{})
+	go func() {
+		defer close(expireDone)
+		expirer.Start(ctx, time.Minute)
+	}()
+
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
@@ -109,5 +117,7 @@ func run() error {
 	slog.Info("shutdown dimulai")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return srv.Shutdown(shutdownCtx)
+	err = srv.Shutdown(shutdownCtx)
+	<-expireDone // ctx sudah batal; tunggu job selesai sebelum pool ditutup
+	return err
 }

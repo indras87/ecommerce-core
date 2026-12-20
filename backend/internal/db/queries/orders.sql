@@ -53,3 +53,8 @@ SELECT * FROM payments WHERE id = @id FOR UPDATE;
 
 -- name: UpdatePaymentPaid :exec
 UPDATE payments SET status = 'paid', paid_at = @paid_at, raw_payload = @raw_payload, updated_at = now() WHERE id = @id;
+
+-- name: ListExpiredPendingOrders :many
+SELECT o.id FROM orders o JOIN payments p ON p.order_id = o.id
+WHERE o.status = 'pending_payment' AND p.status = 'pending' AND p.expires_at < @now
+ORDER BY p.expires_at LIMIT 50 FOR UPDATE OF o SKIP LOCKED;
