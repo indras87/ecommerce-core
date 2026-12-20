@@ -172,3 +172,62 @@ func TestReceiveEndpointRestockExceeds(t *testing.T) {
 		t.Error("rollback penuh")
 	}
 }
+
+func TestReturnRefundEndpointFlow(t *testing.T) {
+	e := newReturnsEnv(t)
+	id, orderID, item1 := e.submitted(t) // retur 1 unit item pertama (harga 100000)
+	path := adminReturn(id, "/refund")
+	if rec := do(e.h, "POST", path, "", `{}`); rec.Code != 401 {
+		t.Fatalf("tanpa token: %d", rec.Code)
+	}
+	if rec := do(e.h, "POST", path, "user", `{}`); rec.Code != 403 {
+		t.Fatalf("user biasa: %d", rec.Code)
+	}
+	if rec := do(e.h, "POST", path, "admin", `{}`); rec.Code != 409 || errCode(t, rec) != "invalid_return_state" {
+		t.Fatalf("belum received: %d %s", rec.Code, rec.Body.String())
+	}
+	// approve → ship-back → receive lewat API
+	if rec := do(e.h, "POST", adminReturn(id, "/approve"), "admin", `{}`); rec.Code != 200 {
+		t.Fatal(rec.Body.String())
+	}
+	if rec := do(e.h, "POST", "/api/returns/"+itoa(id)+"/ship-back", "user", `{"courier":"JNE","trackingNumber":"JNE123"}`); rec.Code != 200 {
+		t.Fatal(rec.Body.String())
+	}
+	ri := one[int64](t, e.pool, `SELECT id FROM return_request_items WHERE return_request_id=$1`, id)
+	if rec := do(e.h, "POST", adminReturn(id, "/receive"), "admin", `{"items":[{"returnItemId":`+itoa(ri)+`,"restock":true}]}`); rec.Code != 200 {
+		t.Fatal(rec.Body.String())
+	}
+	variant := one[int64](t, e.pool, `SELECT variant_id FROM order_items WHERE id=$1`, item1)
+	stock := one[int32](t, e.pool, `SELECT stock FROM product_variants WHERE id=$1`, variant)
+
+	if rec := do(e.h, "POST", path, "admin", `{"amount":999999,"reason":"Retur disetujui"}`); rec.Code != 422 || errCode(t, rec) != "refund_exceeds_remaining" {
+		t.Fatalf("melebihi sisa: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(e.h, "POST", path, "admin", `{"amount":0}`); rec.Code != 400 {
+		t.Fatalf("amount nol: %d", rec.Code)
+	}
+	if rec := do(e.h, "POST", path, "admin", `{"returnRequestId":9}`); rec.Code != 400 {
+		t.Fatalf("field asing: %d", rec.Code)
+	}
+	rec := do(e.h, "POST", path, "admin", ``) // default: saran dan alasan bawaan
+	m := decodeMap(t, rec)
+	if rec.Code != 201 || m["amount"] != float64(100000) || m["status"] != "succeeded" || m["orderId"] != float64(orderID) || m["reason"] != "Retur #"+itoa(id) {
+		t.Fatalf("%d %v", rec.Code, m)
+	}
+	if one[string](t, e.pool, `SELECT status FROM return_requests WHERE id=$1`, id) != "refunded" || one[string](t, e.pool, `SELECT status FROM orders WHERE id=$1`, orderID) != "delivered" {
+		t.Error("retur refunded, order tetap delivered")
+	}
+	if one[int32](t, e.pool, `SELECT stock FROM product_variants WHERE id=$1`, variant) != stock {
+		t.Error("refund tidak boleh me-restock")
+	}
+	if rec := do(e.h, "POST", path, "admin", `{}`); rec.Code != 409 {
+		t.Errorf("refund kedua: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(e.h, "POST", adminReturn(999999, "/refund"), "admin", `{}`); rec.Code != 404 {
+		t.Errorf("tidak ada: %d", rec.Code)
+	}
+	d := decodeMap(t, do(e.h, "GET", "/api/returns/"+itoa(id), "user", ""))
+	if d["status"] != "refunded" || d["timestamps"].(map[string]any)["refundedAt"] == nil {
+		t.Errorf("detail pelanggan: %v", d)
+	}
+}

@@ -6,7 +6,6 @@ import (
 
 	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/order"
-	"ecommerce-core/backend/internal/refund"
 	"ecommerce-core/backend/internal/returns"
 )
 
@@ -34,14 +33,14 @@ func returnsError(err error) error {
 		return ErrConflict("invalid_return_state", "Status retur tidak mengizinkan aksi ini")
 	case errors.Is(err, returns.ErrDecisionsIncomplete):
 		return ErrUnprocessable("decisions_incomplete", "Keputusan restock harus mencakup semua item retur tepat sekali")
-	case errors.Is(err, returns.ErrRestockExceeds), errors.Is(err, refund.ErrRestockExceeds):
+	case errors.Is(err, returns.ErrRestockExceeds):
 		return ErrUnprocessable("restock_exceeds", "Jumlah restock melebihi jumlah yang bisa dikembalikan")
-	case errors.Is(err, returns.ErrRefundExceeds), errors.Is(err, refund.ErrExceedsRemaining):
+	case errors.Is(err, returns.ErrRefundExceeds):
 		return ErrUnprocessable("refund_exceeds_remaining", "Jumlah refund melebihi sisa yang bisa direfund")
-	case errors.Is(err, returns.ErrRefundExists), errors.Is(err, refund.ErrReturnRefundExists):
+	case errors.Is(err, returns.ErrRefundExists):
 		return ErrConflict("return_refund_exists", "Retur ini sudah punya refund")
 	}
-	return err
+	return refundError(err) // error refund yang diteruskan apa adanya (order tidak valid, input, dll.)
 }
 
 func (h *returnsUserHandler) submit(w http.ResponseWriter, r *http.Request) {

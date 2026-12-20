@@ -111,3 +111,28 @@ func (h *returnsAdminHandler) receive(w http.ResponseWriter, r *http.Request) {
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"id": id, "status": returns.StatusReceived})
 }
+
+func (h *returnsAdminHandler) refund(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	var body struct {
+		Amount *int64 `json:"amount"`
+		Reason string `json:"reason"`
+	}
+	if r.ContentLength != 0 { // amount dan reason opsional: body kosong diperbolehkan
+		if err := DecodeJSON(w, r, &body); err != nil {
+			WriteError(w, err)
+			return
+		}
+	}
+	p, _ := auth.FromContext(r.Context())
+	res, err := h.svc.RefundReturn(r.Context(), id, body.Amount, body.Reason, p.UserID)
+	if err != nil {
+		WriteError(w, returnsError(err))
+		return
+	}
+	WriteJSON(w, http.StatusCreated, res)
+}

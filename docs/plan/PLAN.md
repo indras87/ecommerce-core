@@ -1298,7 +1298,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T41 Retur: daftar, detail, batalkan, isi resi pengiriman balik — [T41-return-customer.md](tasks/T41-return-customer.md)
 - [x] T42 Retur admin: daftar, detail, setujui, tolak, saran refund — [T42-return-admin-review.md](tasks/T42-return-admin-review.md)
 - [x] T43 Retur admin: tandai diterima dengan restock — [T43-return-receive.md](tasks/T43-return-receive.md)
-- [ ] T44 Retur admin: buat refund dari retur — [T44-return-refund.md](tasks/T44-return-refund.md)
+- [x] T44 Retur admin: buat refund dari retur — [T44-return-refund.md](tasks/T44-return-refund.md)
 
 ### Fase 13: User admin dan webhook Clerk (2 task)
 
@@ -1417,3 +1417,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T41: query `GetReturnForUpdate` (dari T38) dipakai ulang untuk lock baris retur; kepemilikan dicek setelah lock sehingga retur orang lain tetap 404 sebelum 409. Transisi pelanggan lewat satu fungsi `customerTransition` (CanTransition + UPDATE bersyarat `WHERE status = dari`). Resi pengiriman balik: huruf, angka dan `-` saja; kurir dan resi dipangkas spasi tepinya.
 - T42: sisa yang bisa direfund pada detail admin retur dan saran = total − refund succeeded − refund pending (sama dengan `refund.Service`). Body `approve` boleh kosong (catatan opsional); `reject` wajib `note` 3–500 karakter. Event `return_approved`/`return_rejected` menyimpan `adminUserId` (disaring dari timeline pelanggan); catatan admin tampil ke pelanggan hanya lewat `adminNote` di detail retur. Filter `status` daftar retur admin memakai `QueryText` (NUL dan UTF-8 tidak valid → 400).
 - T43: `Receive` menghitung sisa restock sebagai dibeli − `restocked_qty` − restock refund `pending` (agar refund pending yang belum selesai tidak membuat `restocked_qty` melewati `quantity` saat difinalisasi). Item tanpa varian (varian dihapus) dengan `restock=true` ditolak `restock_exceeds`. Gagal restock membatalkan seluruh transaksi (status tetap `shipped_back`).
+- T44: `returns.Service.RefundReturn` menerjemahkan error modul refund ke error retur (`ErrReturnNotReceived` → 409 `invalid_return_state`, `ErrReturnRefundExists` → 409 `return_refund_exists`, `ErrExceedsRemaining` → 422 `refund_exceeds_remaining`). Body endpoint refund-dari-retur boleh kosong; saran default yang bernilai 0 (tidak ada sisa) dijawab 422 `refund_exceeds_remaining`.
