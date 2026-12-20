@@ -22,6 +22,7 @@ import (
 	"ecommerce-core/backend/internal/payment"
 	paydummy "ecommerce-core/backend/internal/payment/dummy"
 	"ecommerce-core/backend/internal/refund"
+	"ecommerce-core/backend/internal/returns"
 	"ecommerce-core/backend/internal/shipping"
 	shipdummy "ecommerce-core/backend/internal/shipping/dummy"
 )
@@ -96,6 +97,7 @@ func run() error {
 	orders.Shipping, orders.Origin, orders.Mailer, orders.ReturnWindowDays = shipProv, origin, mailer, cfg.ReturnWindowDays
 
 	refunds := refund.NewService(pool, payProv, mailer)
+	returnSvc := returns.NewService(pool, time.Now, mailer, cfg.ReturnWindowDays, cfg.CloudinaryCloudName, refunds)
 
 	expirer := &jobs.Expirer{Pool: pool, Orders: orders, Clock: time.Now}
 	expireDone := make(chan struct{})
@@ -108,7 +110,7 @@ func run() error {
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
 			Shipping: shipProv, ShippingSimulator: shipSim, StoreOrigin: origin,
-			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Refunds: refunds, Mailer: mailer}),
+			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Refunds: refunds, Returns: returnSvc, Mailer: mailer}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)

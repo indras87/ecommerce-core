@@ -19,6 +19,7 @@ import (
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
 	"ecommerce-core/backend/internal/refund"
+	"ecommerce-core/backend/internal/returns"
 	"ecommerce-core/backend/internal/shipping"
 )
 
@@ -38,6 +39,7 @@ type Deps struct {
 	StoreURL          string
 	Orders            *order.Service
 	Refunds           *refund.Service
+	Returns           *returns.Service
 	Mailer            mail.Mailer
 	// Clock dipakai statistik; nil berarti time.Now.
 	Clock func() time.Time
@@ -79,6 +81,7 @@ func NewRouter(deps Deps) http.Handler {
 	}
 	stats := &statsAdminHandler{q: gen.New(deps.Pool), clock: clock, threshold: deps.LowStockThreshold}
 	shipments := &shipmentAdminHandler{orders: deps.Orders, prov: deps.Shipping, origin: deps.StoreOrigin, sim: deps.ShippingSimulator}
+	userReturns := &returnsUserHandler{svc: deps.Returns}
 	refunds := &refundAdminHandler{refunds: deps.Refunds}
 	checkout := &checkoutHandler{orders: deps.Orders, provider: deps.Payment, storeURL: deps.StoreURL}
 	if deps.PaymentPages != nil {
@@ -101,6 +104,7 @@ func NewRouter(deps Deps) http.Handler {
 		r.With(RequireUser(deps.Verifier)).Get("/orders", userOrders.list)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}", userOrders.get)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}/payment", userOrders.payment)
+		r.With(RequireUser(deps.Verifier)).Post("/orders/{id}/returns", userReturns.submit)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
 			r.Post("/categories", categories.create)
