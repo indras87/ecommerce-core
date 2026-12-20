@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -135,17 +134,7 @@ func (s *Service) ApplyPayment(ctx context.Context, provider string, n payment.N
 	return out, nil
 }
 
-// mailTimeout membatasi pengiriman email yang berjalan sinkron di request webhook.
-const mailTimeout = 3 * time.Second
-
 // sendMail mengirim email best-effort setelah commit: kegagalan hanya di-log.
 func (s *Service) sendMail(ctx context.Context, m mail.Message) {
-	if s.Mailer == nil {
-		return
-	}
-	mctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), mailTimeout)
-	defer cancel()
-	if err := s.Mailer.Send(mctx, m); err != nil {
-		slog.Error("kirim email gagal", "to", m.To, "subject", m.Subject, "error", err)
-	}
+	mail.SendBestEffort(ctx, s.Mailer, m)
 }

@@ -220,3 +220,24 @@ func MakeOrderWithItems(t *testing.T, pool *pgxpool.Pool, o OrderOpts) int64 {
 	}
 	return orderID
 }
+
+// MakeReturn menyisipkan retur untuk order dengan status tertentu dan satu item (item pertama order, jumlah 1).
+func MakeReturn(t *testing.T, pool *pgxpool.Pool, orderID int64, status string) int64 {
+	t.Helper()
+	ctx := context.Background()
+	var userID string
+	if err := pool.QueryRow(ctx, `SELECT user_id FROM orders WHERE id = $1`, orderID).Scan(&userID); err != nil {
+		t.Fatalf("MakeReturn order %d: %v", orderID, err)
+	}
+	var id int64
+	err := pool.QueryRow(ctx, `INSERT INTO return_requests (order_id, user_id, status, reason, description)
+		VALUES ($1, $2, $3, 'damaged', 'Barang rusak saat dibuka') RETURNING id`, orderID, userID, status).Scan(&id)
+	if err != nil {
+		t.Fatalf("MakeReturn: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO return_request_items (return_request_id, order_item_id, quantity)
+		SELECT $1, id, 1 FROM order_items WHERE order_id = $2 ORDER BY id LIMIT 1`, id, orderID); err != nil {
+		t.Fatalf("MakeReturn item: %v", err)
+	}
+	return id
+}

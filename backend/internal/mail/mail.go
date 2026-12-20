@@ -3,6 +3,7 @@ package mail
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 )
 
@@ -33,4 +34,17 @@ func (f *Fake) Messages() []Message {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]Message(nil), f.Sent...)
+}
+
+// SendBestEffort mengirim email setelah commit: batas 3 detik, tidak ikut batal bersama request,
+// kegagalan hanya di-log. m nil berarti tidak ada email.
+func SendBestEffort(ctx context.Context, m Mailer, msg Message) {
+	if m == nil {
+		return
+	}
+	mctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sendTimeout)
+	defer cancel()
+	if err := m.Send(mctx, msg); err != nil {
+		slog.Error("kirim email gagal", "to", msg.To, "subject", msg.Subject, "error", err)
+	}
 }
