@@ -66,3 +66,4 @@ T45 | selesai | 4 endpoint user admin di balik auth.Directory (Clerk + fake): va
 T46 | selesai | POST /webhooks/clerk: verifikasi Svix pada body mentah, idempotensi webhook_events, email Welcome ke email utama, hapus catatan dan 500 jika email gagal | go test -p 1 -race -count=3 -run Clerk ./internal/httpapi/; check-deps
 Fase 13 | pushed | a48af67
 T47 | selesai | workspace pnpm web/ dengan @core/shared: formatRupiah dan formatPriceRange | pnpm --dir web/shared test; pnpm --dir web/shared check; make test-web check-web
+T48 | selesai | @core/shared: tipe API sesuai JSON backend, apiFetch dengan ApiError, uploadToCloudinary (maks 5 MB, hanya image/*) | pnpm --dir web/shared test (10 test); pnpm --dir web/shared check
