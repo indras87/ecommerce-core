@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import { Show, UserButton } from "@clerk/astro/components";
+import CartBadge from "../components/CartBadge.svelte";
 
 interface Props {
   title: string;
@@ -19,7 +20,7 @@ const { title } = Astro.props;
       <nav class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
         <a href="/" class="text-lg font-semibold">Toko</a>
         <a href="/products" class="text-sm hover:underline">Produk</a>
-        <a href="/cart" class="text-sm hover:underline">Keranjang <span id="cart-count" class="text-slate-500"></span></a>
+        <a href="/cart" class="text-sm hover:underline">Keranjang <CartBadge client:load /></a>
         <a href="/orders" class="text-sm hover:underline">Pesanan</a>
         <a href="/returns" class="text-sm hover:underline">Retur</a>
         <div class="ml-auto">

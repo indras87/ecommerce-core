@@ -1318,7 +1318,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 - [x] T53 Store: halaman sign-in dan sign-up — [T53-store-auth.md](tasks/T53-store-auth.md)
 - [x] T54 Store: beranda dan daftar produk — [T54-store-catalog.md](tasks/T54-store-catalog.md)
-- [ ] T55 Store: state keranjang, halaman keranjang, validasi ulang — [T55-store-cart.md](tasks/T55-store-cart.md)
+- [x] T55 Store: state keranjang, halaman keranjang, validasi ulang — [T55-store-cart.md](tasks/T55-store-cart.md)
 - [ ] T56 Store: detail produk dengan pilihan varian — [T56-store-product.md](tasks/T56-store-product.md)
 - [ ] T57 Store: halaman checkout (alamat, ongkir, voucher, bayar) — [T57-store-checkout.md](tasks/T57-store-checkout.md)
 - [ ] T58 Store: halaman hasil pembayaran — [T58-store-payment-result.md](tasks/T58-store-payment-result.md)
@@ -1424,3 +1424,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T50: `@clerk/astro` v4 tidak punya `SignedIn`/`SignedOut`; layout memakai `<Show when="signed-in">` dan `<Show when="signed-out">`. `src/env.d.ts` ditambah untuk tipe `Astro.locals.auth()` dan variabel env.
 - T52: `check-guards` dimasukkan ke target `check` di Makefile. Tipe `sessionClaims.metadata.role` lewat `CustomJwtSessionClaims` di `web/admin/src/env.d.ts`. Admin yang belum login dialihkan oleh middleware dan `guardAdmin`; user non-admin ke `/unauthorized` (uji role dengan akun Clerk asli ada di MANUAL_CHECKS.md).
 - T53: `.env.example` store sudah memuat `PUBLIC_CLERK_SIGN_IN_URL` dan `PUBLIC_CLERK_SIGN_UP_URL` sejak T49. Lokalisasi Indonesia lewat `@clerk/localizations` (`idID`) di `clerk({ localization })`.
+- T55: `CartView` memanggil `/api/cart/validate` lewat `apiFetch` langsung (endpoint publik) agar tidak menunggu pemuatan Clerk. Keranjang disimpan dengan `decodeCart` yang memvalidasi bentuk tiap baris (data rusak → `[]`). Baris yang jumlahnya melebihi stok ditandai "Stok tinggal N" dan memblokir Checkout. Harga dan nama dari server menimpa data lokal.

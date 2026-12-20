@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import CartView from "../components/CartView.svelte";
+---
+
+<Layout title="Keranjang">
+  <h1 class="mb-4 text-2xl font-semibold">Keranjang</h1>
+  <CartView client:load />
+</Layout>
