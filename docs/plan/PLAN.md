@@ -1312,7 +1312,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T49 Kerangka Astro store: konfigurasi, Clerk, Svelte, Tailwind — [T49-store-skeleton.md](tasks/T49-store-skeleton.md)
 - [x] T50 Store: layout, header, dan helper API — [T50-store-layout.md](tasks/T50-store-layout.md)
 - [x] T51 Kerangka Astro admin: konfigurasi dan helper API — [T51-admin-skeleton.md](tasks/T51-admin-skeleton.md)
-- [ ] T52 Penjaga admin per halaman dan layout admin — [T52-admin-guard.md](tasks/T52-admin-guard.md)
+- [x] T52 Penjaga admin per halaman dan layout admin — [T52-admin-guard.md](tasks/T52-admin-guard.md)
 
 ### Fase 15: Store (9 task)
 
@@ -1422,3 +1422,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T46: `Deps.ClerkWebhook` (`*svix.Webhook`, dibuat sekali di `main.go`; nil = rute tidak dipasang) menggantikan secret mentah di Deps. Placeholder `CLERK_WEBHOOK_SECRET` di `.env.example` diganti `whsec_cmVwbGFjZV9tZQ==` karena `svix.NewWebhook` menolak secret yang bukan base64 sehingga API gagal start dengan nilai lama. Event `user.created` tanpa email utama dibalas 200 tanpa email (event tetap tercatat).
 - T49: `typescript` di `web/store` dipasang `^5` (5.9) — `@astrojs/check` dan `@astrojs/svelte` menolak TypeScript 7 (peer `<7`), sedangkan `web/shared` tetap TypeScript 7. Versi terpasang: astro 7, `@clerk/astro` 4, svelte 5, tailwind 4. `web/store/.env` lokal (diabaikan git) memakai publishable key palsu agar build dan dev jalan tanpa akun Clerk.
 - T50: `@clerk/astro` v4 tidak punya `SignedIn`/`SignedOut`; layout memakai `<Show when="signed-in">` dan `<Show when="signed-out">`. `src/env.d.ts` ditambah untuk tipe `Astro.locals.auth()` dan variabel env.
+- T52: `check-guards` dimasukkan ke target `check` di Makefile. Tipe `sessionClaims.metadata.role` lewat `CustomJwtSessionClaims` di `web/admin/src/env.d.ts`. Admin yang belum login dialihkan oleh middleware dan `guardAdmin`; user non-admin ke `/unauthorized` (uji role dengan akun Clerk asli ada di MANUAL_CHECKS.md).

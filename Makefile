@@ -43,9 +43,9 @@ check-deps:
 	cd backend && sh scripts/check-deps.sh
 
 check-guards:
-	@echo skip
+	sh web/admin/scripts/check-guards.sh
 
 check-web:
 	if [ -d web ]; then pnpm --dir web -r --if-present check; fi
 
-check: lint test check-deps check-web
+check: lint test check-deps check-guards check-web

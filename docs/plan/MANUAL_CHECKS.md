@@ -1,3 +1,5 @@
 # Pengecekan manual
 
 - T10: verifikasi token Clerk asli. Isi `CLERK_SECRET_KEY` asli di `backend/.env`, ambil session token dari akun yang claim `metadata`, `email`, `name` sudah diatur (PLAN.md bagian 13), lalu panggil rute yang memakai `RequireUser` dan `RequireAdmin` dengan header `Authorization: Bearer <token>`. Harapan: 401 tanpa token, 403 untuk bukan admin, 200 untuk admin.
+- T46: webhook Clerk asli. Buat endpoint di dashboard Clerk (URL publik atau tunnel ke `localhost:8080/webhooks/clerk`, event `user.created`), salin Signing Secret ke `CLERK_WEBHOOK_SECRET`, daftarkan akun baru, lalu cek email selamat datang di http://localhost:8025. Kirim ulang event yang sama dari dashboard: tidak ada email kedua.
+- T52: penjaga admin dengan akun Clerk asli. Buka http://localhost:4322 tanpa login (harapan: diarahkan ke `/sign-in`), login sebagai user tanpa `metadata.role = admin` (harapan: `/unauthorized`), login sebagai admin (harapan: dashboard tampil). Ulangi untuk beberapa halaman admin setelah T62–T72.
