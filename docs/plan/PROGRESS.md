@@ -61,3 +61,4 @@ T42 | selesai | GET /api/admin/returns (filter status), detail dengan suggestedR
 T43 | selesai | POST /api/admin/returns/{id}/receive: lock order lalu retur lalu varian naik, keputusan harus lengkap, restock tepat sekali (receive ganda/bersamaan: stok naik sekali), sisa memperhitungkan restock refund | go test -p 1 -race -count=3 -run Receive ./internal/returns/; go test -p 1 -race ./internal/httpapi/ -run Receive; check-deps
 Fase 10 | pushed | be1a00a
 T44 | selesai | POST /api/admin/returns/{id}/refund: jumlah default = saran, Create dengan ReturnRequestID tanpa restock, retur refunded hanya setelah refund succeeded; alur penuh teruji (pending lalu Finalize, gagal lalu coba lagi, stok tidak naik lagi) | go test -p 1 -race -count=3 ./internal/returns/...; go test -p 1 -race ./internal/httpapi/ -run ReturnRefund; check-deps
+Fase 12 | pushed | e6e246d
