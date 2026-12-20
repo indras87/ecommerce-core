@@ -97,3 +97,19 @@ SELECT * FROM refunds WHERE order_id = @order_id ORDER BY created_at, id;
 
 -- name: ListReturnsByOrder :many
 SELECT * FROM return_requests WHERE order_id = @order_id ORDER BY requested_at, id;
+
+-- name: GetOrderByID :one
+SELECT * FROM orders WHERE id = @id;
+
+-- name: ListOrdersAdmin :many
+-- status kosong = semua. q_email kosong = tanpa pencarian; selain itu cocok id persis (q_id, 0 = bukan angka)
+-- atau email ILIKE (q_email sudah di-escape pemanggil).
+SELECT id, status, customer_email, total, created_at FROM orders
+WHERE (@status::text = '' OR status = @status::text)
+  AND (@q_email::text = '' OR id = @q_id::bigint OR customer_email ILIKE '%' || @q_email::text || '%')
+ORDER BY created_at DESC, id DESC LIMIT @lim OFFSET @off;
+
+-- name: CountOrdersAdmin :one
+SELECT count(*) FROM orders
+WHERE (@status::text = '' OR status = @status::text)
+  AND (@q_email::text = '' OR id = @q_id::bigint OR customer_email ILIKE '%' || @q_email::text || '%');

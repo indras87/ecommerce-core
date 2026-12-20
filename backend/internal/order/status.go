@@ -44,3 +44,12 @@ func Transition(from, to Status) error {
 	}
 	return nil
 }
+
+// ValidStatus melaporkan apakah s adalah salah satu status order yang dikenal.
+func ValidStatus(s string) bool {
+	switch Status(s) {
+	case PendingPayment, Paid, Shipped, Delivered, Cancelled, Refunded:
+		return true
+	}
+	return false
+}

@@ -11,6 +11,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countOrdersAdmin = `-- name: CountOrdersAdmin :one
+SELECT count(*) FROM orders
+WHERE ($1::text = '' OR status = $1::text)
+  AND ($2::text = '' OR id = $3::bigint OR customer_email ILIKE '%' || $2::text || '%')
+`
+
+type CountOrdersAdminParams struct {
+	Status string
+	QEmail string
+	QID    int64
+}
+
+func (q *Queries) CountOrdersAdmin(ctx context.Context, arg CountOrdersAdminParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOrdersAdmin, arg.Status, arg.QEmail, arg.QID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countOrdersByUser = `-- name: CountOrdersByUser :one
 SELECT count(*) FROM orders WHERE user_id = $1
 `
@@ -20,6 +39,43 @@ func (q *Queries) CountOrdersByUser(ctx context.Context, userID string) (int64, 
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const getOrderByID = `-- name: GetOrderByID :one
+SELECT id, user_id, customer_email, customer_name, status, recipient_name, phone, address, district, city, province, postal_code, area_id, shipping_courier, shipping_service, subtotal, item_discount, shipping_cost, shipping_discount, total, refunded_amount, voucher_code, delivered_at, created_at, updated_at FROM orders WHERE id = $1
+`
+
+func (q *Queries) GetOrderByID(ctx context.Context, id int64) (Order, error) {
+	row := q.db.QueryRow(ctx, getOrderByID, id)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.CustomerEmail,
+		&i.CustomerName,
+		&i.Status,
+		&i.RecipientName,
+		&i.Phone,
+		&i.Address,
+		&i.District,
+		&i.City,
+		&i.Province,
+		&i.PostalCode,
+		&i.AreaID,
+		&i.ShippingCourier,
+		&i.ShippingService,
+		&i.Subtotal,
+		&i.ItemDiscount,
+		&i.ShippingCost,
+		&i.ShippingDiscount,
+		&i.Total,
+		&i.RefundedAmount,
+		&i.VoucherCode,
+		&i.DeliveredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getOrderByIDAndUser = `-- name: GetOrderByIDAndUser :one
@@ -449,6 +505,63 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderID int64) ([]OrderIte
 			&i.UnitPrice,
 			&i.Quantity,
 			&i.RestockedQty,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrdersAdmin = `-- name: ListOrdersAdmin :many
+SELECT id, status, customer_email, total, created_at FROM orders
+WHERE ($1::text = '' OR status = $1::text)
+  AND ($2::text = '' OR id = $3::bigint OR customer_email ILIKE '%' || $2::text || '%')
+ORDER BY created_at DESC, id DESC LIMIT $5 OFFSET $4
+`
+
+type ListOrdersAdminParams struct {
+	Status string
+	QEmail string
+	QID    int64
+	Off    int32
+	Lim    int32
+}
+
+type ListOrdersAdminRow struct {
+	ID            int64
+	Status        string
+	CustomerEmail string
+	Total         int64
+	CreatedAt     pgtype.Timestamptz
+}
+
+// status kosong = semua. q_email kosong = tanpa pencarian; selain itu cocok id persis (q_id, 0 = bukan angka)
+// atau email ILIKE (q_email sudah di-escape pemanggil).
+func (q *Queries) ListOrdersAdmin(ctx context.Context, arg ListOrdersAdminParams) ([]ListOrdersAdminRow, error) {
+	rows, err := q.db.Query(ctx, listOrdersAdmin,
+		arg.Status,
+		arg.QEmail,
+		arg.QID,
+		arg.Off,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOrdersAdminRow{}
+	for rows.Next() {
+		var i ListOrdersAdminRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Status,
+			&i.CustomerEmail,
+			&i.Total,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}

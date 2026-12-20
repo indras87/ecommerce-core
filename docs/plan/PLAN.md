@@ -1283,7 +1283,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 10: Order admin, pengiriman, statistik (3 task)
 
-- [ ] T35 Order admin: daftar dan detail — [T35-admin-orders-read.md](tasks/T35-admin-orders-read.md)
+- [x] T35 Order admin: daftar dan detail — [T35-admin-orders-read.md](tasks/T35-admin-orders-read.md)
 - [ ] T36 Admin: buat pengiriman dan simulasi dummy — [T36-admin-shipment.md](tasks/T36-admin-shipment.md)
 - [ ] T37 Statistik admin: grafik 6 bulan dan ringkasan dashboard — [T37-admin-stats.md](tasks/T37-admin-stats.md)
 

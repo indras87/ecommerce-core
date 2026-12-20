@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"ecommerce-core/backend/internal/catalog"
 	"ecommerce-core/backend/internal/db/gen"
 )
 
@@ -188,6 +191,93 @@ func (s *Service) UserPaymentStatus(ctx context.Context, userID string, orderID 
 		return nil, err
 	}
 	return &PaymentStatus{OrderID: o.ID, Status: p.Status, Amount: p.Amount, ExpiresAt: utc(p.ExpiresAt), RedirectURL: pendingRedirect(p)}, nil
+}
+
+// AdminSummary adalah satu baris daftar order untuk admin.
+type AdminSummary struct {
+	ID            int64     `json:"id"`
+	Status        string    `json:"status"`
+	CustomerEmail string    `json:"customerEmail"`
+	Total         int64     `json:"total"`
+	CreatedAt     time.Time `json:"createdAt"`
+}
+
+// AdminPayment menambahkan provider dan referensi ke ViewPayment.
+type AdminPayment struct {
+	ViewPayment
+	Provider  string `json:"provider"`
+	Reference string `json:"reference"`
+}
+
+// AdminView adalah View ditambah data pelanggan dan sisa refund. Payment di sini menimpa View.Payment
+// saat di-encode ke JSON (field terluar menang).
+type AdminView struct {
+	View
+	CustomerEmail    string        `json:"customerEmail"`
+	CustomerName     string        `json:"customerName"`
+	UserID           string        `json:"userId"`
+	RefundableAmount int64         `json:"refundableAmount"`
+	Payment          *AdminPayment `json:"payment"`
+}
+
+// ListAdminOrders mengembalikan semua order, terbaru dulu. status kosong = semua. q yang seluruhnya angka
+// dicocokkan sebagai id persis; q apa pun juga dicocokkan ke email (ILIKE, karakter khusus di-escape).
+func (s *Service) ListAdminOrders(ctx context.Context, status, q string, limit, offset int) ([]AdminSummary, int64, error) {
+	q = strings.TrimSpace(q)
+	var qID int64
+	if q != "" {
+		qID, _ = strconv.ParseInt(q, 10, 64) // bukan angka atau meluap → 0, tidak ada order berid 0
+	}
+	qe := catalog.EscapeLike(q)
+	qr := gen.New(s.Pool)
+	rows, err := qr.ListOrdersAdmin(ctx, gen.ListOrdersAdminParams{Status: status, QEmail: qe, QID: qID, Lim: int32(limit), Off: int32(offset)})
+	if err != nil {
+		return nil, 0, err
+	}
+	total, err := qr.CountOrdersAdmin(ctx, gen.CountOrdersAdminParams{Status: status, QEmail: qe, QID: qID})
+	if err != nil {
+		return nil, 0, err
+	}
+	out := make([]AdminSummary, len(rows))
+	for i, r := range rows {
+		out[i] = AdminSummary{ID: r.ID, Status: r.Status, CustomerEmail: r.CustomerEmail, Total: r.Total, CreatedAt: utc(r.CreatedAt)}
+	}
+	return out, total, nil
+}
+
+// AdminOrderView memuat detail order tanpa batas kepemilikan. Tidak ada → ErrOrderNotFound.
+func (s *Service) AdminOrderView(ctx context.Context, orderID int64) (*AdminView, error) {
+	var v *AdminView
+	err := withReadTx(ctx, s, func(q *gen.Queries) error {
+		o, err := q.GetOrderByID(ctx, orderID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrOrderNotFound
+		}
+		if err != nil {
+			return err
+		}
+		base, err := s.buildView(ctx, q, o)
+		if err != nil {
+			return err
+		}
+		// Sisa = total − refund succeeded − refund pending (failed tidak dihitung).
+		remaining := o.Total
+		for _, r := range base.Refunds {
+			if r.Status == "succeeded" || r.Status == "pending" {
+				remaining -= r.Amount
+			}
+		}
+		v = &AdminView{View: *base, CustomerEmail: o.CustomerEmail, CustomerName: o.CustomerName, UserID: o.UserID, RefundableAmount: max(remaining, 0)}
+		p, err := q.GetPaymentByOrder(ctx, o.ID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err == nil {
+			v.Payment = &AdminPayment{ViewPayment: *base.Payment, Provider: p.Provider, Reference: p.Reference}
+		}
+		return nil
+	})
+	return v, err
 }
 
 func withReadTx(ctx context.Context, s *Service, fn func(q *gen.Queries) error) error {
