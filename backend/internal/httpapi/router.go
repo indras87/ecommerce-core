@@ -141,6 +141,7 @@ func NewRouter(deps Deps) http.Handler {
 			r.Get("/returns/{id}", adminReturns.get)
 			r.Post("/returns/{id}/approve", adminReturns.approve())
 			r.Post("/returns/{id}/reject", adminReturns.reject())
+			r.Post("/returns/{id}/receive", adminReturns.receive)
 			r.Post("/orders/{id}/refunds", refunds.create)
 			r.Post("/orders/{id}/cancel-refund", refunds.cancel)
 			if deps.ShippingSimulator != nil {

@@ -83,3 +83,31 @@ func (h *returnsAdminHandler) reject() http.HandlerFunc {
 		return s.Reject(r.Context(), id, note, adminID)
 	}, returns.StatusRejected)
 }
+
+func (h *returnsAdminHandler) receive(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	var body struct {
+		Items []struct {
+			ReturnItemID int64 `json:"returnItemId"`
+			Restock      bool  `json:"restock"`
+		} `json:"items"`
+	}
+	if err := DecodeJSON(w, r, &body); err != nil {
+		WriteError(w, err)
+		return
+	}
+	decisions := make([]returns.Decision, len(body.Items))
+	for i, it := range body.Items {
+		decisions[i] = returns.Decision{ReturnItemID: it.ReturnItemID, Restock: it.Restock}
+	}
+	p, _ := auth.FromContext(r.Context())
+	if err := h.svc.Receive(r.Context(), id, decisions, p.UserID); err != nil {
+		WriteError(w, returnsError(err))
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"id": id, "status": returns.StatusReceived})
+}

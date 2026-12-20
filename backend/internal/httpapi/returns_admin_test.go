@@ -115,3 +115,60 @@ func TestReturnsAdminApproveReject(t *testing.T) {
 		t.Errorf("tidak ada: %d", rec.Code)
 	}
 }
+
+// shippedBack membuat retur berstatus shipped_back untuk item pertama (qty 1) dan mengembalikan id item retur serta varian.
+func (e *returnsEnv) shippedBack(t *testing.T) (returnID, returnItemID, variantID, orderItemID int64) {
+	t.Helper()
+	returnID, _, orderItemID = e.submitted(t)
+	e.exec(t, `UPDATE return_requests SET status='shipped_back' WHERE id=$1`, returnID)
+	returnItemID = one[int64](t, e.pool, `SELECT id FROM return_request_items WHERE return_request_id=$1`, returnID)
+	variantID = one[int64](t, e.pool, `SELECT variant_id FROM order_items WHERE id=$1`, orderItemID)
+	return
+}
+
+func TestReceiveEndpoint(t *testing.T) {
+	e := newReturnsEnv(t)
+	id, ri, variant, _ := e.shippedBack(t) // stok varian: 10 − 3 = 7
+	body := `{"items":[{"returnItemId":` + itoa(ri) + `,"restock":true}]}`
+	if rec := do(e.h, "POST", adminReturn(id, "/receive"), "", body); rec.Code != 401 {
+		t.Fatalf("tanpa token: %d", rec.Code)
+	}
+	if rec := do(e.h, "POST", adminReturn(id, "/receive"), "user", body); rec.Code != 403 {
+		t.Fatalf("user biasa: %d", rec.Code)
+	}
+	if rec := do(e.h, "POST", adminReturn(id, "/receive"), "admin", `{"items":[]}`); rec.Code != 422 || errCode(t, rec) != "decisions_incomplete" {
+		t.Fatalf("keputusan kosong: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(e.h, "POST", adminReturn(id, "/receive"), "admin", `{"items":[{"returnItemId":`+itoa(ri)+`,"restock":true,"extra":1}]}`); rec.Code != 400 {
+		t.Fatalf("field asing: %d", rec.Code)
+	}
+	rec := do(e.h, "POST", adminReturn(id, "/receive"), "admin", body)
+	if m := decodeMap(t, rec); rec.Code != 200 || m["status"] != "received" || m["id"] != float64(id) {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if one[int32](t, e.pool, `SELECT stock FROM product_variants WHERE id=$1`, variant) != 8 {
+		t.Error("stok naik satu")
+	}
+	if rec := do(e.h, "POST", adminReturn(id, "/receive"), "admin", body); rec.Code != 409 || errCode(t, rec) != "invalid_return_state" {
+		t.Errorf("kedua kali: %d %s", rec.Code, rec.Body.String())
+	}
+	if one[int32](t, e.pool, `SELECT stock FROM product_variants WHERE id=$1`, variant) != 8 {
+		t.Error("stok tidak boleh naik lagi")
+	}
+	if rec := do(e.h, "POST", adminReturn(999999, "/receive"), "admin", body); rec.Code != 404 {
+		t.Errorf("tidak ada: %d", rec.Code)
+	}
+}
+
+func TestReceiveEndpointRestockExceeds(t *testing.T) {
+	e := newReturnsEnv(t)
+	id, ri, variant, item := e.shippedBack(t)
+	e.exec(t, `UPDATE order_items SET restocked_qty=3 WHERE id=$1`, item)
+	rec := do(e.h, "POST", adminReturn(id, "/receive"), "admin", `{"items":[{"returnItemId":`+itoa(ri)+`,"restock":true}]}`)
+	if rec.Code != 422 || errCode(t, rec) != "restock_exceeds" {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if one[int32](t, e.pool, `SELECT stock FROM product_variants WHERE id=$1`, variant) != 7 || one[string](t, e.pool, `SELECT status FROM return_requests WHERE id=$1`, id) != "shipped_back" {
+		t.Error("rollback penuh")
+	}
+}
