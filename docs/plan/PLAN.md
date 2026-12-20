@@ -597,8 +597,8 @@ Akses: **publik** (tanpa login), **user** (login, 401 jika tidak), **admin** (lo
 | GET | `/api/admin/users/{id}` | admin | - | 200 user | 404 | T45 |
 | POST | `/api/admin/users` | admin | user baru | 201 user | 400 | T45 |
 | DELETE | `/api/admin/users/{id}` | admin | - | 204 | 404, 409 `cannot_delete_self` | T45 |
-| POST | `/webhooks/payments/{provider}` (dummy: `/webhooks/payments/dummy`) | webhook | notifikasi bertanda tangan | 200 `{status:"ok"}` | 400 `amount_mismatch`, 401, 404 | T31 (refund async: T39) |
-| POST | `/webhooks/shipping/{provider}` (dummy: `/webhooks/shipping/dummy`) | webhook | notifikasi bertanda tangan | 200 | 401, 404 | T33 |
+| POST | `/webhooks/payments/{provider}` (dummy: `/webhooks/payments/dummy`) | webhook | notifikasi bertanda tangan | 200 `{status:"ok"}` | 400 `amount_mismatch`/`invalid_notification`, 401, 404, 500 | T31 (refund async: T39) |
+| POST | `/webhooks/shipping/{provider}` (dummy: `/webhooks/shipping/dummy`) | webhook | notifikasi bertanda tangan | 200 | 400 `invalid_notification`, 401, 404, 500 | T33 |
 | POST | `/webhooks/clerk` | webhook | event Clerk (Svix) | 200 | 400 `invalid_signature`, 500 | T46 |
 | GET | `/dummy/payments/{reference}` | dummy | `amount,return` | 200 HTML | - | T27 |
 | POST | `/dummy/payments/{reference}/notify` | dummy | form `status,amount,return` | 303 redirect | 400 | T27 |
@@ -1399,3 +1399,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T33: `shipping.Fake` mendapat antrean notifikasi (`Enqueue`); `ParseNotification` mengembalikan `ErrInvalidSignature` saat antrean kosong (sebelumnya mengembalikan notifikasi kosong tanpa error). Notifikasi `failed` setelah `delivered` diabaikan lewat pengecekan eksplisit karena `shipping.Rank(failed)` lebih tinggi dari `delivered`; `failed` lalu `delivered` diabaikan (peringkat lebih rendah).
 - T32: `Expirer.RunOnce` mengulang pemilihan batch 50 sampai habis dalam satu panggilan; `main.go` menunggu goroutine job selesai sebelum keluar.
 - T31: `Mailer` baru di-wire ke `order.Service` di `main.go` (T30 hanya mengisi `Deps.Mailer`). Webhook pembayaran memakai peringkat status sebagai idempotensi (bukan tabel `webhook_events`, yang khusus webhook Clerk, D8).
+- Fase 9 review: `ParsePage` menolak offset di atas 2147483647 dengan 400 `invalid_pagination` — offset besar membuat parameter query Postgres meluap (500) atau terpotong menjadi 0.
+- Fase 9 review: email di request webhook dibatasi 3 detik (`mailTimeout`) dan SMTP memakai `DialContext` dengan deadline koneksi, tanpa goroutine pengirim — sebelumnya timeout 10 detik dan goroutine bisa bertahan sampai TCP timeout.
+- Fase 9 review: tabel kontrak webhook pembayaran dan pengiriman memuat 400 `invalid_notification` dan 500 — sesuai handler `webhooks_payment.go` dan `webhooks_shipping.go`.
+- T31: query UpdatePaymentStatus tidak dibuat, memakai SetPaymentStatusByOrder yang sudah ada — dipakai ulang
