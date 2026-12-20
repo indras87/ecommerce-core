@@ -37,6 +37,8 @@ type Deps struct {
 	StoreURL          string
 	Orders            *order.Service
 	Mailer            mail.Mailer
+	// Clock dipakai statistik; nil berarti time.Now.
+	Clock func() time.Time
 }
 
 func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
@@ -69,6 +71,11 @@ func NewRouter(deps Deps) http.Handler {
 	shippingRates := &shippingHandler{svc: svc, prov: deps.Shipping, origin: deps.StoreOrigin}
 	userOrders := &userOrdersHandler{orders: deps.Orders}
 	adminOrders := &adminOrdersHandler{orders: deps.Orders}
+	clock := deps.Clock
+	if clock == nil {
+		clock = time.Now
+	}
+	stats := &statsAdminHandler{q: gen.New(deps.Pool), clock: clock, threshold: deps.LowStockThreshold}
 	shipments := &shipmentAdminHandler{orders: deps.Orders, prov: deps.Shipping, origin: deps.StoreOrigin, sim: deps.ShippingSimulator}
 	checkout := &checkoutHandler{orders: deps.Orders, provider: deps.Payment, storeURL: deps.StoreURL}
 	if deps.PaymentPages != nil {
@@ -113,6 +120,8 @@ func NewRouter(deps Deps) http.Handler {
 			r.Post("/vouchers", vouchersAdmin.create)
 			r.Put("/vouchers/{id}", vouchersAdmin.update)
 			r.Delete("/vouchers/{id}", vouchersAdmin.delete)
+			r.Get("/stats/orders-chart", stats.ordersChart)
+			r.Get("/dashboard", stats.dashboard)
 			r.Get("/orders", adminOrders.list)
 			r.Get("/orders/{id}", adminOrders.get)
 			r.Post("/orders/{id}/shipment", shipments.create)

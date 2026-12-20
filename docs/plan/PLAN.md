@@ -1285,7 +1285,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 - [x] T35 Order admin: daftar dan detail — [T35-admin-orders-read.md](tasks/T35-admin-orders-read.md)
 - [x] T36 Admin: buat pengiriman dan simulasi dummy — [T36-admin-shipment.md](tasks/T36-admin-shipment.md)
-- [ ] T37 Statistik admin: grafik 6 bulan dan ringkasan dashboard — [T37-admin-stats.md](tasks/T37-admin-stats.md)
+- [x] T37 Statistik admin: grafik 6 bulan dan ringkasan dashboard — [T37-admin-stats.md](tasks/T37-admin-stats.md)
 
 ### Fase 11: Refund (2 task)
 
@@ -1405,3 +1405,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T31: query UpdatePaymentStatus tidak dibuat, memakai SetPaymentStatusByOrder yang sudah ada — dipakai ulang
 - T35: `order.ValidStatus` ditambah untuk memvalidasi filter `status`; `q` yang seluruhnya angka dicocokkan sebagai id persis dan juga ke email (email bisa memuat angka). Detail admin memakai `AdminView` yang menyematkan `View` dan menimpa `payment` (field terluar menang di JSON) — tidak ada struct kedua yang menyalin field.
 - T36: `Service.CreateShipment` memakai penjaga per proses (`shipInflight`) agar dua request bersamaan di satu instance hanya memanggil provider sekali; antar-instance, lock order di transaksi 2 tetap menjaga satu shipment (provider bisa terpanggil dua kali, resi yang kalah dicatat di log). `Service.ShipmentOf` ditambah untuk simulate-next; kegagalan simulasi selain `no_next_status` dibalas 502 `shipping_provider_error`. `Deps.ShippingSimulator` diisi main.go lewat type assertion hanya saat `SHIPPING_PROVIDER=dummy`. Uji simulasi dengan provider dummy sungguhan ada di `cmd/api/shipping_wiring_test.go` (paket domain tidak boleh mengimpor dummy).
+- T37: `Deps.Clock` ditambah (nil = `time.Now`) untuk statistik; dashboard memakai ulang `ListOrdersAdmin` dan `ListAdminProducts` dengan limit 5, hanya `ListLowStockTop` (limit 10) dan `CountPendingReturns` yang baru. Query grafik memanggil `timezone('UTC', @now)` dan membandingkan `created_at` sebagai timestamptz (bukan `@now::timestamptz AT TIME ZONE` yang salah dibaca sqlc sebagai interval) sehingga batas bulan tidak bergantung zona waktu sesi database.
