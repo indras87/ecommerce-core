@@ -1302,7 +1302,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 13: User admin dan webhook Clerk (2 task)
 
-- [ ] T45 Admin: kelola user lewat Clerk Backend API — [T45-admin-users.md](tasks/T45-admin-users.md)
+- [x] T45 Admin: kelola user lewat Clerk Backend API — [T45-admin-users.md](tasks/T45-admin-users.md)
 - [ ] T46 Webhook Clerk: user.created kirim email selamat datang — [T46-clerk-webhook.md](tasks/T46-clerk-webhook.md)
 
 ### Fase 14: web/shared dan kerangka Astro (6 task)
@@ -1418,3 +1418,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T42: sisa yang bisa direfund pada detail admin retur dan saran = total − refund succeeded − refund pending (sama dengan `refund.Service`). Body `approve` boleh kosong (catatan opsional); `reject` wajib `note` 3–500 karakter. Event `return_approved`/`return_rejected` menyimpan `adminUserId` (disaring dari timeline pelanggan); catatan admin tampil ke pelanggan hanya lewat `adminNote` di detail retur. Filter `status` daftar retur admin memakai `QueryText` (NUL dan UTF-8 tidak valid → 400).
 - T43: `Receive` menghitung sisa restock sebagai dibeli − `restocked_qty` − restock refund `pending` (agar refund pending yang belum selesai tidak membuat `restocked_qty` melewati `quantity` saat difinalisasi). Item tanpa varian (varian dihapus) dengan `restock=true` ditolak `restock_exceeds`. Gagal restock membatalkan seluruh transaksi (status tetap `shipped_back`).
 - T44: `returns.Service.RefundReturn` menerjemahkan error modul refund ke error retur (`ErrReturnNotReceived` → 409 `invalid_return_state`, `ErrReturnRefundExists` → 409 `return_refund_exists`, `ErrExceedsRemaining` → 422 `refund_exceeds_remaining`). Body endpoint refund-dari-retur boleh kosong; saran default yang bernilai 0 (tidak ada sisa) dijawab 422 `refund_exceeds_remaining`.
+- T45: `auth.RejectedError` ditambah — penolakan Clerk (email atau username sudah dipakai, password lemah) dibalas 400 `user_rejected` dengan pesan Clerk; kegagalan lain dibalas 502 `directory_error` tanpa membocorkan detail. `FakeDirectory` menerima `CreateErr` untuk test. Id user di path hanya `[A-Za-z0-9_]` (maks 100), selain itu 404. Total daftar diambil dari `/users/count` Clerk.

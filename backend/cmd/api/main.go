@@ -110,7 +110,7 @@ func run() error {
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
 			Shipping: shipProv, ShippingSimulator: shipSim, StoreOrigin: origin,
-			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Refunds: refunds, Returns: returnSvc, Mailer: mailer}),
+			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Refunds: refunds, Returns: returnSvc, Users: auth.NewClerkDirectory(), Mailer: mailer}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)

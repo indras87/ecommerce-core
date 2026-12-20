@@ -40,6 +40,7 @@ type Deps struct {
 	Orders            *order.Service
 	Refunds           *refund.Service
 	Returns           *returns.Service
+	Users             auth.Directory
 	Mailer            mail.Mailer
 	// Clock dipakai statistik; nil berarti time.Now.
 	Clock func() time.Time
@@ -82,6 +83,7 @@ func NewRouter(deps Deps) http.Handler {
 	stats := &statsAdminHandler{q: gen.New(deps.Pool), clock: clock, threshold: deps.LowStockThreshold}
 	shipments := &shipmentAdminHandler{orders: deps.Orders, prov: deps.Shipping, origin: deps.StoreOrigin, sim: deps.ShippingSimulator}
 	userReturns := &returnsUserHandler{svc: deps.Returns}
+	users := &userAdminHandler{dir: deps.Users}
 	adminReturns := &returnsAdminHandler{svc: deps.Returns}
 	refunds := &refundAdminHandler{refunds: deps.Refunds}
 	checkout := &checkoutHandler{orders: deps.Orders, provider: deps.Payment, storeURL: deps.StoreURL}
@@ -137,6 +139,10 @@ func NewRouter(deps Deps) http.Handler {
 			r.Get("/orders", adminOrders.list)
 			r.Get("/orders/{id}", adminOrders.get)
 			r.Post("/orders/{id}/shipment", shipments.create)
+			r.Get("/users", users.list)
+			r.Get("/users/{id}", users.get)
+			r.Post("/users", users.create)
+			r.Delete("/users/{id}", users.delete)
 			r.Get("/returns", adminReturns.list)
 			r.Get("/returns/{id}", adminReturns.get)
 			r.Post("/returns/{id}/approve", adminReturns.approve())
