@@ -1311,7 +1311,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T48 Shared: tipe API, apiFetch, upload Cloudinary — [T48-web-shared.md](tasks/T48-web-shared.md)
 - [x] T49 Kerangka Astro store: konfigurasi, Clerk, Svelte, Tailwind — [T49-store-skeleton.md](tasks/T49-store-skeleton.md)
 - [x] T50 Store: layout, header, dan helper API — [T50-store-layout.md](tasks/T50-store-layout.md)
-- [ ] T51 Kerangka Astro admin: konfigurasi dan helper API — [T51-admin-skeleton.md](tasks/T51-admin-skeleton.md)
+- [x] T51 Kerangka Astro admin: konfigurasi dan helper API — [T51-admin-skeleton.md](tasks/T51-admin-skeleton.md)
 - [ ] T52 Penjaga admin per halaman dan layout admin — [T52-admin-guard.md](tasks/T52-admin-guard.md)
 
 ### Fase 15: Store (9 task)
