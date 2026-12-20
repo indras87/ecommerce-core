@@ -1290,7 +1290,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 ### Fase 11: Refund (2 task)
 
 - [x] T38 Refund: service dengan dua transaksi, restock, batas jumlah — [T38-refund-core.md](tasks/T38-refund-core.md)
-- [ ] T39 Endpoint refund admin dan batalkan & refund — [T39-refund-endpoints.md](tasks/T39-refund-endpoints.md)
+- [x] T39 Endpoint refund admin dan batalkan & refund — [T39-refund-endpoints.md](tasks/T39-refund-endpoints.md)
 
 ### Fase 12: Retur (5 task)
 
@@ -1410,3 +1410,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - Fase 10 review: parameter teks pencarian (`q`, `search`, `category`) lewat `httpapi.QueryText` yang menolak NUL dan UTF-8 tidak valid dengan 400 `validation_error` (sebelumnya 500, SQLSTATE 22021/22P05). Dipakai di order admin, produk publik dan admin, stok admin.
 - Fase 10 review: `simulate-next` membalas 409 `invalid_order_state` jika order tidak berstatus `shipped` (misalnya sudah `refunded`) dan shipment belum `delivered`; shipment `delivered` tetap dijawab 409 `no_next_status`. Sebelumnya notifikasi diabaikan webhook dan respons 200 menyesatkan. `order.Shipment` mendapat field `OrderStatus` (tidak di-encode ke JSON) yang diisi `ShipmentOf`.
 - T38: `refund.Service` membaca jam dari DB (`now()`), tanpa `Clock`. Hasil provider yang `context.DeadlineExceeded`/`Canceled` dibiarkan `pending` (bukan `failed`) karena hasilnya tidak pasti (D10); panggilan provider dan transaksi 2 memakai `context.WithoutCancel` agar refund yang sudah dicatat tetap selesai bila request putus. Retur yang sudah punya refund `pending`/`succeeded` ditolak `ErrReturnRefundExists`. `CancelAndRefund` dihitung di transaksi 1 yang sama (sisa dan restock dihitung setelah lock order). Pengiriman email best-effort dipindah ke `mail.SendBestEffort` (dipakai `order.sendMail` dan refund).
+- T39: `refund.ErrInvalidStatus` ditambah dan `refund.Service.FindByProviderRef(provider, ref)` (provider dicocokkan lewat `payments.provider`); webhook refund yang tidak dikenal dibalas 404 sehingga `TestWebhookRefundKindIgnored` diganti `TestWebhookRefundKindNotTreatedAsPayment`. `Deps.Refunds` ditambah dan di-wire di `main.go`. Id order non-angka di path dibalas 404 (perilaku `pathID` yang sudah ada).

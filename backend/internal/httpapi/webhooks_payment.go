@@ -7,11 +7,12 @@ import (
 
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
+	"ecommerce-core/backend/internal/refund"
 )
 
 // paymentWebhook menerima notifikasi pembayaran dari provider. Tanda tangan diverifikasi oleh provider
 // sebelum isi notifikasi dipercaya. Duplikat dan status mundur dibalas 200 agar provider berhenti mengirim ulang.
-func paymentWebhook(orders *order.Service, prov payment.Provider) http.HandlerFunc {
+func paymentWebhook(orders *order.Service, refunds *refund.Service, prov payment.Provider) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		n, err := prov.ParseNotification(r)
 		if errors.Is(err, payment.ErrInvalidSignature) {
@@ -24,8 +25,7 @@ func paymentWebhook(orders *order.Service, prov payment.Provider) http.HandlerFu
 			return
 		}
 		if n.Kind == payment.KindRefund {
-			// Notifikasi refund ditangani di modul refund (T39).
-			WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+			finalizeRefund(w, r, refunds, prov.Name(), n)
 			return
 		}
 		_, err = orders.ApplyPayment(r.Context(), prov.Name(), n)
@@ -42,5 +42,28 @@ func paymentWebhook(orders *order.Service, prov payment.Provider) http.HandlerFu
 		default:
 			WriteError(w, err)
 		}
+	}
+}
+
+// finalizeRefund menyelesaikan refund yang menunggu notifikasi provider. Finalize idempotent, jadi
+// notifikasi ganda dibalas 200.
+func finalizeRefund(w http.ResponseWriter, r *http.Request, refunds *refund.Service, provider string, n payment.Notification) {
+	if refunds == nil {
+		WriteError(w, ErrNotFound("Refund tidak ditemukan"))
+		return
+	}
+	id, err := refunds.FindByProviderRef(r.Context(), provider, n.RefundRef)
+	if err == nil {
+		err = refunds.Finalize(r.Context(), id, n.Status)
+	}
+	switch {
+	case err == nil:
+		WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	case errors.Is(err, refund.ErrRefundNotFound):
+		WriteError(w, ErrNotFound("Refund tidak ditemukan"))
+	case errors.Is(err, refund.ErrInvalidStatus):
+		WriteError(w, ErrBadRequest("invalid_notification", "Status notifikasi tidak valid"))
+	default:
+		WriteError(w, err)
 	}
 }

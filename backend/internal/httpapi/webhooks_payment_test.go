@@ -167,11 +167,13 @@ func TestWebhookUnknownReference404(t *testing.T) {
 	}
 }
 
-func TestWebhookRefundKindIgnored(t *testing.T) {
+// Notifikasi refund ditangani modul refund (lihat TestRefundWebhookFinalize); di sini hanya dipastikan
+// refund yang tidak dikenal dibalas 404 dan tidak pernah diperlakukan sebagai notifikasi pembayaran.
+func TestWebhookRefundKindNotTreatedAsPayment(t *testing.T) {
 	e := newWebhookEnv(t)
 	orderID, _, ref, amount := e.newOrder(t, "")
 	e.pay.Enqueue(payment.Notification{Kind: payment.KindRefund, Reference: ref, Status: "succeeded", Amount: amount, RefundRef: "R1"})
-	if rec := e.post(); rec.Code != 200 {
+	if rec := e.post(); rec.Code != 404 {
 		t.Fatalf("got %d", rec.Code)
 	}
 	if e.status(t, orderID) != "pending_payment" {

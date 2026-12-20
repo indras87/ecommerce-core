@@ -33,6 +33,7 @@ var (
 	ErrReturnNotReceived  = errors.New("refund: retur belum diterima")
 	ErrReturnRefundExists = errors.New("refund: retur ini sudah punya refund")
 	ErrRefundNotFound     = errors.New("refund: tidak ditemukan")
+	ErrInvalidStatus      = errors.New("refund: status notifikasi tidak valid")
 )
 
 // providerTimeout membatasi panggilan provider; setelah itu hasil dianggap belum pasti (pending).
@@ -278,7 +279,7 @@ func (s *Service) Finalize(ctx context.Context, refundID int64, status string) e
 	switch status {
 	case payment.RefundPending, payment.RefundSucceeded, payment.RefundFailed:
 	default:
-		return fmt.Errorf("refund: status notifikasi tidak valid: %q", status)
+		return fmt.Errorf("%w: %q", ErrInvalidStatus, status)
 	}
 	_, msgs, err := s.finalize(ctx, refundID, status, "")
 	if err != nil {

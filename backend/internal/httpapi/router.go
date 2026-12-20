@@ -18,6 +18,7 @@ import (
 	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
+	"ecommerce-core/backend/internal/refund"
 	"ecommerce-core/backend/internal/shipping"
 )
 
@@ -36,6 +37,7 @@ type Deps struct {
 	PaymentPages      http.Handler // halaman bayar provider dummy; nil jika bukan dummy
 	StoreURL          string
 	Orders            *order.Service
+	Refunds           *refund.Service
 	Mailer            mail.Mailer
 	// Clock dipakai statistik; nil berarti time.Now.
 	Clock func() time.Time
@@ -77,12 +79,13 @@ func NewRouter(deps Deps) http.Handler {
 	}
 	stats := &statsAdminHandler{q: gen.New(deps.Pool), clock: clock, threshold: deps.LowStockThreshold}
 	shipments := &shipmentAdminHandler{orders: deps.Orders, prov: deps.Shipping, origin: deps.StoreOrigin, sim: deps.ShippingSimulator}
+	refunds := &refundAdminHandler{refunds: deps.Refunds}
 	checkout := &checkoutHandler{orders: deps.Orders, provider: deps.Payment, storeURL: deps.StoreURL}
 	if deps.PaymentPages != nil {
 		r.Mount("/dummy/payments", deps.PaymentPages)
 	}
 	if deps.Payment != nil && deps.Orders != nil {
-		r.Post("/webhooks/payments/"+deps.Payment.Name(), paymentWebhook(deps.Orders, deps.Payment))
+		r.Post("/webhooks/payments/"+deps.Payment.Name(), paymentWebhook(deps.Orders, deps.Refunds, deps.Payment))
 	}
 	if deps.Shipping != nil && deps.Orders != nil {
 		r.Post("/webhooks/shipping/"+deps.Shipping.Name(), shippingWebhook(deps.Orders, deps.Shipping))
@@ -125,6 +128,8 @@ func NewRouter(deps Deps) http.Handler {
 			r.Get("/orders", adminOrders.list)
 			r.Get("/orders/{id}", adminOrders.get)
 			r.Post("/orders/{id}/shipment", shipments.create)
+			r.Post("/orders/{id}/refunds", refunds.create)
+			r.Post("/orders/{id}/cancel-refund", refunds.cancel)
 			if deps.ShippingSimulator != nil {
 				r.Post("/orders/{id}/shipment/simulate-next", shipments.simulateNext)
 			}
