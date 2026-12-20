@@ -11,6 +11,59 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countOrdersByUser = `-- name: CountOrdersByUser :one
+SELECT count(*) FROM orders WHERE user_id = $1
+`
+
+func (q *Queries) CountOrdersByUser(ctx context.Context, userID string) (int64, error) {
+	row := q.db.QueryRow(ctx, countOrdersByUser, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const getOrderByIDAndUser = `-- name: GetOrderByIDAndUser :one
+SELECT id, user_id, customer_email, customer_name, status, recipient_name, phone, address, district, city, province, postal_code, area_id, shipping_courier, shipping_service, subtotal, item_discount, shipping_cost, shipping_discount, total, refunded_amount, voucher_code, delivered_at, created_at, updated_at FROM orders WHERE id = $1 AND user_id = $2
+`
+
+type GetOrderByIDAndUserParams struct {
+	ID     int64
+	UserID string
+}
+
+func (q *Queries) GetOrderByIDAndUser(ctx context.Context, arg GetOrderByIDAndUserParams) (Order, error) {
+	row := q.db.QueryRow(ctx, getOrderByIDAndUser, arg.ID, arg.UserID)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.CustomerEmail,
+		&i.CustomerName,
+		&i.Status,
+		&i.RecipientName,
+		&i.Phone,
+		&i.Address,
+		&i.District,
+		&i.City,
+		&i.Province,
+		&i.PostalCode,
+		&i.AreaID,
+		&i.ShippingCourier,
+		&i.ShippingService,
+		&i.Subtotal,
+		&i.ItemDiscount,
+		&i.ShippingCost,
+		&i.ShippingDiscount,
+		&i.Total,
+		&i.RefundedAmount,
+		&i.VoucherCode,
+		&i.DeliveredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getOrderForUpdate = `-- name: GetOrderForUpdate :one
 SELECT id, user_id, customer_email, customer_name, status, recipient_name, phone, address, district, city, province, postal_code, area_id, shipping_courier, shipping_service, subtotal, item_discount, shipping_cost, shipping_discount, total, refunded_amount, voucher_code, delivered_at, created_at, updated_at FROM orders WHERE id = $1 FOR UPDATE
 `
@@ -42,6 +95,31 @@ func (q *Queries) GetOrderForUpdate(ctx context.Context, id int64) (Order, error
 		&i.RefundedAmount,
 		&i.VoucherCode,
 		&i.DeliveredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getPaymentByOrder = `-- name: GetPaymentByOrder :one
+SELECT id, order_id, provider, reference, provider_reference, status, amount, redirect_url, expires_at, paid_at, raw_payload, created_at, updated_at FROM payments WHERE order_id = $1
+`
+
+func (q *Queries) GetPaymentByOrder(ctx context.Context, orderID int64) (Payment, error) {
+	row := q.db.QueryRow(ctx, getPaymentByOrder, orderID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.Reference,
+		&i.ProviderReference,
+		&i.Status,
+		&i.Amount,
+		&i.RedirectUrl,
+		&i.ExpiresAt,
+		&i.PaidAt,
+		&i.RawPayload,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -316,6 +394,36 @@ func (q *Queries) ListExpiredPendingOrders(ctx context.Context, now pgtype.Times
 	return items, nil
 }
 
+const listOrderEvents = `-- name: ListOrderEvents :many
+SELECT id, order_id, event_type, data, created_at FROM order_events WHERE order_id = $1 ORDER BY created_at, id
+`
+
+func (q *Queries) ListOrderEvents(ctx context.Context, orderID int64) ([]OrderEvent, error) {
+	rows, err := q.db.Query(ctx, listOrderEvents, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OrderEvent{}
+	for rows.Next() {
+		var i OrderEvent
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.EventType,
+			&i.Data,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrderItems = `-- name: ListOrderItems :many
 SELECT id, order_id, variant_id, product_name, sku, size, color, image_url, unit_price, quantity, restocked_qty FROM order_items WHERE order_id = $1 ORDER BY id
 `
@@ -341,6 +449,168 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderID int64) ([]OrderIte
 			&i.UnitPrice,
 			&i.Quantity,
 			&i.RestockedQty,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrdersByUser = `-- name: ListOrdersByUser :many
+SELECT o.id, o.status, o.total, o.created_at,
+  COALESCE((SELECT SUM(i.quantity) FROM order_items i WHERE i.order_id = o.id), 0)::bigint AS item_count
+FROM orders o WHERE o.user_id = $1
+ORDER BY o.created_at DESC, o.id DESC LIMIT $3 OFFSET $2
+`
+
+type ListOrdersByUserParams struct {
+	UserID string
+	Off    int32
+	Lim    int32
+}
+
+type ListOrdersByUserRow struct {
+	ID        int64
+	Status    string
+	Total     int64
+	CreatedAt pgtype.Timestamptz
+	ItemCount int64
+}
+
+func (q *Queries) ListOrdersByUser(ctx context.Context, arg ListOrdersByUserParams) ([]ListOrdersByUserRow, error) {
+	rows, err := q.db.Query(ctx, listOrdersByUser, arg.UserID, arg.Off, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOrdersByUserRow{}
+	for rows.Next() {
+		var i ListOrdersByUserRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Status,
+			&i.Total,
+			&i.CreatedAt,
+			&i.ItemCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRefundsByOrder = `-- name: ListRefundsByOrder :many
+SELECT id, order_id, payment_id, return_request_id, amount, reason, status, provider_reference, admin_user_id, created_at, updated_at FROM refunds WHERE order_id = $1 ORDER BY created_at, id
+`
+
+func (q *Queries) ListRefundsByOrder(ctx context.Context, orderID int64) ([]Refund, error) {
+	rows, err := q.db.Query(ctx, listRefundsByOrder, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Refund{}
+	for rows.Next() {
+		var i Refund
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.PaymentID,
+			&i.ReturnRequestID,
+			&i.Amount,
+			&i.Reason,
+			&i.Status,
+			&i.ProviderReference,
+			&i.AdminUserID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReturnsByOrder = `-- name: ListReturnsByOrder :many
+SELECT id, order_id, user_id, status, reason, description, photo_urls, admin_note, return_courier, return_tracking_number, requested_at, approved_at, rejected_at, shipped_back_at, received_at, refunded_at, cancelled_at, updated_at FROM return_requests WHERE order_id = $1 ORDER BY requested_at, id
+`
+
+func (q *Queries) ListReturnsByOrder(ctx context.Context, orderID int64) ([]ReturnRequest, error) {
+	rows, err := q.db.Query(ctx, listReturnsByOrder, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReturnRequest{}
+	for rows.Next() {
+		var i ReturnRequest
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.UserID,
+			&i.Status,
+			&i.Reason,
+			&i.Description,
+			&i.PhotoUrls,
+			&i.AdminNote,
+			&i.ReturnCourier,
+			&i.ReturnTrackingNumber,
+			&i.RequestedAt,
+			&i.ApprovedAt,
+			&i.RejectedAt,
+			&i.ShippedBackAt,
+			&i.ReceivedAt,
+			&i.RefundedAt,
+			&i.CancelledAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShipmentByOrder = `-- name: ListShipmentByOrder :many
+SELECT id, order_id, provider, courier, service, cost, tracking_number, provider_reference, status, created_at, updated_at FROM shipments WHERE order_id = $1
+`
+
+func (q *Queries) ListShipmentByOrder(ctx context.Context, orderID int64) ([]Shipment, error) {
+	rows, err := q.db.Query(ctx, listShipmentByOrder, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Shipment{}
+	for rows.Next() {
+		var i Shipment
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.Provider,
+			&i.Courier,
+			&i.Service,
+			&i.Cost,
+			&i.TrackingNumber,
+			&i.ProviderReference,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}

@@ -87,7 +87,7 @@ func run() error {
 	mailer := mail.NewSMTP(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPFrom)
 	origin := shipping.Origin{City: cfg.StoreOriginCity, PostalCode: cfg.StoreOriginPostalCode}
 	orders := order.NewService(pool, time.Now, cfg.PaymentTTL)
-	orders.Shipping, orders.Origin, orders.Mailer = shipProv, origin, mailer
+	orders.Shipping, orders.Origin, orders.Mailer, orders.ReturnWindowDays = shipProv, origin, mailer, cfg.ReturnWindowDays
 
 	expirer := &jobs.Expirer{Pool: pool, Orders: orders, Clock: time.Now}
 	expireDone := make(chan struct{})

@@ -70,3 +70,30 @@ UPDATE shipments SET status = @status, updated_at = now() WHERE id = @id;
 
 -- name: SetOrderDelivered :exec
 UPDATE orders SET status = 'delivered', delivered_at = @delivered_at, updated_at = now() WHERE id = @id;
+
+-- name: ListOrdersByUser :many
+SELECT o.id, o.status, o.total, o.created_at,
+  COALESCE((SELECT SUM(i.quantity) FROM order_items i WHERE i.order_id = o.id), 0)::bigint AS item_count
+FROM orders o WHERE o.user_id = @user_id
+ORDER BY o.created_at DESC, o.id DESC LIMIT @lim OFFSET @off;
+
+-- name: CountOrdersByUser :one
+SELECT count(*) FROM orders WHERE user_id = @user_id;
+
+-- name: GetOrderByIDAndUser :one
+SELECT * FROM orders WHERE id = @id AND user_id = @user_id;
+
+-- name: ListShipmentByOrder :many
+SELECT * FROM shipments WHERE order_id = @order_id;
+
+-- name: GetPaymentByOrder :one
+SELECT * FROM payments WHERE order_id = @order_id;
+
+-- name: ListOrderEvents :many
+SELECT * FROM order_events WHERE order_id = @order_id ORDER BY created_at, id;
+
+-- name: ListRefundsByOrder :many
+SELECT * FROM refunds WHERE order_id = @order_id ORDER BY created_at, id;
+
+-- name: ListReturnsByOrder :many
+SELECT * FROM return_requests WHERE order_id = @order_id ORDER BY requested_at, id;

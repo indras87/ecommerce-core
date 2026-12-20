@@ -19,6 +19,8 @@ type Service struct {
 	Origin   shipping.Origin
 	// Mailer mengirim email setelah commit (best-effort); nil berarti tidak ada email.
 	Mailer mail.Mailer
+	// ReturnWindowDays adalah batas hari pengajuan retur sejak delivered_at.
+	ReturnWindowDays int
 }
 
 // NewService membuat Service; clock nil berarti time.Now.
@@ -26,5 +28,5 @@ func NewService(pool *pgxpool.Pool, clock func() time.Time, paymentTTL time.Dura
 	if clock == nil {
 		clock = time.Now
 	}
-	return &Service{Pool: pool, Clock: clock, PaymentTTL: paymentTTL}
+	return &Service{Pool: pool, Clock: clock, PaymentTTL: paymentTTL, ReturnWindowDays: 7}
 }

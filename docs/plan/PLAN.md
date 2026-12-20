@@ -1279,7 +1279,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T31 Webhook pembayaran (idempotent) — [T31-payment-webhook.md](tasks/T31-payment-webhook.md)
 - [x] T32 Job pembatalan order kedaluwarsa — [T32-expiry-job.md](tasks/T32-expiry-job.md)
 - [x] T33 Webhook pengiriman (idempotent) — [T33-shipping-webhook.md](tasks/T33-shipping-webhook.md)
-- [ ] T34 Order milik pelanggan: daftar, detail, status pembayaran — [T34-user-orders.md](tasks/T34-user-orders.md)
+- [x] T34 Order milik pelanggan: daftar, detail, status pembayaran — [T34-user-orders.md](tasks/T34-user-orders.md)
 
 ### Fase 10: Order admin, pengiriman, statistik (3 task)
 
@@ -1395,3 +1395,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - Fase 8 review: `config.Load` memangkas `/` di akhir `PUBLIC_BASE_URL`, `STORE_URL`, `ADMIN_URL` — penyambungan path dan origin CORS default menghasilkan `//` atau origin yang tidak cocok.
 - Fase 8 review: kolom error baris `/api/checkout` di tabel kontrak API dilengkapi dengan kode yang benar-benar dikembalikan — daftar sebelumnya tidak lengkap.
 - Fase 8 review: T31 bagian "Jebakan umum" ditambah aturan webhook mencocokkan `amount` dengan `payments.amount` dan memakai `payment.Rank` — celah yang sama terlihat di tinjauan Fase 8.
+- T34: `itemCount` di daftar order adalah jumlah unit (SUM quantity), bukan jumlah baris item. `order.NewService` mengisi `ReturnWindowDays` default 7 dan wiring memakai `RETURN_WINDOW_DAYS`. `returnDeadline` terisi untuk setiap order yang punya `delivered_at`, `returnEligible` hanya jika status `delivered`, belum lewat batas (inklusif) dan tidak ada retur aktif. Detail order dibaca dalam satu transaksi read-only REPEATABLE READ agar konsisten.
+- T33: `shipping.Fake` mendapat antrean notifikasi (`Enqueue`); `ParseNotification` mengembalikan `ErrInvalidSignature` saat antrean kosong (sebelumnya mengembalikan notifikasi kosong tanpa error). Notifikasi `failed` setelah `delivered` diabaikan lewat pengecekan eksplisit karena `shipping.Rank(failed)` lebih tinggi dari `delivered`; `failed` lalu `delivered` diabaikan (peringkat lebih rendah).
+- T32: `Expirer.RunOnce` mengulang pemilihan batch 50 sampai habis dalam satu panggilan; `main.go` menunggu goroutine job selesai sebelum keluar.
+- T31: `Mailer` baru di-wire ke `order.Service` di `main.go` (T30 hanya mengisi `Deps.Mailer`). Webhook pembayaran memakai peringkat status sebagai idempotensi (bukan tabel `webhook_events`, yang khusus webhook Clerk, D8).

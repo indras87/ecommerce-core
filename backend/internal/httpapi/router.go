@@ -65,6 +65,7 @@ func NewRouter(deps Deps) http.Handler {
 	vouchers := &voucherHandler{q: gen.New(deps.Pool), svc: svc}
 	vouchersAdmin := &voucherAdminHandler{q: gen.New(deps.Pool)}
 	shippingRates := &shippingHandler{svc: svc, prov: deps.Shipping, origin: deps.StoreOrigin}
+	userOrders := &userOrdersHandler{orders: deps.Orders}
 	checkout := &checkoutHandler{orders: deps.Orders, provider: deps.Payment, storeURL: deps.StoreURL}
 	if deps.PaymentPages != nil {
 		r.Mount("/dummy/payments", deps.PaymentPages)
@@ -83,6 +84,9 @@ func NewRouter(deps Deps) http.Handler {
 		r.With(RequireUser(deps.Verifier)).Post("/vouchers/check", vouchers.check)
 		r.With(RequireUser(deps.Verifier)).Post("/shipping/rates", shippingRates.rates)
 		r.With(RequireUser(deps.Verifier)).Post("/checkout", checkout.checkout)
+		r.With(RequireUser(deps.Verifier)).Get("/orders", userOrders.list)
+		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}", userOrders.get)
+		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}/payment", userOrders.payment)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
 			r.Post("/categories", categories.create)
