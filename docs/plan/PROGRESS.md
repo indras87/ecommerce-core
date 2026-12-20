@@ -54,3 +54,4 @@ T37 | selesai | GET /api/admin/stats/orders-chart (6 bulan UTC, bulan kosong 0, 
 Fase 10 | pushed | c1ec022
 T38 | selesai | refund.Service: dua transaksi, sisa dihitung dari succeeded+pending, restock hanya saat succeeded, Finalize idempotent, dukungan retur; mail.SendBestEffort | go test -p 1 -race ./internal/refund/...; -count=5 -run Concurrent; uji mutasi (tanpa FOR UPDATE order → gagal); check-deps
 T39 | selesai | POST /api/admin/orders/{id}/refunds dan /cancel-refund (401/403/400/404/409/422), webhook refund memanggil Finalize idempotent, Deps.Refunds di-wire | go test -p 1 -race ./internal/httpapi/... ./internal/refund/...; check-deps
+Fase 11 | pushed | 8e776b0
