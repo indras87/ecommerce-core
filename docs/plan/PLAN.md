@@ -1338,7 +1338,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T69 Admin: buat pengiriman, simulasi, refund, batalkan & refund — [T69-admin-order-actions.md](tasks/T69-admin-order-actions.md)
 - [x] T70 Admin: daftar dan detail retur — [T70-admin-returns.md](tasks/T70-admin-returns.md)
 - [x] T71 Admin: setujui, tolak, tandai diterima, refund dari retur — [T71-admin-return-actions.md](tasks/T71-admin-return-actions.md)
-- [ ] T72 Admin: halaman user (daftar, detail, buat, hapus) — [T72-admin-users-pages.md](tasks/T72-admin-users-pages.md)
+- [x] T72 Admin: halaman user (daftar, detail, buat, hapus) — [T72-admin-users-pages.md](tasks/T72-admin-users-pages.md)
 
 ### Fase 17: Dokumentasi akhir (1 task)
 
@@ -1429,3 +1429,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T64: kolom gambar kecil di daftar produk admin dilewati — item `GET /api/admin/products` (kontrak PLAN bagian 7) tidak memuat `images`; menambah field itu berarti mengubah backend di luar lingkup task.
 - T66: `/stock/[variantId]` mencari info varian lewat `GET /api/admin/inventory/variants?search=<sku>` (SKU dari query `?sku=` tautan daftar, atau dari riwayat pergerakan) karena tidak ada endpoint detail varian; filter `low=1` memakai endpoint low-stock yang tanpa pencarian dan pagination, jadi pencarian dan pemotongan halaman dilakukan di halaman.
 - T69: restock di `validateRefund` dibatasi jumlah dibeli, bukan "dibeli − sudah di-restock": `OrderItem` tidak memuat jumlah yang sudah di-restock, jadi sisa dicek backend (`422 restock_exceeds`, pesan API ditampilkan). Env admin `PUBLIC_SHIPPING_SIMULATION` sudah ada di `.env.example` sejak T51.
+- T72: `UserForm` memakai satu field email (bukan "minimal satu"): backend `POST /api/admin/users` mewajibkan `emailAddress` berisi tepat satu email (`400 validation_error` selain itu).

@@ -1,0 +1,12 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import UserForm from "../../components/UserForm.svelte";
+import { guardAdmin } from "../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+---
+
+<AdminLayout title="User baru">
+  <UserForm client:load />
+</AdminLayout>

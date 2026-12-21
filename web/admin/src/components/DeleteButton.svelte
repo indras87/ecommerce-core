@@ -7,7 +7,8 @@
     label = "Hapus",
     confirmText = "Hapus data ini?",
     messages = {},
-  }: { endpoint: string; label?: string; confirmText?: string; messages?: Record<string, string> } = $props();
+    redirectTo,
+  }: { endpoint: string; label?: string; confirmText?: string; messages?: Record<string, string>; redirectTo?: string } = $props();
 
   let loading = $state(false);
   let message = $state("");
@@ -18,7 +19,8 @@
     message = "";
     try {
       await clientApi(endpoint, { method: "DELETE" });
-      window.location.reload();
+      if (redirectTo) window.location.href = redirectTo;
+      else window.location.reload();
       return;
     } catch (e) {
       message = e instanceof ApiError ? (messages[e.code] ?? e.message) : "Gagal menghapus. Coba lagi nanti.";

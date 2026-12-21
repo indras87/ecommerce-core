@@ -1,0 +1,51 @@
+---
+import { ApiError, type AdminUser, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { formatDateTime } from "../../lib/labels";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 20;
+const rawPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+let users: Page<AdminUser> = { items: [], total: 0 };
+let error = "";
+try {
+  users = await serverApi<Page<AdminUser>>(Astro.locals, `/api/admin/users?limit=${PAGE_SIZE}&offset=${(page - 1) * PAGE_SIZE}`);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat user. Coba lagi nanti.";
+}
+---
+
+<AdminLayout title="User">
+  <div class="mb-4 text-right"><a href="/users/new" class="rounded bg-slate-900 px-4 py-2 text-sm text-white">User baru</a></div>
+  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {
+    !error && users.items.length === 0 ? (
+      <p class="py-12 text-center text-slate-500">Belum ada user.</p>
+    ) : (
+      <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
+        <thead class="border-b text-slate-500">
+          <tr><th class="p-2">Nama</th><th>Username</th><th>Email</th><th>Dibuat</th><th class="p-2"></th></tr>
+        </thead>
+        <tbody>
+          {users.items.map((u) => (
+            <tr class="border-b last:border-0">
+              <td class="p-2">{u.firstName} {u.lastName} {u.admin && <span class="ml-1 rounded bg-slate-100 px-1 text-xs">Admin</span>}</td>
+              <td>{u.username}</td>
+              <td>{u.email}</td>
+              <td class="text-xs">{formatDateTime(u.createdAt)}</td>
+              <td class="p-2 text-right"><a href={`/users/${u.id}`} class="underline">Detail</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  <Pagination page={page} total={users.total} pageSize={PAGE_SIZE} path="/users" query={new URLSearchParams()} />
+</AdminLayout>

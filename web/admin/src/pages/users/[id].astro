@@ -1,0 +1,64 @@
+---
+import { ApiError, type AdminUser } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import DeleteButton from "../../components/DeleteButton.svelte";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { formatDateTime } from "../../lib/labels";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+let user: AdminUser | null = null;
+let error = "";
+// Id Clerk berbentuk user_xxx; batasi karakter sebelum masuk ke path API.
+if (/^[A-Za-z0-9_]{1,100}$/.test(id)) {
+  try {
+    user = await serverApi<AdminUser>(Astro.locals, `/api/admin/users/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else {
+      error = e instanceof ApiError ? e.message : "Gagal memuat user. Coba lagi nanti.";
+      Astro.response.status = 502;
+    }
+  }
+} else {
+  Astro.response.status = 404;
+}
+---
+
+<AdminLayout title={user ? `${user.firstName} ${user.lastName}` : "User"}>
+  {
+    user ? (
+      <div class="max-w-xl space-y-4">
+        <dl class="grid grid-cols-[8rem_1fr] gap-2 rounded border border-slate-200 bg-white p-4 text-sm">
+          <dt class="text-slate-500">Nama</dt><dd>{user.firstName} {user.lastName}</dd>
+          <dt class="text-slate-500">Username</dt><dd>{user.username}</dd>
+          <dt class="text-slate-500">Email</dt><dd>{user.email}</dd>
+          <dt class="text-slate-500">Peran</dt><dd>{user.admin ? "Admin" : "Pelanggan"}</dd>
+          <dt class="text-slate-500">Dibuat</dt><dd>{formatDateTime(user.createdAt)}</dd>
+          <dt class="text-slate-500">ID</dt><dd class="font-mono text-xs">{user.id}</dd>
+        </dl>
+        <div class="text-sm">
+          <DeleteButton
+            endpoint={`/api/admin/users/${user.id}`}
+            label="Hapus user"
+            confirmText={`Hapus user ${user.email}? Tindakan ini tidak bisa dibatalkan.`}
+            messages={{ cannot_delete_self: "Anda tidak bisa menghapus akun sendiri." }}
+            redirectTo="/users"
+            client:load
+          />
+          <a href="/users" class="ml-4 underline">Kembali</a>
+        </div>
+      </div>
+    ) : error ? (
+      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg">User tidak ditemukan</p>
+        <a href="/users" class="mt-4 inline-block text-sm underline">Kembali ke daftar user</a>
+      </div>
+    )
+  }
+</AdminLayout>
