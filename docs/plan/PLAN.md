@@ -1319,7 +1319,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T53 Store: halaman sign-in dan sign-up — [T53-store-auth.md](tasks/T53-store-auth.md)
 - [x] T54 Store: beranda dan daftar produk — [T54-store-catalog.md](tasks/T54-store-catalog.md)
 - [x] T55 Store: state keranjang, halaman keranjang, validasi ulang — [T55-store-cart.md](tasks/T55-store-cart.md)
-- [ ] T56 Store: detail produk dengan pilihan varian — [T56-store-product.md](tasks/T56-store-product.md)
+- [x] T56 Store: detail produk dengan pilihan varian — [T56-store-product.md](tasks/T56-store-product.md)
 - [ ] T57 Store: halaman checkout (alamat, ongkir, voucher, bayar) — [T57-store-checkout.md](tasks/T57-store-checkout.md)
 - [ ] T58 Store: halaman hasil pembayaran — [T58-store-payment-result.md](tasks/T58-store-payment-result.md)
 - [ ] T59 Store: riwayat dan detail order — [T59-store-orders.md](tasks/T59-store-orders.md)

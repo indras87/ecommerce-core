@@ -1,0 +1,36 @@
+---
+import { ApiError, type ProductDetail } from "@core/shared";
+import Layout from "../../layouts/Layout.astro";
+import ProductGallery from "../../components/ProductGallery.svelte";
+import { serverApi } from "../../lib/api";
+
+const id = Astro.params.id ?? "";
+let product: ProductDetail | null = null;
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    product = await serverApi<ProductDetail>(Astro.locals, `/api/products/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
+  }
+} else {
+  Astro.response.status = 404;
+}
+if (error) Astro.response.status = 502;
+---
+
+<Layout title={product?.name ?? "Produk"}>
+  {
+    product ? (
+      <ProductGallery product={product} client:load />
+    ) : error ? (
+      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg">Produk tidak ditemukan</p>
+        <a href="/products" class="mt-4 inline-block text-sm underline">Kembali ke daftar produk</a>
+      </div>
+    )
+  }
+</Layout>
