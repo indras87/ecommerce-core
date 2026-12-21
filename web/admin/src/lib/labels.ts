@@ -1,0 +1,75 @@
+const label = (map: Record<string, string>) => (key: string) => map[key] ?? key;
+
+export const orderStatusLabel = label({
+  pending_payment: "Menunggu pembayaran",
+  paid: "Dibayar",
+  shipped: "Dikirim",
+  delivered: "Diterima",
+  cancelled: "Dibatalkan",
+  refunded: "Dikembalikan dana",
+});
+
+export const paymentStatusLabel = label({ pending: "Menunggu", paid: "Dibayar", failed: "Gagal", expired: "Kedaluwarsa" });
+
+export const refundStatusLabel = label({ pending: "Diproses", succeeded: "Berhasil", failed: "Gagal" });
+
+export const returnStatusLabel = label({
+  requested: "Diajukan",
+  approved: "Disetujui",
+  shipped_back: "Dikirim balik",
+  received: "Diterima toko",
+  refunded: "Dana dikembalikan",
+  rejected: "Ditolak",
+  cancelled: "Dibatalkan",
+});
+
+export const eventLabel = label({
+  order_created: "Pesanan dibuat",
+  payment_paid: "Pembayaran berhasil",
+  payment_failed: "Pembayaran gagal",
+  payment_expired: "Pembayaran kedaluwarsa",
+  payment_after_cancel: "Pembayaran diterima setelah pesanan dibatalkan",
+  order_cancelled: "Pesanan dibatalkan",
+  shipment_created: "Pengiriman dibuat",
+  shipment_in_transit: "Paket dalam perjalanan",
+  shipment_failed: "Pengiriman gagal",
+  order_delivered: "Pesanan diterima",
+  refund_created: "Refund dibuat",
+  refund_succeeded: "Refund berhasil",
+  refund_failed: "Refund gagal",
+  stock_restocked: "Stok dikembalikan",
+  return_requested: "Retur diajukan",
+  return_approved: "Retur disetujui",
+  return_rejected: "Retur ditolak",
+  return_cancelled: "Retur dibatalkan",
+  return_shipped_back: "Barang retur dikirim",
+  return_received: "Barang retur diterima",
+  return_refunded: "Dana retur dikembalikan",
+});
+
+/** Waktu API (UTC) ke waktu Indonesia (WIB). */
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+}
+
+export const returnStatusMessage = label({
+  requested: "Pengajuan sedang ditinjau admin.",
+  approved: "Silakan kirim barang dan isi nomor resi.",
+  shipped_back: "Barang dalam perjalanan ke toko.",
+  received: "Menunggu refund.",
+  refunded: "Dana dikembalikan.",
+  rejected: "Pengajuan ditolak.",
+  cancelled: "Pengajuan dibatalkan.",
+});
+
+export const returnTimestampLabel = label({
+  requestedAt: "Diajukan",
+  approvedAt: "Disetujui",
+  rejectedAt: "Ditolak",
+  shippedBackAt: "Dikirim balik",
+  receivedAt: "Diterima toko",
+  refundedAt: "Dana dikembalikan",
+  cancelledAt: "Dibatalkan",
+});
+
+export const voucherTypeLabel = label({ percentage: "Persen", fixed: "Nominal", free_shipping: "Gratis ongkir" });

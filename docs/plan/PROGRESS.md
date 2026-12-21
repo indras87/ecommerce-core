@@ -82,3 +82,4 @@ T59 | selesai | /orders (daftar + pagination 10) dan /orders/[id] (item snapshot
 T60 | selesai | /orders/[id]/return (hanya jika returnEligible), ReturnForm dengan validateReturn sama dengan backend, PhotoUploader ke Cloudinary maks 3 foto, kirim diblokir saat unggah, pesan error API ditampilkan | pnpm --dir web/store test (22 test); check (0 error); build
 T61 | selesai | /returns (daftar + pagination) dan /returns/[id] (alasan, item, foto lazy, catatan admin, riwayat waktu, pesan per status), ReturnActions batal dengan konfirmasi dan form resi hanya pada status valid | pnpm --dir web/store test (22 test); check (0 error); build
 Fase 15 | pushed | 31198be
+T62 | selesai | dashboard admin: grafik chart.js (bar, hanya modul terpakai, destroy saat dibersihkan), kartu retur dan stok menipis, order dan produk terbaru, daftar stok menipis; lib/labels disalin dari store | pnpm --dir web/admin check (0 error); build; make check-guards; test (2)
