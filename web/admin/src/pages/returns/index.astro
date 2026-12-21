@@ -1,0 +1,69 @@
+---
+import { ApiError, RETURN_REASON_LABELS, type AdminReturnSummary, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { formatDateTime, returnStatusLabel } from "../../lib/labels";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 20;
+const statuses = ["requested", "approved", "shipped_back", "received", "refunded", "rejected", "cancelled"];
+const params = Astro.url.searchParams;
+const status = statuses.includes(params.get("status") ?? "") ? (params.get("status") as string) : "";
+const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE) });
+if (status) q.set("status", status);
+
+let returns: Page<AdminReturnSummary> = { items: [], total: 0 };
+let error = "";
+try {
+  returns = await serverApi<Page<AdminReturnSummary>>(Astro.locals, `/api/admin/returns?${q}`);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat retur. Coba lagi nanti.";
+}
+
+const filterQuery = new URLSearchParams();
+if (status) filterQuery.set("status", status);
+---
+
+<AdminLayout title="Retur">
+  <form method="get" class="mb-4 flex items-end gap-2">
+    <select name="status" class="rounded border border-slate-300 px-2 py-2 text-sm">
+      <option value="">Semua status</option>
+      {statuses.map((s) => <option value={s} selected={s === status}>{returnStatusLabel(s)}</option>)}
+    </select>
+    <button type="submit" class="rounded border border-slate-900 px-4 py-2 text-sm">Filter</button>
+  </form>
+
+  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {
+    !error && returns.items.length === 0 ? (
+      <p class="py-12 text-center text-slate-500">Retur tidak ditemukan.</p>
+    ) : (
+      <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
+        <thead class="border-b text-slate-500">
+          <tr><th class="p-2">Retur</th><th>Order</th><th>Email</th><th>Status</th><th>Alasan</th><th>Tanggal</th><th class="p-2"></th></tr>
+        </thead>
+        <tbody>
+          {returns.items.map((r) => (
+            <tr class="border-b last:border-0">
+              <td class="p-2">#{r.id}</td>
+              <td><a href={`/orders/${r.orderId}`} class="underline">#{r.orderId}</a></td>
+              <td>{r.customerEmail}</td>
+              <td>{returnStatusLabel(r.status)}</td>
+              <td>{RETURN_REASON_LABELS[r.reason] ?? r.reason}</td>
+              <td class="text-xs">{formatDateTime(r.createdAt)}</td>
+              <td class="p-2 text-right"><a href={`/returns/${r.id}`} class="underline">Detail</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  <Pagination page={page} total={returns.total} pageSize={PAGE_SIZE} path="/returns" query={filterQuery} />
+</AdminLayout>

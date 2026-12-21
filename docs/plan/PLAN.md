@@ -1336,7 +1336,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T67 Admin: kelola voucher — [T67-admin-vouchers.md](tasks/T67-admin-vouchers.md)
 - [x] T68 Admin: daftar dan detail order dengan timeline — [T68-admin-orders.md](tasks/T68-admin-orders.md)
 - [x] T69 Admin: buat pengiriman, simulasi, refund, batalkan & refund — [T69-admin-order-actions.md](tasks/T69-admin-order-actions.md)
-- [ ] T70 Admin: daftar dan detail retur — [T70-admin-returns.md](tasks/T70-admin-returns.md)
+- [x] T70 Admin: daftar dan detail retur — [T70-admin-returns.md](tasks/T70-admin-returns.md)
 - [ ] T71 Admin: setujui, tolak, tandai diterima, refund dari retur — [T71-admin-return-actions.md](tasks/T71-admin-return-actions.md)
 - [ ] T72 Admin: halaman user (daftar, detail, buat, hapus) — [T72-admin-users-pages.md](tasks/T72-admin-users-pages.md)
 
