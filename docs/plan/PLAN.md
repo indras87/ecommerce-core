@@ -1330,7 +1330,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 - [x] T62 Admin: dashboard dengan grafik — [T62-admin-dashboard.md](tasks/T62-admin-dashboard.md)
 - [x] T63 Admin: kelola kategori — [T63-admin-categories.md](tasks/T63-admin-categories.md)
-- [ ] T64 Admin: daftar produk — [T64-admin-products-list.md](tasks/T64-admin-products-list.md)
+- [x] T64 Admin: daftar produk — [T64-admin-products-list.md](tasks/T64-admin-products-list.md)
 - [ ] T65 Admin: form produk dengan matriks varian dan upload gambar — [T65-admin-product-form.md](tasks/T65-admin-product-form.md)
 - [ ] T66 Admin: halaman stok dan penyesuaian — [T66-admin-stock.md](tasks/T66-admin-stock.md)
 - [ ] T67 Admin: kelola voucher — [T67-admin-vouchers.md](tasks/T67-admin-vouchers.md)
@@ -1426,3 +1426,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T53: `.env.example` store sudah memuat `PUBLIC_CLERK_SIGN_IN_URL` dan `PUBLIC_CLERK_SIGN_UP_URL` sejak T49. Lokalisasi Indonesia lewat `@clerk/localizations` (`idID`) di `clerk({ localization })`.
 - T55: `CartView` memanggil `/api/cart/validate` lewat `apiFetch` langsung (endpoint publik) agar tidak menunggu pemuatan Clerk. Keranjang disimpan dengan `decodeCart` yang memvalidasi bentuk tiap baris (data rusak → `[]`). Baris yang jumlahnya melebihi stok ditandai "Stok tinggal N" dan memblokir Checkout. Harga dan nama dari server menimpa data lokal.
 - T60: `validateReturn` memakai `max` = jumlah dibeli, bukan "dibeli − sudah diretur": `OrderView` tidak memuat jumlah yang sudah diretur, jadi sisa dicek backend (`422 return_quantity_exceeds`, pesan API ditampilkan apa adanya).
+- T64: kolom gambar kecil di daftar produk admin dilewati — item `GET /api/admin/products` (kontrak PLAN bagian 7) tidak memuat `images`; menambah field itu berarti mengubah backend di luar lingkup task.

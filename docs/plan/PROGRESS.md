@@ -84,3 +84,4 @@ T61 | selesai | /returns (daftar + pagination) dan /returns/[id] (alasan, item, 
 Fase 15 | pushed | 31198be
 T62 | selesai | dashboard admin: grafik chart.js (bar, hanya modul terpakai, destroy saat dibersihkan), kartu retur dan stok menipis, order dan produk terbaru, daftar stok menipis; lib/labels disalin dari store | pnpm --dir web/admin check (0 error); build; make check-guards; test (2)
 T63 | selesai | /categories: CategoryManager (tambah dengan slug otomatis, ubah inline, hapus dengan konfirmasi, pesan slug_taken dan category_in_use), slugify dites | pnpm --dir web/admin test (5 test); check (0 error); build; make check-guards
+T64 | selesai | /products admin: pencarian, filter kategori, pagination 20, rentang harga, jumlah varian, total stok, tanda produk tanpa varian, DeleteButton generik (endpoint, label); kolom gambar dilewati (lihat Log Deviasi) | pnpm --dir web/admin check (0 error); build; make check-guards

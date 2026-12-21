@@ -1,0 +1,84 @@
+---
+import { ApiError, formatPriceRange, type AdminProductSummary, type Category, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import DeleteButton from "../../components/DeleteButton.svelte";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 20;
+const params = Astro.url.searchParams;
+const search = (params.get("search") ?? "").trim();
+const category = params.get("category") ?? "";
+const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE) });
+if (search) q.set("search", search);
+if (category) q.set("category", category);
+
+let products: Page<AdminProductSummary> = { items: [], total: 0 };
+let categories: Category[] = [];
+let error = "";
+try {
+  [products, { items: categories }] = await Promise.all([
+    serverApi<Page<AdminProductSummary>>(Astro.locals, `/api/admin/products?${q}`),
+    serverApi<Page<Category>>(Astro.locals, "/api/categories"),
+  ]);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
+}
+
+const filterQuery = new URLSearchParams();
+if (search) filterQuery.set("search", search);
+if (category) filterQuery.set("category", category);
+---
+
+<AdminLayout title="Produk">
+  <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <form method="get" class="flex flex-wrap items-end gap-2">
+      <input name="search" value={search} placeholder="Cari nama produk" class="rounded border border-slate-300 px-2 py-2 text-sm" />
+      <select name="category" class="rounded border border-slate-300 px-2 py-2 text-sm">
+        <option value="">Semua kategori</option>
+        {categories.map((c) => <option value={c.slug} selected={c.slug === category}>{c.name}</option>)}
+      </select>
+      <button type="submit" class="rounded border border-slate-900 px-4 py-2 text-sm">Cari</button>
+    </form>
+    <a href="/products/new" class="rounded bg-slate-900 px-4 py-2 text-sm text-white">Produk baru</a>
+  </div>
+
+  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {
+    !error && products.items.length === 0 ? (
+      <p class="py-12 text-center text-slate-500">Produk tidak ditemukan.</p>
+    ) : (
+      <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
+        <thead class="border-b text-slate-500">
+          <tr><th class="p-2">Nama</th><th>Kategori</th><th>Harga</th><th class="text-right">Varian</th><th class="text-right">Total stok</th><th class="p-2"></th></tr>
+        </thead>
+        <tbody>
+          {products.items.map((p) => (
+            <tr class="border-b last:border-0">
+              <td class="p-2">
+                {p.name}
+                {p.variantCount === 0 && <p class="text-xs text-amber-700">Belum ada varian — tidak tampil di toko</p>}
+              </td>
+              <td>{p.categorySlug}</td>
+              <td>{p.minPrice === null || p.maxPrice === null ? "-" : formatPriceRange(p.minPrice, p.maxPrice)}</td>
+              <td class="text-right">{p.variantCount}</td>
+              <td class="text-right">{p.totalStock}</td>
+              <td class="space-x-3 whitespace-nowrap p-2 text-right">
+                <a href={`/products/${p.id}/edit`} class="underline">Ubah</a>
+                <DeleteButton endpoint={`/api/admin/products/${p.id}`} confirmText={`Hapus produk "${p.name}"?`} client:load />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  <Pagination page={page} total={products.total} pageSize={PAGE_SIZE} path="/products" query={filterQuery} />
+</AdminLayout>
