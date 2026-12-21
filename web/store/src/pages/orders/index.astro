@@ -1,0 +1,54 @@
+---
+import { ApiError, formatRupiah, type OrderSummary, type Page } from "@core/shared";
+import Layout from "../../layouts/Layout.astro";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { requireUser } from "../../lib/auth";
+import { formatDateTime, orderStatusLabel } from "../../lib/labels";
+
+const denied = requireUser(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 10;
+const rawPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+let orders: Page<OrderSummary> = { items: [], total: 0 };
+let error = "";
+try {
+  orders = await serverApi<Page<OrderSummary>>(Astro.locals, `/api/orders?limit=${PAGE_SIZE}&offset=${(page - 1) * PAGE_SIZE}`);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat pesanan. Coba lagi nanti.";
+}
+---
+
+<Layout title="Pesanan saya">
+  <h1 class="mb-4 text-2xl font-semibold">Pesanan saya</h1>
+  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {
+    !error && orders.items.length === 0 ? (
+      <div class="py-12 text-center">
+        <p class="text-slate-500">Belum ada pesanan.</p>
+        <a href="/products" class="mt-4 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white">Lihat produk</a>
+      </div>
+    ) : (
+      <table class="w-full text-left text-sm">
+        <thead class="border-b text-slate-500">
+          <tr><th class="py-2">Pesanan</th><th>Tanggal</th><th>Status</th><th class="text-right">Total</th><th></th></tr>
+        </thead>
+        <tbody>
+          {orders.items.map((o) => (
+            <tr class="border-b">
+              <td class="py-2">#{o.id}</td>
+              <td>{formatDateTime(o.createdAt)}</td>
+              <td>{orderStatusLabel(o.status)}</td>
+              <td class="text-right">{formatRupiah(o.total)}</td>
+              <td class="text-right"><a href={`/orders/${o.id}`} class="underline">Detail</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  <Pagination page={page} total={orders.total} pageSize={PAGE_SIZE} path="/orders" query={new URLSearchParams()} />
+</Layout>
