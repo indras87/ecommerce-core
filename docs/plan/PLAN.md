@@ -1329,7 +1329,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 ### Fase 16: Admin (11 task)
 
 - [x] T62 Admin: dashboard dengan grafik — [T62-admin-dashboard.md](tasks/T62-admin-dashboard.md)
-- [ ] T63 Admin: kelola kategori — [T63-admin-categories.md](tasks/T63-admin-categories.md)
+- [x] T63 Admin: kelola kategori — [T63-admin-categories.md](tasks/T63-admin-categories.md)
 - [ ] T64 Admin: daftar produk — [T64-admin-products-list.md](tasks/T64-admin-products-list.md)
 - [ ] T65 Admin: form produk dengan matriks varian dan upload gambar — [T65-admin-product-form.md](tasks/T65-admin-product-form.md)
 - [ ] T66 Admin: halaman stok dan penyesuaian — [T66-admin-stock.md](tasks/T66-admin-stock.md)

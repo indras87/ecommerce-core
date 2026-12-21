@@ -83,3 +83,4 @@ T60 | selesai | /orders/[id]/return (hanya jika returnEligible), ReturnForm deng
 T61 | selesai | /returns (daftar + pagination) dan /returns/[id] (alasan, item, foto lazy, catatan admin, riwayat waktu, pesan per status), ReturnActions batal dengan konfirmasi dan form resi hanya pada status valid | pnpm --dir web/store test (22 test); check (0 error); build
 Fase 15 | pushed | 31198be
 T62 | selesai | dashboard admin: grafik chart.js (bar, hanya modul terpakai, destroy saat dibersihkan), kartu retur dan stok menipis, order dan produk terbaru, daftar stok menipis; lib/labels disalin dari store | pnpm --dir web/admin check (0 error); build; make check-guards; test (2)
+T63 | selesai | /categories: CategoryManager (tambah dengan slug otomatis, ubah inline, hapus dengan konfirmasi, pesan slug_taken dan category_in_use), slugify dites | pnpm --dir web/admin test (5 test); check (0 error); build; make check-guards
