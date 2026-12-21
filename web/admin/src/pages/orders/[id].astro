@@ -1,6 +1,7 @@
 ---
 import { ApiError, formatRupiah, type AdminOrderView } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import OrderActions from "../../components/OrderActions.svelte";
 import OrderTimeline from "../../components/OrderTimeline.astro";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
@@ -41,7 +42,17 @@ const a = order?.address;
           <p class="mt-2">Pelanggan: {order.customerName} · {order.customerEmail} <span class="font-mono text-xs text-slate-500">{order.userId}</span></p>
         </div>
 
-        <!-- Tindakan admin (T69) -->
+        <OrderActions
+          order={{
+            id: order.id,
+            status: order.status,
+            shipmentStatus: order.shipment?.status ?? null,
+            refundableAmount: order.refundableAmount,
+            items: order.items.map(({ id, name, size, color, quantity }) => ({ id, name, size, color, quantity })),
+          }}
+          showSimulate={import.meta.env.PUBLIC_SHIPPING_SIMULATION === "true"}
+          client:load
+        />
 
         <ul class="divide-y rounded border border-slate-200 bg-white">
           {order.items.map((i) => (

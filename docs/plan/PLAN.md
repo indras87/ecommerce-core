@@ -1335,7 +1335,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T66 Admin: halaman stok dan penyesuaian — [T66-admin-stock.md](tasks/T66-admin-stock.md)
 - [x] T67 Admin: kelola voucher — [T67-admin-vouchers.md](tasks/T67-admin-vouchers.md)
 - [x] T68 Admin: daftar dan detail order dengan timeline — [T68-admin-orders.md](tasks/T68-admin-orders.md)
-- [ ] T69 Admin: buat pengiriman, simulasi, refund, batalkan & refund — [T69-admin-order-actions.md](tasks/T69-admin-order-actions.md)
+- [x] T69 Admin: buat pengiriman, simulasi, refund, batalkan & refund — [T69-admin-order-actions.md](tasks/T69-admin-order-actions.md)
 - [ ] T70 Admin: daftar dan detail retur — [T70-admin-returns.md](tasks/T70-admin-returns.md)
 - [ ] T71 Admin: setujui, tolak, tandai diterima, refund dari retur — [T71-admin-return-actions.md](tasks/T71-admin-return-actions.md)
 - [ ] T72 Admin: halaman user (daftar, detail, buat, hapus) — [T72-admin-users-pages.md](tasks/T72-admin-users-pages.md)
@@ -1428,3 +1428,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T60: `validateReturn` memakai `max` = jumlah dibeli, bukan "dibeli − sudah diretur": `OrderView` tidak memuat jumlah yang sudah diretur, jadi sisa dicek backend (`422 return_quantity_exceeds`, pesan API ditampilkan apa adanya).
 - T64: kolom gambar kecil di daftar produk admin dilewati — item `GET /api/admin/products` (kontrak PLAN bagian 7) tidak memuat `images`; menambah field itu berarti mengubah backend di luar lingkup task.
 - T66: `/stock/[variantId]` mencari info varian lewat `GET /api/admin/inventory/variants?search=<sku>` (SKU dari query `?sku=` tautan daftar, atau dari riwayat pergerakan) karena tidak ada endpoint detail varian; filter `low=1` memakai endpoint low-stock yang tanpa pencarian dan pagination, jadi pencarian dan pemotongan halaman dilakukan di halaman.
+- T69: restock di `validateRefund` dibatasi jumlah dibeli, bukan "dibeli − sudah di-restock": `OrderItem` tidak memuat jumlah yang sudah di-restock, jadi sisa dicek backend (`422 restock_exceeds`, pesan API ditampilkan). Env admin `PUBLIC_SHIPPING_SIMULATION` sudah ada di `.env.example` sejak T51.
