@@ -95,3 +95,4 @@ T71 | selesai | ReturnActions: setujui/tolak (catatan wajib saat tolak), tandai 
 T72 | selesai | /users (daftar + pagination), /users/new (UserForm, satu email), /users/[id] (detail, hapus dengan pesan cannot_delete_self dan redirect); lib/userForm sama dengan backend dan dites; DeleteButton mendapat redirectTo | pnpm --dir web/admin test (29 test); check (0 error); build; make check-guards
 Fase 16 | pushed | 68dfb70
 T73 | selesai | README (arsitektur, mulai cepat, port, Makefile, env, akun eksternal, keamanan), docs/INTEGRATIONS.md disesuaikan dengan kode final, docs/plan/REPORT.md | make check; go test -p 1 -race -count=3 ./...; make up migrate seed (2x seed); pnpm -C web -r build; make check-deps check-guards; grep kata terlarang pada README docs kosong; API /health 200
+Fase 17 | pushed | 5a60501
