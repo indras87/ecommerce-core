@@ -81,3 +81,4 @@ T58 | selesai | /orders/[id]/result memantau GET /api/orders/{id}/payment tiap 2
 T59 | selesai | /orders (daftar + pagination 10) dan /orders/[id] (item snapshot, alamat, rincian dengan voucher, resi, refund, retur, timeline WIB, tombol lanjut bayar dan ajukan retur hanya jika eligible); lib/labels dites | pnpm --dir web/store test (17 test); check (0 error); build
 T60 | selesai | /orders/[id]/return (hanya jika returnEligible), ReturnForm dengan validateReturn sama dengan backend, PhotoUploader ke Cloudinary maks 3 foto, kirim diblokir saat unggah, pesan error API ditampilkan | pnpm --dir web/store test (22 test); check (0 error); build
 T61 | selesai | /returns (daftar + pagination) dan /returns/[id] (alasan, item, foto lazy, catatan admin, riwayat waktu, pesan per status), ReturnActions batal dengan konfirmasi dan form resi hanya pada status valid | pnpm --dir web/store test (22 test); check (0 error); build
+Fase 15 | pushed | 31198be
