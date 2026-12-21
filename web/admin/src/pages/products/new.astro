@@ -1,0 +1,22 @@
+---
+import { ApiError, type Category, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import ProductForm from "../../components/ProductForm.svelte";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+let categories: Category[] = [];
+let error = "";
+try {
+  categories = (await serverApi<Page<Category>>(Astro.locals, "/api/categories")).items;
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat kategori. Coba lagi nanti.";
+}
+---
+
+<AdminLayout title="Produk baru">
+  {error ? <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p> : <ProductForm categories={categories} client:load />}
+</AdminLayout>

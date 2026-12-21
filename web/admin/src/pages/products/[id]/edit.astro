@@ -1,0 +1,46 @@
+---
+import { ApiError, type Category, type Page, type ProductDetail } from "@core/shared";
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import ProductForm from "../../../components/ProductForm.svelte";
+import { serverApi } from "../../../lib/api";
+import { guardAdmin } from "../../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+let product: ProductDetail | null = null;
+let categories: Category[] = [];
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    [product, { items: categories }] = await Promise.all([
+      serverApi<ProductDetail>(Astro.locals, `/api/admin/products/${id}`),
+      serverApi<Page<Category>>(Astro.locals, "/api/categories"),
+    ]);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else {
+      error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
+      Astro.response.status = 502;
+    }
+  }
+} else {
+  Astro.response.status = 404;
+}
+---
+
+<AdminLayout title={product ? `Ubah ${product.name}` : "Ubah produk"}>
+  {
+    product ? (
+      <ProductForm categories={categories} product={product} client:load />
+    ) : error ? (
+      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg">Produk tidak ditemukan</p>
+        <a href="/products" class="mt-4 inline-block text-sm underline">Kembali ke daftar produk</a>
+      </div>
+    )
+  }
+</AdminLayout>
