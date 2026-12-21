@@ -1342,7 +1342,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 ### Fase 17: Dokumentasi akhir (1 task)
 
-- [ ] T73 Dokumentasi akhir: README dan docs/INTEGRATIONS.md — [T73-docs-final.md](tasks/T73-docs-final.md)
+- [x] T73 Dokumentasi akhir: README dan docs/INTEGRATIONS.md — [T73-docs-final.md](tasks/T73-docs-final.md)
 
 ## 15. Definition of Done global
 
