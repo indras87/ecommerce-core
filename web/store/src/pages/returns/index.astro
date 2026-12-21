@@ -1,0 +1,52 @@
+---
+import { ApiError, RETURN_REASON_LABELS, type Page, type ReturnSummary } from "@core/shared";
+import Layout from "../../layouts/Layout.astro";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { requireUser } from "../../lib/auth";
+import { formatDateTime, returnStatusLabel } from "../../lib/labels";
+
+const denied = requireUser(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 10;
+const rawPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+let returns: Page<ReturnSummary> = { items: [], total: 0 };
+let error = "";
+try {
+  returns = await serverApi<Page<ReturnSummary>>(Astro.locals, `/api/returns?limit=${PAGE_SIZE}&offset=${(page - 1) * PAGE_SIZE}`);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat retur. Coba lagi nanti.";
+}
+---
+
+<Layout title="Retur saya">
+  <h1 class="mb-4 text-2xl font-semibold">Retur saya</h1>
+  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {
+    !error && returns.items.length === 0 ? (
+      <p class="py-12 text-center text-slate-500">Belum ada retur.</p>
+    ) : (
+      <table class="w-full text-left text-sm">
+        <thead class="border-b text-slate-500">
+          <tr><th class="py-2">Retur</th><th>Pesanan</th><th>Alasan</th><th>Status</th><th>Tanggal</th><th></th></tr>
+        </thead>
+        <tbody>
+          {returns.items.map((r) => (
+            <tr class="border-b">
+              <td class="py-2">#{r.id}</td>
+              <td><a href={`/orders/${r.orderId}`} class="underline">#{r.orderId}</a></td>
+              <td>{RETURN_REASON_LABELS[r.reason] ?? r.reason}</td>
+              <td>{returnStatusLabel(r.status)}</td>
+              <td>{formatDateTime(r.createdAt)}</td>
+              <td class="text-right"><a href={`/returns/${r.id}`} class="underline">Detail</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  <Pagination page={page} total={returns.total} pageSize={PAGE_SIZE} path="/returns" query={new URLSearchParams()} />
+</Layout>

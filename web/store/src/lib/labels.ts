@@ -51,3 +51,23 @@ export const eventLabel = label({
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 }
+
+export const returnStatusMessage = label({
+  requested: "Pengajuan sedang ditinjau admin.",
+  approved: "Silakan kirim barang dan isi nomor resi.",
+  shipped_back: "Barang dalam perjalanan ke toko.",
+  received: "Menunggu refund.",
+  refunded: "Dana dikembalikan.",
+  rejected: "Pengajuan ditolak.",
+  cancelled: "Pengajuan dibatalkan.",
+});
+
+export const returnTimestampLabel = label({
+  requestedAt: "Diajukan",
+  approvedAt: "Disetujui",
+  rejectedAt: "Ditolak",
+  shippedBackAt: "Dikirim balik",
+  receivedAt: "Diterima toko",
+  refundedAt: "Dana dikembalikan",
+  cancelledAt: "Dibatalkan",
+});

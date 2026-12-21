@@ -1,0 +1,82 @@
+---
+import { ApiError, RETURN_REASON_LABELS, type ReturnDetail } from "@core/shared";
+import Layout from "../../layouts/Layout.astro";
+import ReturnActions from "../../components/ReturnActions.svelte";
+import { serverApi } from "../../lib/api";
+import { requireUser } from "../../lib/auth";
+import { formatDateTime, returnStatusLabel, returnStatusMessage, returnTimestampLabel } from "../../lib/labels";
+
+const denied = requireUser(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+let ret: ReturnDetail | null = null;
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    ret = await serverApi<ReturnDetail>(Astro.locals, `/api/returns/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else {
+      error = e instanceof ApiError ? e.message : "Gagal memuat retur. Coba lagi nanti.";
+      Astro.response.status = 502;
+    }
+  }
+} else {
+  Astro.response.status = 404;
+}
+const times = ret ? Object.entries(ret.timestamps).filter(([, v]) => v) as [string, string][] : [];
+---
+
+<Layout title={ret ? `Retur #${ret.id}` : "Retur"}>
+  {
+    ret ? (
+      <div class="max-w-2xl space-y-5">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-semibold">Retur #{ret.id}</h1>
+          <span class="rounded bg-slate-100 px-2 py-1 text-sm">{returnStatusLabel(ret.status)}</span>
+          <a href={`/orders/${ret.orderId}`} class="text-sm underline">Pesanan #{ret.orderId}</a>
+        </div>
+
+        <p class="text-sm">{returnStatusMessage(ret.status)}</p>
+        {ret.adminNote && <p class="rounded border border-slate-200 bg-slate-50 p-3 text-sm"><span class="font-medium">Catatan admin:</span> {ret.adminNote}</p>}
+
+        <ReturnActions id={ret.id} status={ret.status} client:load />
+
+        <div class="space-y-1 text-sm">
+          <p><span class="font-medium">Alasan:</span> {RETURN_REASON_LABELS[ret.reason] ?? ret.reason}</p>
+          <p class="whitespace-pre-line">{ret.description}</p>
+        </div>
+
+        <ul class="divide-y rounded border text-sm">
+          {ret.items.map((i) => <li class="p-2">{i.name} · {i.size.toUpperCase()} · {i.color} × {i.quantity}</li>)}
+        </ul>
+
+        {
+          ret.photoUrls.length > 0 && (
+            <div class="flex flex-wrap gap-2">
+              {ret.photoUrls.map((u, n) => (
+                <a href={u} target="_blank" rel="noopener noreferrer">
+                  <img src={u} alt={`Foto retur ${n + 1}`} width="96" height="96" loading="lazy" class="h-24 w-24 rounded object-cover" />
+                </a>
+              ))}
+            </div>
+          )
+        }
+
+        {ret.courier && <p class="text-sm">Pengiriman balik: {ret.courier} · Resi <span class="font-mono">{ret.trackingNumber}</span></p>}
+
+        <ol class="space-y-1 border-l border-slate-300 pl-4 text-sm">
+          {times.map(([k, v]) => <li><span class="font-medium">{returnTimestampLabel(k)}</span> <span class="text-xs text-slate-500">{formatDateTime(v)}</span></li>)}
+        </ol>
+      </div>
+    ) : error ? (
+      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg">Retur tidak ditemukan</p>
+        <a href="/returns" class="mt-4 inline-block text-sm underline">Kembali ke retur saya</a>
+      </div>
+    )
+  }
+</Layout>

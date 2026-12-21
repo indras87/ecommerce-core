@@ -1324,7 +1324,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T58 Store: halaman hasil pembayaran — [T58-store-payment-result.md](tasks/T58-store-payment-result.md)
 - [x] T59 Store: riwayat dan detail order — [T59-store-orders.md](tasks/T59-store-orders.md)
 - [x] T60 Store: form pengajuan retur dengan foto — [T60-store-return-form.md](tasks/T60-store-return-form.md)
-- [ ] T61 Store: daftar, detail, batalkan, dan resi retur — [T61-store-returns.md](tasks/T61-store-returns.md)
+- [x] T61 Store: daftar, detail, batalkan, dan resi retur — [T61-store-returns.md](tasks/T61-store-returns.md)
 
 ### Fase 16: Admin (11 task)
 
