@@ -9,7 +9,16 @@ export const orderStatusLabel = label({
   refunded: "Dikembalikan dana",
 });
 
-export const paymentStatusLabel = label({ pending: "Menunggu", paid: "Dibayar", failed: "Gagal", expired: "Kedaluwarsa" });
+export const paymentStatusLabel = label({
+  pending: "Menunggu",
+  paid: "Dibayar",
+  failed: "Gagal",
+  expired: "Kedaluwarsa",
+  partially_refunded: "Refund sebagian",
+  refunded: "Refund penuh",
+});
+
+export const shipmentStatusLabel = label({ pending: "Disiapkan", shipped: "Dikirim", in_transit: "Dalam perjalanan", delivered: "Diterima", failed: "Gagal" });
 
 export const refundStatusLabel = label({ pending: "Diproses", succeeded: "Berhasil", failed: "Gagal" });
 

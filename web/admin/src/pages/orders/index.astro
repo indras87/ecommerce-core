@@ -1,0 +1,72 @@
+---
+import { ApiError, formatRupiah, type AdminOrderSummary, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { formatDateTime, orderStatusLabel } from "../../lib/labels";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 20;
+const statuses = ["pending_payment", "paid", "shipped", "delivered", "cancelled", "refunded"];
+const params = Astro.url.searchParams;
+const status = statuses.includes(params.get("status") ?? "") ? (params.get("status") as string) : "";
+const search = (params.get("q") ?? "").trim();
+const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE) });
+if (status) q.set("status", status);
+if (search) q.set("q", search);
+
+let orders: Page<AdminOrderSummary> = { items: [], total: 0 };
+let error = "";
+try {
+  orders = await serverApi<Page<AdminOrderSummary>>(Astro.locals, `/api/admin/orders?${q}`);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat order. Coba lagi nanti.";
+}
+
+const filterQuery = new URLSearchParams();
+if (status) filterQuery.set("status", status);
+if (search) filterQuery.set("q", search);
+---
+
+<AdminLayout title="Order">
+  <form method="get" class="mb-4 flex flex-wrap items-end gap-2">
+    <select name="status" class="rounded border border-slate-300 px-2 py-2 text-sm">
+      <option value="">Semua status</option>
+      {statuses.map((s) => <option value={s} selected={s === status}>{orderStatusLabel(s)}</option>)}
+    </select>
+    <input name="q" value={search} placeholder="ID order atau email" class="rounded border border-slate-300 px-2 py-2 text-sm" />
+    <button type="submit" class="rounded border border-slate-900 px-4 py-2 text-sm">Cari</button>
+  </form>
+
+  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {
+    !error && orders.items.length === 0 ? (
+      <p class="py-12 text-center text-slate-500">Order tidak ditemukan.</p>
+    ) : (
+      <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
+        <thead class="border-b text-slate-500">
+          <tr><th class="p-2">Order</th><th>Email</th><th>Status</th><th class="text-right">Total</th><th class="pl-4">Tanggal</th><th class="p-2"></th></tr>
+        </thead>
+        <tbody>
+          {orders.items.map((o) => (
+            <tr class="border-b last:border-0">
+              <td class="p-2">#{o.id}</td>
+              <td>{o.customerEmail}</td>
+              <td>{orderStatusLabel(o.status)}</td>
+              <td class="text-right">{formatRupiah(o.total)}</td>
+              <td class="pl-4 text-xs">{formatDateTime(o.createdAt)}</td>
+              <td class="p-2 text-right"><a href={`/orders/${o.id}`} class="underline">Detail</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  <Pagination page={page} total={orders.total} pageSize={PAGE_SIZE} path="/orders" query={filterQuery} />
+</AdminLayout>
