@@ -1323,7 +1323,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T57 Store: halaman checkout (alamat, ongkir, voucher, bayar) — [T57-store-checkout.md](tasks/T57-store-checkout.md)
 - [x] T58 Store: halaman hasil pembayaran — [T58-store-payment-result.md](tasks/T58-store-payment-result.md)
 - [x] T59 Store: riwayat dan detail order — [T59-store-orders.md](tasks/T59-store-orders.md)
-- [ ] T60 Store: form pengajuan retur dengan foto — [T60-store-return-form.md](tasks/T60-store-return-form.md)
+- [x] T60 Store: form pengajuan retur dengan foto — [T60-store-return-form.md](tasks/T60-store-return-form.md)
 - [ ] T61 Store: daftar, detail, batalkan, dan resi retur — [T61-store-returns.md](tasks/T61-store-returns.md)
 
 ### Fase 16: Admin (11 task)
@@ -1425,3 +1425,4 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - T52: `check-guards` dimasukkan ke target `check` di Makefile. Tipe `sessionClaims.metadata.role` lewat `CustomJwtSessionClaims` di `web/admin/src/env.d.ts`. Admin yang belum login dialihkan oleh middleware dan `guardAdmin`; user non-admin ke `/unauthorized` (uji role dengan akun Clerk asli ada di MANUAL_CHECKS.md).
 - T53: `.env.example` store sudah memuat `PUBLIC_CLERK_SIGN_IN_URL` dan `PUBLIC_CLERK_SIGN_UP_URL` sejak T49. Lokalisasi Indonesia lewat `@clerk/localizations` (`idID`) di `clerk({ localization })`.
 - T55: `CartView` memanggil `/api/cart/validate` lewat `apiFetch` langsung (endpoint publik) agar tidak menunggu pemuatan Clerk. Keranjang disimpan dengan `decodeCart` yang memvalidasi bentuk tiap baris (data rusak → `[]`). Baris yang jumlahnya melebihi stok ditandai "Stok tinggal N" dan memblokir Checkout. Harga dan nama dari server menimpa data lokal.
+- T60: `validateReturn` memakai `max` = jumlah dibeli, bukan "dibeli − sudah diretur": `OrderView` tidak memuat jumlah yang sudah diretur, jadi sisa dicek backend (`422 return_quantity_exceeds`, pesan API ditampilkan apa adanya).

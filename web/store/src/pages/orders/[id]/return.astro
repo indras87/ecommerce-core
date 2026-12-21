@@ -1,0 +1,49 @@
+---
+import { ApiError, type OrderView } from "@core/shared";
+import Layout from "../../../layouts/Layout.astro";
+import ReturnForm from "../../../components/ReturnForm.svelte";
+import { serverApi } from "../../../lib/api";
+import { requireUser } from "../../../lib/auth";
+
+const denied = requireUser(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+let order: OrderView | null = null;
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    order = await serverApi<OrderView>(Astro.locals, `/api/orders/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else {
+      error = e instanceof ApiError ? e.message : "Gagal memuat pesanan. Coba lagi nanti.";
+      Astro.response.status = 502;
+    }
+  }
+} else {
+  Astro.response.status = 404;
+}
+const items = order?.items.map(({ id, name, size, color, quantity }) => ({ id, name, size, color, quantity })) ?? [];
+---
+
+<Layout title="Ajukan retur">
+  <h1 class="mb-4 text-2xl font-semibold">Ajukan retur</h1>
+  {
+    order?.returnEligible ? (
+      <ReturnForm orderId={order.id} items={items} client:load />
+    ) : order ? (
+      <div class="py-8">
+        <p>Pesanan ini tidak bisa diretur. Retur hanya untuk pesanan yang sudah diterima, dalam batas waktu, dan tanpa retur yang sedang diproses.</p>
+        <a href={`/orders/${order.id}`} class="mt-4 inline-block text-sm underline">Kembali ke pesanan</a>
+      </div>
+    ) : error ? (
+      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg">Pesanan tidak ditemukan</p>
+        <a href="/orders" class="mt-4 inline-block text-sm underline">Kembali ke pesanan saya</a>
+      </div>
+    )
+  }
+</Layout>
