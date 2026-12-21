@@ -1,0 +1,42 @@
+---
+import { ApiError, type VoucherAdmin } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import VoucherForm from "../../components/VoucherForm.svelte";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+let voucher: VoucherAdmin | null = null;
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    voucher = await serverApi<VoucherAdmin>(Astro.locals, `/api/admin/vouchers/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else {
+      error = e instanceof ApiError ? e.message : "Gagal memuat voucher. Coba lagi nanti.";
+      Astro.response.status = 502;
+    }
+  }
+} else {
+  Astro.response.status = 404;
+}
+---
+
+<AdminLayout title={voucher ? `Ubah ${voucher.code}` : "Ubah voucher"}>
+  {
+    voucher ? (
+      <VoucherForm voucher={voucher} client:load />
+    ) : error ? (
+      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg">Voucher tidak ditemukan</p>
+        <a href="/vouchers" class="mt-4 inline-block text-sm underline">Kembali ke daftar voucher</a>
+      </div>
+    )
+  }
+</AdminLayout>

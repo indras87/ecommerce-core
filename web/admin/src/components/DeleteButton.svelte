@@ -2,7 +2,12 @@
   import { ApiError } from "@core/shared";
   import { clientApi } from "../lib/api";
 
-  let { endpoint, label = "Hapus", confirmText = "Hapus data ini?" }: { endpoint: string; label?: string; confirmText?: string } = $props();
+  let {
+    endpoint,
+    label = "Hapus",
+    confirmText = "Hapus data ini?",
+    messages = {},
+  }: { endpoint: string; label?: string; confirmText?: string; messages?: Record<string, string> } = $props();
 
   let loading = $state(false);
   let message = $state("");
@@ -16,7 +21,7 @@
       window.location.reload();
       return;
     } catch (e) {
-      message = e instanceof ApiError ? e.message : "Gagal menghapus. Coba lagi nanti.";
+      message = e instanceof ApiError ? (messages[e.code] ?? e.message) : "Gagal menghapus. Coba lagi nanti.";
     }
     loading = false;
   }

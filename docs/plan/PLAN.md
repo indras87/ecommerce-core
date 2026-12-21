@@ -1333,7 +1333,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T64 Admin: daftar produk — [T64-admin-products-list.md](tasks/T64-admin-products-list.md)
 - [x] T65 Admin: form produk dengan matriks varian dan upload gambar — [T65-admin-product-form.md](tasks/T65-admin-product-form.md)
 - [x] T66 Admin: halaman stok dan penyesuaian — [T66-admin-stock.md](tasks/T66-admin-stock.md)
-- [ ] T67 Admin: kelola voucher — [T67-admin-vouchers.md](tasks/T67-admin-vouchers.md)
+- [x] T67 Admin: kelola voucher — [T67-admin-vouchers.md](tasks/T67-admin-vouchers.md)
 - [ ] T68 Admin: daftar dan detail order dengan timeline — [T68-admin-orders.md](tasks/T68-admin-orders.md)
 - [ ] T69 Admin: buat pengiriman, simulasi, refund, batalkan & refund — [T69-admin-order-actions.md](tasks/T69-admin-order-actions.md)
 - [ ] T70 Admin: daftar dan detail retur — [T70-admin-returns.md](tasks/T70-admin-returns.md)

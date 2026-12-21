@@ -1,0 +1,12 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import VoucherForm from "../../components/VoucherForm.svelte";
+import { guardAdmin } from "../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+---
+
+<AdminLayout title="Voucher baru">
+  <VoucherForm client:load />
+</AdminLayout>
