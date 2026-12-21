@@ -1321,7 +1321,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 - [x] T55 Store: state keranjang, halaman keranjang, validasi ulang — [T55-store-cart.md](tasks/T55-store-cart.md)
 - [x] T56 Store: detail produk dengan pilihan varian — [T56-store-product.md](tasks/T56-store-product.md)
 - [x] T57 Store: halaman checkout (alamat, ongkir, voucher, bayar) — [T57-store-checkout.md](tasks/T57-store-checkout.md)
-- [ ] T58 Store: halaman hasil pembayaran — [T58-store-payment-result.md](tasks/T58-store-payment-result.md)
+- [x] T58 Store: halaman hasil pembayaran — [T58-store-payment-result.md](tasks/T58-store-payment-result.md)
 - [ ] T59 Store: riwayat dan detail order — [T59-store-orders.md](tasks/T59-store-orders.md)
 - [ ] T60 Store: form pengajuan retur dengan foto — [T60-store-return-form.md](tasks/T60-store-return-form.md)
 - [ ] T61 Store: daftar, detail, batalkan, dan resi retur — [T61-store-returns.md](tasks/T61-store-returns.md)

@@ -1,0 +1,23 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import PaymentStatus from "../../../components/PaymentStatus.svelte";
+import { requireUser } from "../../../lib/auth";
+
+const denied = requireUser(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+const valid = /^\d{1,18}$/.test(id);
+if (!valid) Astro.response.status = 404;
+---
+
+<Layout title="Hasil pembayaran">
+  <h1 class="mb-4 text-2xl font-semibold">Hasil pembayaran</h1>
+  {
+    valid ? (
+      <PaymentStatus orderId={Number(id)} client:load />
+    ) : (
+      <p>Pesanan tidak ditemukan</p>
+    )
+  }
+</Layout>
