@@ -1,6 +1,7 @@
 ---
 import { ApiError, RETURN_REASON_LABELS, formatRupiah, type AdminReturnDetail } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import ReturnActions from "../../components/ReturnActions.svelte";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
 import { formatDateTime, returnStatusLabel, returnTimestampLabel } from "../../lib/labels";
@@ -37,7 +38,12 @@ const times = ret ? (Object.entries(ret.timestamps).filter(([, v]) => v) as [str
           <span>{ret.customerEmail}</span>
         </div>
 
-        <!-- Tindakan admin (T71) -->
+        <ReturnActions
+          returnRequest={{ id: ret.id, status: ret.status, items: ret.items.map(({ id, name, size, color, quantity }) => ({ id, name, size, color, quantity })) }}
+          suggestedRefund={ret.suggestedRefund}
+          refundable={ret.order.refundableAmount}
+          client:load
+        />
 
         <div class="space-y-1 rounded border border-slate-200 bg-white p-4 text-sm">
           <p><span class="font-medium">Alasan:</span> {RETURN_REASON_LABELS[ret.reason] ?? ret.reason}</p>
