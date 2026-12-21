@@ -1,0 +1,87 @@
+---
+import { ApiError, formatRupiah, type InventoryVariant, type Movement, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Pagination from "../../components/Pagination.astro";
+import StockAdjust from "../../components/StockAdjust.svelte";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { formatDateTime, movementReasonLabel } from "../../lib/labels";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 20;
+const id = Astro.params.variantId ?? "";
+const rawPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+let movements: Page<Movement> = { items: [], total: 0 };
+let variant: InventoryVariant | undefined;
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    movements = await serverApi<Page<Movement>>(Astro.locals, `/api/admin/inventory/movements?variantId=${id}&limit=${PAGE_SIZE}&offset=${(page - 1) * PAGE_SIZE}`);
+    // Tidak ada endpoint detail varian: cari lewat SKU (dari tautan daftar atau riwayat).
+    const sku = Astro.url.searchParams.get("sku") ?? movements.items[0]?.sku;
+    if (sku) {
+      const found = await serverApi<Page<InventoryVariant>>(Astro.locals, `/api/admin/inventory/variants?search=${encodeURIComponent(sku)}&limit=100`);
+      variant = found.items.find((v) => String(v.variantId) === id);
+    }
+  } catch (e) {
+    error = e instanceof ApiError ? e.message : "Gagal memuat stok. Coba lagi nanti.";
+    Astro.response.status = 502;
+  }
+} else {
+  Astro.response.status = 404;
+}
+const valid = /^\d{1,18}$/.test(id);
+const query = new URLSearchParams(Astro.url.searchParams);
+query.delete("page");
+---
+
+<AdminLayout title={variant ? `Stok ${variant.sku}` : "Stok varian"}>
+  {
+    !valid ? (
+      <p class="py-12 text-center">Varian tidak ditemukan</p>
+    ) : error ? (
+      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+    ) : (
+      <div class="space-y-6">
+        <a href="/stock" class="text-sm underline">← Kembali ke stok</a>
+        {variant && (
+          <div class="rounded border border-slate-200 bg-white p-4 text-sm">
+            <p class="font-medium">{variant.productName}</p>
+            <p class="text-slate-500"><span class="font-mono">{variant.sku}</span> · {variant.size.toUpperCase()} · {variant.color} · {formatRupiah(variant.price)}</p>
+            <p class="mt-2 text-lg font-semibold">Stok {variant.stock}</p>
+          </div>
+        )}
+        <StockAdjust variantId={Number(id)} client:load />
+
+        <section>
+          <h2 class="mb-2 font-medium">Riwayat pergerakan</h2>
+          {movements.items.length === 0 ? <p class="text-sm text-slate-500">Belum ada riwayat.</p> : (
+            <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
+              <thead class="border-b text-slate-500"><tr><th class="p-2">Waktu</th><th class="text-right">Perubahan</th><th>Alasan</th><th class="text-right">Stok setelah</th><th class="pl-4">Catatan</th><th>Terkait</th></tr></thead>
+              <tbody>
+                {movements.items.map((m) => (
+                  <tr class="border-b last:border-0">
+                    <td class="p-2">{formatDateTime(m.createdAt)}</td>
+                    <td class:list={["text-right", m.delta < 0 ? "text-red-600" : "text-green-700"]}>{m.delta > 0 ? `+${m.delta}` : m.delta}</td>
+                    <td>{movementReasonLabel(m.reason)}</td>
+                    <td class="text-right">{m.stockAfter}</td>
+                    <td class="pl-4">{m.note ?? "-"}</td>
+                    <td>
+                      {m.orderId !== null && <a href={`/orders/${m.orderId}`} class="underline">Order #{m.orderId}</a>}
+                      {m.returnRequestId !== null && <a href={`/returns/${m.returnRequestId}`} class="ml-2 underline">Retur #{m.returnRequestId}</a>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <Pagination page={page} total={movements.total} pageSize={PAGE_SIZE} path={`/stock/${id}`} query={query} />
+        </section>
+      </div>
+    )
+  }
+</AdminLayout>

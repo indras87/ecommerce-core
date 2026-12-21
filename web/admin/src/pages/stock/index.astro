@@ -1,0 +1,81 @@
+---
+import { ApiError, formatRupiah, type InventoryVariant, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 20;
+const params = Astro.url.searchParams;
+const search = (params.get("search") ?? "").trim();
+const low = params.get("low") === "1";
+const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+type Low = { threshold: number; items: InventoryVariant[]; total: number };
+let threshold = 0;
+let items: InventoryVariant[] = [];
+let total = 0;
+let error = "";
+try {
+  const lowStock = await serverApi<Low>(Astro.locals, "/api/admin/inventory/low-stock");
+  threshold = lowStock.threshold;
+  if (low) {
+    // Endpoint stok menipis tanpa pencarian dan pagination: saring dan potong di sini.
+    const q = search.toLowerCase();
+    const all = lowStock.items.filter((v) => !q || v.sku.toLowerCase().includes(q) || v.productName.toLowerCase().includes(q));
+    total = all.length;
+    items = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  } else {
+    const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE) });
+    if (search) q.set("search", search);
+    const res = await serverApi<Page<InventoryVariant>>(Astro.locals, `/api/admin/inventory/variants?${q}`);
+    items = res.items;
+    total = res.total;
+  }
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat stok. Coba lagi nanti.";
+}
+
+const filterQuery = new URLSearchParams();
+if (search) filterQuery.set("search", search);
+if (low) filterQuery.set("low", "1");
+---
+
+<AdminLayout title="Stok">
+  <form method="get" class="mb-4 flex flex-wrap items-end gap-2">
+    <input name="search" value={search} placeholder="Cari produk atau SKU" class="rounded border border-slate-300 px-2 py-2 text-sm" />
+    <label class="flex items-center gap-1 text-sm"><input type="checkbox" name="low" value="1" checked={low} />Hanya stok menipis</label>
+    <button type="submit" class="rounded border border-slate-900 px-4 py-2 text-sm">Cari</button>
+  </form>
+
+  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {
+    !error && items.length === 0 ? (
+      <p class="py-12 text-center text-slate-500">Varian tidak ditemukan.</p>
+    ) : (
+      <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
+        <thead class="border-b text-slate-500">
+          <tr><th class="p-2">SKU</th><th>Produk</th><th>Ukuran</th><th>Warna</th><th class="text-right">Harga</th><th class="text-right">Stok</th><th class="p-2"></th></tr>
+        </thead>
+        <tbody>
+          {items.map((v) => (
+            <tr class="border-b last:border-0">
+              <td class="p-2 font-mono">{v.sku}</td>
+              <td>{v.productName}</td>
+              <td>{v.size.toUpperCase()}</td>
+              <td class="capitalize">{v.color}</td>
+              <td class="text-right">{formatRupiah(v.price)}</td>
+              <td class:list={["text-right", v.stock <= threshold && "font-semibold text-red-600"]}>{v.stock}</td>
+              <td class="p-2 text-right"><a href={`/stock/${v.variantId}?sku=${encodeURIComponent(v.sku)}`} class="underline">Detail</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  <Pagination page={page} total={total} pageSize={PAGE_SIZE} path="/stock" query={filterQuery} />
+</AdminLayout>

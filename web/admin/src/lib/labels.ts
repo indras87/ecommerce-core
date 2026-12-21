@@ -73,3 +73,12 @@ export const returnTimestampLabel = label({
 });
 
 export const voucherTypeLabel = label({ percentage: "Persen", fixed: "Nominal", free_shipping: "Gratis ongkir" });
+
+export const movementReasonLabel = label({
+  initial: "Stok awal",
+  adjustment: "Penyesuaian",
+  order_reserved: "Dipesan",
+  order_released: "Pesanan batal",
+  refund_restock: "Restock refund",
+  return_restock: "Restock retur",
+});
