@@ -104,8 +104,8 @@ const a = order?.address;
         </div>
 
         {order.refunds.length > 0 && (
-          <section class="text-sm">
-            <h2 class="mb-1 text-lg font-bold">Refund</h2>
+          <section class="panel p-5 text-sm">
+            <h2 class="mb-2 text-lg font-bold">Refund</h2>
             <ul class="space-y-1">
               {order.refunds.map((r) => <li>{formatRupiah(r.amount)} · {refundStatusLabel(r.status)} · {formatDateTime(r.createdAt)} · {r.reason}</li>)}
             </ul>
@@ -113,16 +113,16 @@ const a = order?.address;
         )}
 
         {order.returns.length > 0 && (
-          <section class="text-sm">
-            <h2 class="mb-1 text-lg font-bold">Retur</h2>
+          <section class="panel p-5 text-sm">
+            <h2 class="mb-2 text-lg font-bold">Retur</h2>
             <ul class="space-y-1">
               {order.returns.map((r) => <li><a href={`/returns/${r.id}`} class="link">Retur #{r.id}</a> · {returnStatusLabel(r.status)}</li>)}
             </ul>
           </section>
         )}
 
-        <section>
-          <h2 class="mb-2 text-lg font-bold">Riwayat</h2>
+        <section class="panel p-5">
+          <h2 class="mb-3 text-lg font-bold">Riwayat</h2>
           <OrderTimeline events={order.events} />
         </section>
       </div>

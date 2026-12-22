@@ -32,7 +32,7 @@
   <div class="flex flex-wrap gap-2">
     {#each urls as url, i (url)}
       <div class="relative h-20 w-20">
-        <img src={url} alt="Foto retur {i + 1}" class="h-full w-full rounded-md object-cover" />
+        <img src={url} alt="Foto retur {i + 1}" width="80" height="80" class="h-full w-full rounded-md object-cover" />
         <button type="button" aria-label="Hapus foto {i + 1}" class="absolute -right-1 -top-1 h-5 w-5 rounded-full bg-nila-900 text-xs text-white" onclick={() => (urls = urls.filter((u) => u !== url))}>×</button>
       </div>
     {/each}

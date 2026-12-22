@@ -12,7 +12,8 @@
   --color-paper: #f8f8fb;
   --color-ink: #161b33;
   --color-mist: #5d6485;
-  --color-line: #dfe2ee;
+  --color-line: #dfe2ee; /* pemisah dekoratif, bukan batas kontrol */
+  --color-edge: #7d85a8; /* batas kontrol: 3.6:1 terhadap putih */
 
   --color-nila-50: #eef0fa;
   --color-nila-100: #dde1f4;
@@ -49,6 +50,30 @@
     outline: 2px solid var(--color-nila-600);
     outline-offset: 2px;
   }
+  /* Di atas latar nila pekat, cincin fokus nila tidak terlihat; pakai kunyit. */
+  .on-dark :focus-visible {
+    outline-color: var(--color-kunyit-300);
+  }
+  /* Tailwind preflight mengembalikan kursor panah pada tombol. */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]),
+  [role="button"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
   ::selection {
     background: var(--color-kunyit-300);
   }
@@ -68,7 +93,7 @@
     @apply btn bg-kunyit-400 text-ink hover:bg-kunyit-300;
   }
   .btn-ghost {
-    @apply btn border border-line bg-white text-ink hover:border-nila-600;
+    @apply btn border border-edge bg-white text-ink hover:border-nila-600;
   }
   .btn-danger {
     @apply btn border border-bad bg-white text-bad hover:bg-bad-soft;
@@ -79,7 +104,7 @@
 
   /* Formulir */
   .field {
-    @apply rounded-md border border-line bg-white px-3 py-2.5 text-sm font-normal text-ink placeholder:text-mist/70 focus:border-nila-600;
+    @apply rounded-md border border-edge bg-white px-3 py-2.5 text-sm font-normal text-ink placeholder:text-mist focus:border-nila-600;
   }
   .field-label {
     @apply mb-1 block text-sm font-medium text-ink;
@@ -96,7 +121,7 @@
 
   /* Penanda */
   .chip {
-    @apply inline-flex items-center rounded-full border border-line bg-white px-4 py-1.5 text-sm transition-colors hover:border-nila-600;
+    @apply inline-flex items-center rounded-full border border-edge bg-white px-4 py-1.5 text-sm transition-colors hover:border-nila-600;
   }
   .chip-on {
     @apply border-nila-900 bg-nila-900 text-white hover:border-nila-900;
@@ -146,6 +171,25 @@
   }
   .table-clean tbody tr {
     @apply border-b border-line/70 last:border-0;
+  }
+}
+
+/* Layar sentuh: target minimal 44px (R-03). */
+@media (pointer: coarse) {
+  .btn-primary,
+  .btn-accent,
+  .btn-ghost,
+  .btn-danger,
+  .chip,
+  .field,
+  .tap,
+  .cl-userButtonTrigger {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  .tap {
+    display: inline-flex;
+    align-items: center;
   }
 }
 

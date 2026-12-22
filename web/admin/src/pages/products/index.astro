@@ -64,7 +64,7 @@ if (category) filterQuery.set("category", category);
             <tr>
               <td>
                 {p.name}
-                {p.variantCount === 0 && <p class="text-xs text-amber-700">Belum ada varian — tidak tampil di toko</p>}
+                {p.variantCount === 0 && <p class="text-xs text-kunyit-700">Belum ada varian, tidak tampil di toko</p>}
               </td>
               <td>{p.categorySlug}</td>
               <td>{p.minPrice === null || p.maxPrice === null ? "-" : formatPriceRange(p.minPrice, p.maxPrice)}</td>

@@ -10,7 +10,7 @@
 
 <div class="grid gap-8 md:grid-cols-[1.1fr_1fr] md:gap-12">
   <div class="aspect-[4/5] overflow-hidden rounded-sm bg-nila-50 md:sticky md:top-24 md:self-start">
-    {#if image}<img src={image} alt={product.name} class="h-full w-full object-cover" />{/if}
+    {#if image}<img src={image} alt={product.name} width="800" height="1000" fetchpriority="high" class="h-full w-full object-cover" />{/if}
   </div>
   <div>
     <h1 class="font-display text-4xl font-extrabold tracking-tight">{product.name}</h1>

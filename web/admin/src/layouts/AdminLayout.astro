@@ -27,7 +27,7 @@ const active = (href: string) => (href === "/" ? pathname === "/" : pathname.sta
     <title>{title} · Admin</title>
   </head>
   <body class="flex min-h-screen">
-    <aside class="hidden w-60 shrink-0 flex-col bg-nila-900 p-4 text-nila-100 md:flex">
+    <aside class="on-dark hidden w-60 shrink-0 flex-col bg-nila-900 p-4 text-nila-100 md:flex">
       <a href="/" class="mb-8 block px-3 pt-2 font-display text-2xl font-extrabold text-white">Toko<span class="text-kunyit-400">.</span> <span class="ml-1 text-sm font-medium text-nila-100/70">Admin</span></a>
       <nav class="flex flex-col gap-0.5" aria-label="Menu admin">
         {
@@ -47,7 +47,7 @@ const active = (href: string) => (href === "/" ? pathname === "/" : pathname.sta
       <nav class="flex gap-1 overflow-x-auto border-b border-line bg-white px-3 py-2 md:hidden" aria-label="Menu admin">
         {
           links.map((l) => (
-            <a href={l.href} class:list={["whitespace-nowrap rounded-md px-3 py-1.5 text-sm", active(l.href) ? "bg-nila-900 font-semibold text-white" : "text-mist"]}>{l.label}</a>
+            <a href={l.href} class:list={["tap whitespace-nowrap rounded-md px-3 py-1.5 text-sm", active(l.href) ? "bg-nila-900 font-semibold text-white" : "text-mist"]}>{l.label}</a>
           ))
         }
       </nav>

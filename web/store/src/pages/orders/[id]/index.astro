@@ -54,7 +54,7 @@ const tone = statusTone;
         <ul class="panel divide-y divide-line">
           {order.items.map((i) => (
             <li class="flex items-center gap-4 p-4 text-sm">
-              {i.image && <img src={i.image} alt={i.name} class="aspect-[4/5] w-14 rounded-sm bg-nila-50 object-cover" />}
+              {i.image && <img src={i.image} alt={i.name} width="56" height="70" class="aspect-[4/5] w-14 rounded-sm bg-nila-50 object-cover" />}
               <div class="flex-1">
                 <p class="font-medium">{i.name}</p>
                 <p class="text-mist">{i.size.toUpperCase()} · {i.color} · {i.sku}</p>

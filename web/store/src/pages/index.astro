@@ -32,9 +32,9 @@ const heroImages = products.map((p) => Object.values(p.images)[0]).filter(Boolea
     {
       heroImages.length > 0 && (
         <div class="grid min-h-80 grid-cols-2 grid-rows-2 gap-3 p-3 md:p-4" aria-hidden="true">
-          <img src={heroImages[0]} alt="" class="row-span-2 h-full w-full rounded-sm object-cover" />
-          {heroImages[1] && <img src={heroImages[1]} alt="" class="h-full w-full rounded-sm object-cover" />}
-          {heroImages[2] && <img src={heroImages[2]} alt="" class="h-full w-full rounded-sm object-cover" />}
+          <img src={heroImages[0]} alt="" width="600" height="800" fetchpriority="high" class="row-span-2 h-full w-full rounded-sm object-cover" />
+          {heroImages[1] && <img src={heroImages[1]} alt="" width="600" height="600" class="h-full w-full rounded-sm object-cover" />}
+          {heroImages[2] && <img src={heroImages[2]} alt="" width="600" height="600" class="h-full w-full rounded-sm object-cover" />}
         </div>
       )
     }

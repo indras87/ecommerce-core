@@ -78,7 +78,7 @@
       {#each lines as l (l.variantId)}
         <li class="flex items-start gap-4 p-4 md:gap-5 md:p-5">
           <div class="aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-sm bg-nila-50 md:w-24">
-            {#if l.image}<img src={l.image} alt={l.name} class="h-full w-full object-cover" />{/if}
+            {#if l.image}<img src={l.image} alt={l.name} width="96" height="120" class="h-full w-full object-cover" />{/if}
           </div>
           <div class="min-w-0 flex-1">
             <p class="font-semibold">{l.name}</p>
@@ -87,15 +87,18 @@
             <p class="mt-1 min-h-5 text-sm text-bad" role="alert">{warning(l)}</p>
           </div>
           <div class="flex flex-col items-end gap-3">
-            <input
-              type="number"
-              min="1"
-              max="20"
-              value={l.quantity}
-              aria-label={`Jumlah ${l.name}`}
-              class="field w-20"
-              onchange={(e) => change(l, Number(e.currentTarget.value))}
-            />
+            <label class="text-xs text-mist">
+              Jumlah
+              <input
+                type="number"
+                min="1"
+                max="20"
+                value={l.quantity}
+                aria-label={`Jumlah ${l.name}`}
+                class="field mt-0.5 block w-20 text-ink"
+                onchange={(e) => change(l, Number(e.currentTarget.value))}
+              />
+            </label>
             <button class="text-sm font-medium text-bad hover:underline" onclick={() => remove(l)}>Hapus</button>
           </div>
         </li>

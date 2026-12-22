@@ -69,7 +69,7 @@ try {
                 <tbody>
                   {dash.recentProducts.map((p) => (
                     <tr>
-                      <td class="!px-0"><a href={`/products/${p.id}`} class="link">{p.name}</a></td>
+                      <td class="!px-0"><a href={`/products/${p.id}/edit`} class="link">{p.name}</a></td>
                       <td class="price !px-0 text-right">{formatPriceRange(p.minPrice, p.maxPrice)}</td>
                     </tr>
                   ))}

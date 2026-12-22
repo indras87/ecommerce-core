@@ -102,16 +102,18 @@
     {/if}
   </div>
 
-  <div class="flex items-center gap-3">
-    <input
-      type="number"
-      min="1"
-      max={maxQty}
-      bind:value={quantity}
-      disabled={!selected || isSoldOut(selected)}
-      aria-label="Jumlah"
-      class="w-20 field"
-    />
+  <div class="flex items-end gap-3">
+    <label class="field-label mb-0">
+      Jumlah
+      <input
+        type="number"
+        min="1"
+        max={maxQty}
+        bind:value={quantity}
+        disabled={!selected || isSoldOut(selected)}
+        class="field mt-1 block w-20"
+      />
+    </label>
     <button
       type="button"
       disabled={!selected || isSoldOut(selected)}
@@ -120,6 +122,6 @@
     >
       Tambah ke keranjang
     </button>
-    {#if added}<span class="text-sm text-ok" role="status">Ditambahkan ke keranjang. <a href="/cart" class="underline">Lihat keranjang</a></span>{/if}
+    {#if added}<span class="text-sm text-ok" role="status">Ditambahkan ke keranjang. <a href="/cart" class="link">Lihat keranjang</a></span>{/if}
   </div>
 </div>

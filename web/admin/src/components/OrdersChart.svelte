@@ -16,7 +16,7 @@
       data: {
         labels: points.map((p) => p.month),
         datasets: [
-          { label: "Total order", data: points.map((p) => p.total), backgroundColor: "#aab3e0", borderRadius: 3 },
+          { label: "Total order", data: points.map((p) => p.total), backgroundColor: "#6f7bbd", borderRadius: 3 },
           { label: "Berhasil", data: points.map((p) => p.successful), backgroundColor: "#1f2a6b", borderRadius: 3 },
         ],
       },
