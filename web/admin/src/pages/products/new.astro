@@ -18,5 +18,5 @@ try {
 ---
 
 <AdminLayout title="Produk baru">
-  {error ? <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p> : <ProductForm categories={categories} client:load />}
+  {error ? <p class="alert-error">{error}</p> : <ProductForm categories={categories} client:load />}
 </AdminLayout>

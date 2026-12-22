@@ -4,7 +4,7 @@ import Layout from "../../layouts/Layout.astro";
 import ReturnActions from "../../components/ReturnActions.svelte";
 import { serverApi } from "../../lib/api";
 import { requireUser } from "../../lib/auth";
-import { formatDateTime, returnStatusLabel, returnStatusMessage, returnTimestampLabel } from "../../lib/labels";
+import { formatDateTime, returnStatusLabel, returnStatusMessage, returnTimestampLabel, statusTone } from "../../lib/labels";
 
 const denied = requireUser(Astro);
 if (denied) return denied;
@@ -33,13 +33,13 @@ const times = ret ? Object.entries(ret.timestamps).filter(([, v]) => v) as [stri
     ret ? (
       <div class="max-w-2xl space-y-5">
         <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-2xl font-semibold">Retur #{ret.id}</h1>
-          <span class="rounded bg-slate-100 px-2 py-1 text-sm">{returnStatusLabel(ret.status)}</span>
-          <a href={`/orders/${ret.orderId}`} class="text-sm underline">Pesanan #{ret.orderId}</a>
+          <h1 class="text-3xl font-extrabold">Retur #{ret.id}</h1>
+          <span class={`badge ${statusTone(ret.status)}`}>{returnStatusLabel(ret.status)}</span>
+          <a href={`/orders/${ret.orderId}`} class="link text-sm">Pesanan #{ret.orderId}</a>
         </div>
 
         <p class="text-sm">{returnStatusMessage(ret.status)}</p>
-        {ret.adminNote && <p class="rounded border border-slate-200 bg-slate-50 p-3 text-sm"><span class="font-medium">Catatan admin:</span> {ret.adminNote}</p>}
+        {ret.adminNote && <p class="rounded border border-line bg-paper p-3 text-sm"><span class="font-medium">Catatan admin:</span> {ret.adminNote}</p>}
 
         <ReturnActions id={ret.id} status={ret.status} client:load />
 
@@ -66,12 +66,12 @@ const times = ret ? Object.entries(ret.timestamps).filter(([, v]) => v) as [stri
 
         {ret.courier && <p class="text-sm">Pengiriman balik: {ret.courier} · Resi <span class="font-mono">{ret.trackingNumber}</span></p>}
 
-        <ol class="space-y-1 border-l border-slate-300 pl-4 text-sm">
-          {times.map(([k, v]) => <li><span class="font-medium">{returnTimestampLabel(k)}</span> <span class="text-xs text-slate-500">{formatDateTime(v)}</span></li>)}
+        <ol class="space-y-1 border-l border-line pl-4 text-sm">
+          {times.map(([k, v]) => <li><span class="font-medium">{returnTimestampLabel(k)}</span> <span class="text-xs text-mist">{formatDateTime(v)}</span></li>)}
         </ol>
       </div>
     ) : error ? (
-      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      <p class="alert-error">{error}</p>
     ) : (
       <div class="py-12 text-center">
         <p class="text-lg">Retur tidak ditemukan</p>

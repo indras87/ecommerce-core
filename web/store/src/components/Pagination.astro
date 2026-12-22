@@ -17,10 +17,10 @@ const href = (p: number) => {
 
 {
   pages > 1 && (
-    <nav class="mt-8 flex items-center justify-center gap-4 text-sm" aria-label="Halaman">
-      {page > 1 ? <a href={href(page - 1)} class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">Sebelumnya</a> : <span class="px-3 py-1 text-slate-400">Sebelumnya</span>}
-      <span>Halaman {page} dari {pages}</span>
-      {page < pages ? <a href={href(page + 1)} class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">Berikutnya</a> : <span class="px-3 py-1 text-slate-400">Berikutnya</span>}
+    <nav class="mt-10 flex items-center justify-center gap-4 text-sm" aria-label="Halaman">
+      {page > 1 ? <a href={href(page - 1)} class="btn-ghost btn-sm">Sebelumnya</a> : <span class="btn-ghost btn-sm pointer-events-none opacity-40">Sebelumnya</span>}
+      <span class="text-mist">Halaman {page} dari {pages}</span>
+      {page < pages ? <a href={href(page + 1)} class="btn-ghost btn-sm">Berikutnya</a> : <span class="btn-ghost btn-sm pointer-events-none opacity-40">Berikutnya</span>}
     </nav>
   )
 }

@@ -28,7 +28,7 @@ const items = order?.items.map(({ id, name, size, color, quantity }) => ({ id, n
 ---
 
 <Layout title="Ajukan retur">
-  <h1 class="mb-4 text-2xl font-semibold">Ajukan retur</h1>
+  <h1 class="page-title">Ajukan retur</h1>
   {
     order?.returnEligible ? (
       <ReturnForm orderId={order.id} items={items} client:load />
@@ -38,7 +38,7 @@ const items = order?.items.map(({ id, name, size, color, quantity }) => ({ id, n
         <a href={`/orders/${order.id}`} class="mt-4 inline-block text-sm underline">Kembali ke pesanan</a>
       </div>
     ) : error ? (
-      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      <p class="alert-error">{error}</p>
     ) : (
       <div class="py-12 text-center">
         <p class="text-lg">Pesanan tidak ditemukan</p>

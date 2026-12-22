@@ -31,18 +31,18 @@
     loading = false;
   }
 
-  const field = "mt-1 block w-full rounded border border-slate-300 px-2 py-2 text-sm";
+  const field = "mt-1 block w-full rounded border border-line px-2 py-2 text-sm";
 </script>
 
-<form class="grid max-w-xl gap-4 sm:grid-cols-2" onsubmit={save}>
-  <label class="text-sm">Nama depan<input bind:value={firstName} class={field} />{#if errors.firstName}<span class="text-xs text-red-600">{errors.firstName}</span>{/if}</label>
-  <label class="text-sm">Nama belakang<input bind:value={lastName} class={field} />{#if errors.lastName}<span class="text-xs text-red-600">{errors.lastName}</span>{/if}</label>
-  <label class="text-sm">Username<input bind:value={username} autocomplete="off" class={field} />{#if errors.username}<span class="text-xs text-red-600">{errors.username}</span>{/if}</label>
-  <label class="text-sm">Email<input type="email" bind:value={email} autocomplete="off" class={field} />{#if errors.email}<span class="text-xs text-red-600">{errors.email}</span>{/if}</label>
-  <label class="text-sm sm:col-span-2">Password<input type="password" bind:value={password} autocomplete="new-password" class={field} />{#if errors.password}<span class="text-xs text-red-600">{errors.password}</span>{/if}</label>
+<form class="panel grid max-w-xl gap-4 p-6 sm:grid-cols-2" onsubmit={save}>
+  <label class="field-label">Nama depan<input bind:value={firstName} class={field} />{#if errors.firstName}<span class="field-error">{errors.firstName}</span>{/if}</label>
+  <label class="field-label">Nama belakang<input bind:value={lastName} class={field} />{#if errors.lastName}<span class="field-error">{errors.lastName}</span>{/if}</label>
+  <label class="field-label">Username<input bind:value={username} autocomplete="off" class={field} />{#if errors.username}<span class="field-error">{errors.username}</span>{/if}</label>
+  <label class="field-label">Email<input type="email" bind:value={email} autocomplete="off" class={field} />{#if errors.email}<span class="field-error">{errors.email}</span>{/if}</label>
+  <label class="field-label sm:col-span-2">Password<input type="password" bind:value={password} autocomplete="new-password" class={field} />{#if errors.password}<span class="field-error">{errors.password}</span>{/if}</label>
   <div class="sm:col-span-2">
-    <button type="submit" disabled={loading} class="rounded bg-slate-900 px-5 py-2 text-sm text-white disabled:opacity-50">{loading ? "Menyimpan…" : "Buat user"}</button>
-    <a href="/users" class="ml-3 text-sm underline">Batal</a>
-    {#if message}<p class="mt-2 text-sm text-red-600" role="alert">{message}</p>{/if}
+    <button type="submit" disabled={loading} class="btn-primary">{loading ? "Menyimpan…" : "Buat user"}</button>
+    <a href="/users" class="ml-3 text-sm link">Batal</a>
+    {#if message}<p class="mt-2 text-sm text-bad" role="alert">{message}</p>{/if}
   </div>
 </form>

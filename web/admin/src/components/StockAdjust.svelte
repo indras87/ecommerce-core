@@ -28,9 +28,9 @@
   }
 </script>
 
-<form class="flex flex-wrap items-end gap-3 rounded border border-slate-200 bg-white p-4" onsubmit={submit}>
-  <label class="text-sm">Perubahan (+/−)<input type="number" step="1" bind:value={delta} class="mt-1 block w-28 rounded border border-slate-300 px-2 py-2" /></label>
-  <label class="min-w-64 flex-1 text-sm">Catatan<input bind:value={note} class="mt-1 block w-full rounded border border-slate-300 px-2 py-2" /></label>
-  <button type="submit" disabled={loading} class="rounded bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50">Sesuaikan stok</button>
-  {#if message}<p class="w-full text-sm text-red-600" role="alert">{message}</p>{/if}
+<form class="flex flex-wrap items-end gap-3 panel p-4" onsubmit={submit}>
+  <label class="field-label">Perubahan (+/−)<input type="number" step="1" bind:value={delta} class="mt-1 block w-28 field" /></label>
+  <label class="min-w-64 flex-1 text-sm">Catatan<input bind:value={note} class="mt-1 block w-full field" /></label>
+  <button type="submit" disabled={loading} class="btn-primary">Sesuaikan stok</button>
+  {#if message}<p class="w-full text-sm text-bad" role="alert">{message}</p>{/if}
 </form>

@@ -52,10 +52,10 @@
 
 {#if returnRequest.status === "requested"}
   <section class="max-w-xl space-y-2 text-sm">
-    <label class="block">Catatan (wajib untuk menolak)<input bind:value={note} class="mt-1 block w-full rounded border border-slate-300 px-2 py-2" /></label>
+    <label class="block">Catatan (wajib untuk menolak)<input bind:value={note} class="mt-1 block w-full field" /></label>
     <div class="flex gap-3">
-      <button type="button" disabled={loading} onclick={approve} class="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50">Setujui</button>
-      <button type="button" disabled={loading} onclick={reject} class="rounded border border-red-600 px-4 py-2 text-red-600 disabled:opacity-50">Tolak</button>
+      <button type="button" disabled={loading} onclick={approve} class="btn-primary">Setujui</button>
+      <button type="button" disabled={loading} onclick={reject} class="rounded border border-bad/30 px-4 py-2 text-bad disabled:opacity-50">Tolak</button>
     </div>
   </section>
 {:else if returnRequest.status === "shipped_back"}
@@ -64,14 +64,14 @@
     {#each returnRequest.items as i (i.id)}
       <label class="flex items-center gap-2"><input type="checkbox" bind:checked={restock[i.id]} />{i.name} · {i.size.toUpperCase()} · {i.color} × {i.quantity}</label>
     {/each}
-    <button type="submit" disabled={loading} class="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50">Tandai diterima</button>
+    <button type="submit" disabled={loading} class="btn-primary">Tandai diterima</button>
   </form>
 {:else if returnRequest.status === "received"}
   <form class="max-w-xl space-y-2 text-sm" onsubmit={refund}>
     <p class="font-medium">Refund (saran {formatRupiah(suggestedRefund)}, maksimal {formatRupiah(refundable)})</p>
-    <label class="block">Jumlah (Rp)<input type="number" bind:value={amount} class="mt-1 block w-48 rounded border border-slate-300 px-2 py-2" /></label>
-    <label class="block">Alasan (opsional)<input bind:value={reason} class="mt-1 block w-full rounded border border-slate-300 px-2 py-2" /></label>
-    <button type="submit" disabled={loading} class="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50">Buat refund</button>
+    <label class="block">Jumlah (Rp)<input type="number" bind:value={amount} class="mt-1 block w-48 field" /></label>
+    <label class="block">Alasan (opsional)<input bind:value={reason} class="mt-1 block w-full field" /></label>
+    <button type="submit" disabled={loading} class="btn-primary">Buat refund</button>
   </form>
 {/if}
-{#if message}<p class="mt-2 text-sm text-red-600" role="alert">{message}</p>{/if}
+{#if message}<p class="mt-2 text-sm text-bad" role="alert">{message}</p>{/if}

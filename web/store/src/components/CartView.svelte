@@ -64,47 +64,55 @@
 </script>
 
 {#if lines.length === 0}
-  <div class="py-12 text-center">
-    <p class="text-slate-500">Keranjang Anda kosong.</p>
-    <a href="/products" class="mt-4 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white">Lihat produk</a>
+  <div class="panel mx-auto max-w-md px-6 py-14 text-center">
+    <p class="font-display text-xl font-bold">Keranjang masih kosong</p>
+    <p class="mt-2 text-sm text-mist">Pilih produk dulu, lalu kembali ke sini untuk checkout.</p>
+    <a href="/products" class="btn-primary mt-6">Lihat produk</a>
   </div>
 {:else}
   {#if error}
-    <p class="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+    <p class="mb-4 alert-error">{error}</p>
   {/if}
-  <ul class="divide-y divide-slate-200 rounded border border-slate-200">
-    {#each lines as l (l.variantId)}
-      <li class="flex items-start gap-4 p-4">
-        <div class="h-20 w-20 shrink-0 bg-slate-100">
-          {#if l.image}<img src={l.image} alt={l.name} class="h-full w-full object-cover" />{/if}
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="font-medium">{l.name}</p>
-          <p class="text-sm text-slate-500">{l.size.toUpperCase()} · {l.color} · {l.sku}</p>
-          <p class="mt-1 text-sm">{formatRupiah(l.price)}</p>
-          <p class="min-h-5 text-sm text-red-600">{warning(l)}</p>
-        </div>
-        <div class="flex flex-col items-end gap-2">
-          <input
-            type="number"
-            min="1"
-            max="20"
-            value={l.quantity}
-            aria-label={`Jumlah ${l.name}`}
-            class="w-20 rounded border border-slate-300 px-2 py-1 text-sm"
-            onchange={(e) => change(l, Number(e.currentTarget.value))}
-          />
-          <button class="text-sm text-red-600 hover:underline" onclick={() => remove(l)}>Hapus</button>
-        </div>
-      </li>
-    {/each}
-  </ul>
-  <div class="mt-6 flex items-center justify-between">
-    <p class="text-lg font-semibold">Subtotal: {formatRupiah(subtotal(lines))}</p>
-    {#if blocked}
-      <button disabled class="cursor-not-allowed rounded bg-slate-300 px-5 py-2 text-sm text-white">Checkout</button>
-    {:else}
-      <a href="/checkout" class="rounded bg-slate-900 px-5 py-2 text-sm text-white">Checkout</a>
-    {/if}
+  <div class="grid items-start gap-8 lg:grid-cols-[1fr_20rem]">
+    <ul class="panel divide-y divide-line">
+      {#each lines as l (l.variantId)}
+        <li class="flex items-start gap-4 p-4 md:gap-5 md:p-5">
+          <div class="aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-sm bg-nila-50 md:w-24">
+            {#if l.image}<img src={l.image} alt={l.name} class="h-full w-full object-cover" />{/if}
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold">{l.name}</p>
+            <p class="text-sm capitalize text-mist">{l.size.toUpperCase()} · {l.color}</p>
+            <p class="price mt-2">{formatRupiah(l.price)}</p>
+            <p class="mt-1 min-h-5 text-sm text-bad" role="alert">{warning(l)}</p>
+          </div>
+          <div class="flex flex-col items-end gap-3">
+            <input
+              type="number"
+              min="1"
+              max="20"
+              value={l.quantity}
+              aria-label={`Jumlah ${l.name}`}
+              class="field w-20"
+              onchange={(e) => change(l, Number(e.currentTarget.value))}
+            />
+            <button class="text-sm font-medium text-bad hover:underline" onclick={() => remove(l)}>Hapus</button>
+          </div>
+        </li>
+      {/each}
+    </ul>
+    <aside class="panel p-5 lg:sticky lg:top-24">
+      <h2 class="text-lg font-bold">Ringkasan</h2>
+      <div class="mt-4 flex justify-between text-sm">
+        <span class="text-mist">Subtotal</span>
+        <span class="price">{formatRupiah(subtotal(lines))}</span>
+      </div>
+      <p class="mt-2 text-xs text-mist">Ongkir dan voucher dihitung saat checkout.</p>
+      {#if blocked}
+        <button disabled class="btn-primary mt-5 w-full">Checkout</button>
+      {:else}
+        <a href="/checkout" class="btn-primary mt-5 w-full">Checkout</a>
+      {/if}
+    </aside>
   </div>
 {/if}

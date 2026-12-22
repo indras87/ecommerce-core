@@ -35,11 +35,11 @@ if (/^\d{1,18}$/.test(id)) {
     product ? (
       <ProductForm categories={categories} product={product} client:load />
     ) : error ? (
-      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      <p class="alert-error">{error}</p>
     ) : (
       <div class="py-12 text-center">
         <p class="text-lg">Produk tidak ditemukan</p>
-        <a href="/products" class="mt-4 inline-block text-sm underline">Kembali ke daftar produk</a>
+        <a href="/products" class="mt-4 inline-block text-sm link">Kembali ke daftar produk</a>
       </div>
     )
   }

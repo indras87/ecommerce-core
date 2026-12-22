@@ -91,3 +91,11 @@ export const movementReasonLabel = label({
   refund_restock: "Restock refund",
   return_restock: "Restock retur",
 });
+
+// Nada badge untuk status order dan retur: hijau = lancar, kuning = menunggu, merah = batal/gagal.
+export function statusTone(status: string): string {
+  if (["paid", "shipped", "delivered", "approved", "received"].includes(status)) return "badge-ok";
+  if (["pending_payment", "requested", "shipped_back", "partially_refunded"].includes(status)) return "badge-warn";
+  if (["cancelled", "expired", "rejected", "payment_failed"].includes(status)) return "badge-bad";
+  return "";
+}

@@ -4,7 +4,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
-import { formatDateTime, returnStatusLabel } from "../../lib/labels";
+import { formatDateTime, returnStatusLabel, statusTone } from "../../lib/labels";
 
 const denied = guardAdmin(Astro);
 if (denied) return denied;
@@ -33,32 +33,32 @@ if (status) filterQuery.set("status", status);
 
 <AdminLayout title="Retur">
   <form method="get" class="mb-4 flex items-end gap-2">
-    <select name="status" class="rounded border border-slate-300 px-2 py-2 text-sm">
+    <select name="status" class="field">
       <option value="">Semua status</option>
       {statuses.map((s) => <option value={s} selected={s === status}>{returnStatusLabel(s)}</option>)}
     </select>
-    <button type="submit" class="rounded border border-slate-900 px-4 py-2 text-sm">Filter</button>
+    <button type="submit" class="btn-ghost">Filter</button>
   </form>
 
-  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {error && <p class="alert-error">{error}</p>}
   {
     !error && returns.items.length === 0 ? (
-      <p class="py-12 text-center text-slate-500">Retur tidak ditemukan.</p>
+      <p class="py-12 text-center text-mist">Retur tidak ditemukan.</p>
     ) : (
-      <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
-        <thead class="border-b text-slate-500">
-          <tr><th class="p-2">Retur</th><th>Order</th><th>Email</th><th>Status</th><th>Alasan</th><th>Tanggal</th><th class="p-2"></th></tr>
+      <table class="panel table-clean overflow-hidden">
+        <thead>
+          <tr><th>Retur</th><th>Order</th><th>Email</th><th>Status</th><th>Alasan</th><th>Tanggal</th><th></th></tr>
         </thead>
         <tbody>
           {returns.items.map((r) => (
-            <tr class="border-b last:border-0">
-              <td class="p-2">#{r.id}</td>
-              <td><a href={`/orders/${r.orderId}`} class="underline">#{r.orderId}</a></td>
+            <tr>
+              <td>#{r.id}</td>
+              <td><a href={`/orders/${r.orderId}`} class="link">#{r.orderId}</a></td>
               <td>{r.customerEmail}</td>
-              <td>{returnStatusLabel(r.status)}</td>
+              <td><span class={`badge ${statusTone(r.status)}`}>{returnStatusLabel(r.status)}</span></td>
               <td>{RETURN_REASON_LABELS[r.reason] ?? r.reason}</td>
               <td class="text-xs">{formatDateTime(r.createdAt)}</td>
-              <td class="p-2 text-right"><a href={`/returns/${r.id}`} class="underline">Detail</a></td>
+              <td class="text-right"><a href={`/returns/${r.id}`} class="link">Detail</a></td>
             </tr>
           ))}
         </tbody>

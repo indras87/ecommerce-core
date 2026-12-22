@@ -31,11 +31,11 @@ if (/^\d{1,18}$/.test(id)) {
     voucher ? (
       <VoucherForm voucher={voucher} client:load />
     ) : error ? (
-      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      <p class="alert-error">{error}</p>
     ) : (
       <div class="py-12 text-center">
         <p class="text-lg">Voucher tidak ditemukan</p>
-        <a href="/vouchers" class="mt-4 inline-block text-sm underline">Kembali ke daftar voucher</a>
+        <a href="/vouchers" class="mt-4 inline-block text-sm link">Kembali ke daftar voucher</a>
       </div>
     )
   }

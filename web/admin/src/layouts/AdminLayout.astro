@@ -26,13 +26,13 @@ const active = (href: string) => (href === "/" ? pathname === "/" : pathname.sta
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · Admin</title>
   </head>
-  <body class="flex min-h-screen bg-slate-50 text-slate-900">
-    <aside class="w-56 shrink-0 border-r border-slate-200 bg-white p-4">
-      <div class="mb-6 text-lg font-semibold">Admin Toko</div>
-      <nav class="flex flex-col gap-1">
+  <body class="flex min-h-screen">
+    <aside class="hidden w-60 shrink-0 flex-col bg-nila-900 p-4 text-nila-100 md:flex">
+      <a href="/" class="mb-8 block px-3 pt-2 font-display text-2xl font-extrabold text-white">Toko<span class="text-kunyit-400">.</span> <span class="ml-1 text-sm font-medium text-nila-100/70">Admin</span></a>
+      <nav class="flex flex-col gap-0.5" aria-label="Menu admin">
         {
           links.map((l) => (
-            <a href={l.href} class:list={["rounded px-3 py-2 text-sm hover:bg-slate-100", active(l.href) && "bg-slate-100 font-medium"]}>
+            <a href={l.href} aria-current={active(l.href) ? "page" : undefined} class:list={["relative rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10 hover:text-white", active(l.href) && "bg-white/10 font-semibold text-white before:absolute before:left-0 before:top-2 before:h-5 before:w-1 before:rounded-full before:bg-kunyit-400"]}>
               {l.label}
             </a>
           ))
@@ -40,11 +40,18 @@ const active = (href: string) => (href === "/" ? pathname === "/" : pathname.sta
       </nav>
     </aside>
     <div class="flex min-w-0 flex-1 flex-col">
-      <header class="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-        <h1 class="text-lg font-semibold">{title}</h1>
+      <header class="flex items-center justify-between border-b border-line bg-white px-4 py-3 md:px-8">
+        <h1 class="font-display text-2xl font-bold tracking-tight">{title}</h1>
         <UserButton />
       </header>
-      <main class="flex-1 p-6"><slot /></main>
+      <nav class="flex gap-1 overflow-x-auto border-b border-line bg-white px-3 py-2 md:hidden" aria-label="Menu admin">
+        {
+          links.map((l) => (
+            <a href={l.href} class:list={["whitespace-nowrap rounded-md px-3 py-1.5 text-sm", active(l.href) ? "bg-nila-900 font-semibold text-white" : "text-mist"]}>{l.label}</a>
+          ))
+        }
+      </nav>
+      <main class="flex-1 p-4 md:p-8"><slot /></main>
     </div>
   </body>
 </html>

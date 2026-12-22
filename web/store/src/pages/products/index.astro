@@ -37,11 +37,11 @@ if (search) filterQuery.set("search", search);
 ---
 
 <Layout title="Produk">
-  <h1 class="mb-4 text-2xl font-semibold">Produk</h1>
+  <h1 class="page-title">Produk</h1>
   <ProductFilters categories={categories} category={category} search={search} sort={sort} />
-  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {error && <p class="alert-error">{error}</p>}
   {
-    !error && products.items.length === 0 && <p class="text-slate-500">Produk tidak ditemukan</p>
+    !error && products.items.length === 0 && <p class="text-mist">Produk tidak ditemukan</p>
   }
   <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
     {products.items.map((p) => <ProductCard product={p} />)}

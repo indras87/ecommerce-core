@@ -35,12 +35,12 @@
 </script>
 
 {#if status === "requested"}
-  <button type="button" disabled={loading} onclick={cancel} class="rounded border border-red-600 px-4 py-2 text-sm text-red-600 disabled:opacity-50">Batalkan pengajuan</button>
+  <button type="button" disabled={loading} onclick={cancel} class="btn-danger">Batalkan pengajuan</button>
 {:else if status === "approved"}
   <form class="flex flex-wrap items-end gap-3" onsubmit={shipBack}>
-    <label class="text-sm">Kurir<input bind:value={courier} class="mt-1 block w-40 rounded border border-slate-300 px-2 py-2" /></label>
-    <label class="text-sm">Nomor resi<input bind:value={trackingNumber} class="mt-1 block w-48 rounded border border-slate-300 px-2 py-2" /></label>
-    <button type="submit" disabled={loading} class="rounded bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50">Kirim resi</button>
+    <label class="field-label">Kurir<input bind:value={courier} class="field mt-1 block w-40 font-normal" /></label>
+    <label class="field-label">Nomor resi<input bind:value={trackingNumber} class="field mt-1 block w-48 font-normal" /></label>
+    <button type="submit" disabled={loading} class="btn-primary">Kirim resi</button>
   </form>
 {/if}
-{#if message}<p class="mt-2 text-sm text-red-600" role="alert">{message}</p>{/if}
+{#if message}<p class="mt-2 text-sm text-bad" role="alert">{message}</p>{/if}

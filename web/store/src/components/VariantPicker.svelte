@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatRupiah, type ProductDetail } from "@core/shared";
+  import type { ProductDetail } from "@core/shared";
   import { addToCart } from "../stores/cart";
   import { colorsOf, findVariant, isSoldOut, priceLabel, sizesOf } from "../lib/variants";
 
@@ -51,17 +51,17 @@
 </script>
 
 <div class="space-y-5">
-  <p class="text-2xl font-semibold">{priceLabel(product.variants, selected)}</p>
+  <p class="price text-2xl">{priceLabel(product.variants, selected)}</p>
 
   <div>
-    <p class="mb-2 text-sm font-medium">Ukuran</p>
+    <p class="field-label">Ukuran</p>
     <div class="flex flex-wrap gap-2">
       {#each sizes as s (s)}
         <button
           type="button"
           disabled={sizeDisabled(s)}
           aria-pressed={size === s}
-          class={["rounded border px-3 py-1 text-sm", size === s ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300", "disabled:cursor-not-allowed disabled:text-slate-400 disabled:line-through"]}
+          class={["min-w-12 rounded-md border px-3.5 py-2 text-sm font-medium transition-colors", size === s ? "border-nila-900 bg-nila-900 text-white" : "border-line bg-white hover:border-nila-600", "disabled:cursor-not-allowed disabled:text-mist/60 disabled:line-through"]}
           onclick={() => pick("size", s)}
         >
           {s.toUpperCase()}{sizeDisabled(s) ? " · Habis" : ""}
@@ -71,17 +71,17 @@
   </div>
 
   <div>
-    <p class="mb-2 text-sm font-medium">Warna</p>
+    <p class="field-label">Warna</p>
     <div class="flex flex-wrap gap-2">
       {#each colors as c (c)}
         <button
           type="button"
           disabled={colorDisabled(c)}
           aria-pressed={color === c}
-          class={["rounded border px-3 py-1 text-sm capitalize", color === c ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300", "disabled:cursor-not-allowed disabled:text-slate-400 disabled:line-through"]}
+          class={["inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-medium capitalize transition-colors", color === c ? "border-nila-900 bg-nila-900 text-white" : "border-line bg-white hover:border-nila-600", "disabled:cursor-not-allowed disabled:text-mist/60 disabled:line-through"]}
           onclick={() => pick("color", c)}
         >
-          {c}{colorDisabled(c) ? " · Habis" : ""}
+          <span class="h-3 w-3 rounded-full border border-white/60 ring-1 ring-line" style="background:{c}"></span>{c}{colorDisabled(c) ? " · Habis" : ""}
         </button>
       {/each}
     </div>
@@ -90,15 +90,15 @@
   <div class="min-h-6 text-sm">
     {#if selected}
       {#if isSoldOut(selected)}
-        <span class="text-red-600">Habis</span>
+        <span class="text-bad">Habis</span>
       {:else}
-        <span>Harga {formatRupiah(selected.price)} · Stok: {selected.stock}</span>
-        {#if selected.stock <= 5}<span class="ml-2 text-amber-600">Tinggal {selected.stock}</span>{/if}
+        <span class="text-mist">Stok {selected.stock}</span>
+        {#if selected.stock <= 5}<span class="badge badge-warn ml-2">Tinggal {selected.stock}</span>{/if}
       {/if}
     {:else if size && color}
-      <span class="text-red-600">Kombinasi tidak tersedia</span>
+      <span class="text-bad">Kombinasi tidak tersedia</span>
     {:else}
-      <span class="text-slate-500">Pilih ukuran dan warna</span>
+      <span class="text-mist">Pilih ukuran dan warna</span>
     {/if}
   </div>
 
@@ -110,16 +110,16 @@
       bind:value={quantity}
       disabled={!selected || isSoldOut(selected)}
       aria-label="Jumlah"
-      class="w-20 rounded border border-slate-300 px-2 py-2 text-sm"
+      class="w-20 field"
     />
     <button
       type="button"
       disabled={!selected || isSoldOut(selected)}
-      class="rounded bg-slate-900 px-5 py-2 text-sm text-white disabled:cursor-not-allowed disabled:bg-slate-300"
+      class="btn-primary"
       onclick={add}
     >
       Tambah ke keranjang
     </button>
-    {#if added}<span class="text-sm text-green-700" role="status">Ditambahkan ke keranjang. <a href="/cart" class="underline">Lihat keranjang</a></span>{/if}
+    {#if added}<span class="text-sm text-ok" role="status">Ditambahkan ke keranjang. <a href="/cart" class="underline">Lihat keranjang</a></span>{/if}
   </div>
 </div>

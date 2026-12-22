@@ -7,7 +7,7 @@ interface Props {
 const { label, value, href } = Astro.props;
 ---
 
-<a href={href} class="block rounded border border-slate-200 bg-white p-4 hover:shadow">
-  <p class="text-sm text-slate-500">{label}</p>
-  <p class="mt-1 text-3xl font-semibold">{value}</p>
+<a href={href} class="panel block p-5 transition-colors hover:border-nila-600">
+  <p class="text-sm text-mist">{label}</p>
+  <p class="price mt-1 text-4xl">{value}</p>
 </a>

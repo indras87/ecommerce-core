@@ -7,6 +7,13 @@ interface Props {
   title: string;
 }
 const { title } = Astro.props;
+const path = Astro.url.pathname;
+const links = [
+  { href: "/products", label: "Produk" },
+  { href: "/orders", label: "Pesanan" },
+  { href: "/returns", label: "Retur" },
+];
+const active = (href: string) => path === href || path.startsWith(`${href}/`);
 ---
 
 <html lang="id">
@@ -15,23 +22,39 @@ const { title } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · Toko</title>
   </head>
-  <body class="flex min-h-screen flex-col bg-white text-slate-900">
-    <header class="border-b border-slate-200">
-      <nav class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-        <a href="/" class="text-lg font-semibold">Toko</a>
-        <a href="/products" class="text-sm hover:underline">Produk</a>
-        <a href="/cart" class="text-sm hover:underline">Keranjang <CartBadge client:load /></a>
-        <a href="/orders" class="text-sm hover:underline">Pesanan</a>
-        <a href="/returns" class="text-sm hover:underline">Retur</a>
-        <div class="ml-auto">
+  <body class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur">
+      <nav class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 md:px-6" aria-label="Utama">
+        <a href="/" class="font-display text-2xl font-extrabold tracking-tight text-nila-900">Toko<span class="text-kunyit-400">.</span></a>
+        <div class="order-last flex w-full gap-6 text-sm md:order-none md:w-auto">
+          {
+            links.map((l) => (
+              <a href={l.href} aria-current={active(l.href) ? "page" : undefined} class:list={["py-1 font-medium hover:text-nila-600", active(l.href) ? "border-b-2 border-kunyit-400 text-nila-900" : "text-mist"]}>
+                {l.label}
+              </a>
+            ))
+          }
+        </div>
+        <div class="ml-auto flex items-center gap-4">
+          <a href="/cart" class="btn-ghost btn-sm" aria-label="Keranjang">Keranjang <CartBadge client:load /></a>
           <Show when="signed-in"><UserButton /></Show>
-          <Show when="signed-out"><a href="/sign-in" class="text-sm font-medium hover:underline">Masuk</a></Show>
+          <Show when="signed-out"><a href="/sign-in" class="btn-primary btn-sm">Masuk</a></Show>
         </div>
       </nav>
     </header>
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 md:px-6 md:py-10">
       <slot />
     </main>
-    <footer class="border-t border-slate-200 py-6 text-center text-sm text-slate-500">© Toko</footer>
+    <footer class="mt-12 bg-nila-900 text-nila-100">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-4 py-10 md:px-6">
+        <div>
+          <p class="font-display text-2xl font-extrabold text-white">Toko<span class="text-kunyit-400">.</span></p>
+          <p class="mt-1 text-sm">Pakaian dan sepatu, dikirim ke seluruh Indonesia.</p>
+        </div>
+        <ul class="flex gap-6 text-sm">
+          {links.map((l) => <li><a href={l.href} class="hover:text-white hover:underline">{l.label}</a></li>)}
+        </ul>
+      </div>
+    </footer>
   </body>
 </html>

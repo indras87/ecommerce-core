@@ -6,4 +6,8 @@
   onMount(() => cart.subscribe((lines) => (n = count(lines))));
 </script>
 
-<span class="inline-block min-w-4 text-slate-500" data-testid="cart-count">{n > 0 ? `(${n})` : ""}</span>
+<!-- Selalu ada di DOM agar lebar header tidak melompat saat hidrasi. -->
+<span
+  class="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums {n > 0 ? 'bg-kunyit-400 text-ink' : 'bg-nila-50 text-mist'}"
+  data-testid="cart-count"
+  aria-label="{n} barang">{n}</span>

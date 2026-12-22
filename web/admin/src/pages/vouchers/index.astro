@@ -26,28 +26,28 @@ const value = (v: VoucherAdmin) => (v.type === "percentage" ? `${v.value}%` : v.
 ---
 
 <AdminLayout title="Voucher">
-  <div class="mb-4 text-right"><a href="/vouchers/new" class="rounded bg-slate-900 px-4 py-2 text-sm text-white">Voucher baru</a></div>
-  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  <div class="mb-4 text-right"><a href="/vouchers/new" class="btn-primary">Voucher baru</a></div>
+  {error && <p class="alert-error">{error}</p>}
   {
     !error && vouchers.items.length === 0 ? (
-      <p class="py-12 text-center text-slate-500">Belum ada voucher.</p>
+      <p class="py-12 text-center text-mist">Belum ada voucher.</p>
     ) : (
-      <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
-        <thead class="border-b text-slate-500">
-          <tr><th class="p-2">Kode</th><th>Tipe</th><th>Nilai</th><th class="text-right">Min. belanja</th><th class="pl-4">Periode</th><th class="text-right">Dipakai</th><th class="pl-4">Status</th><th class="p-2"></th></tr>
+      <table class="panel table-clean overflow-hidden">
+        <thead>
+          <tr><th>Kode</th><th>Tipe</th><th>Nilai</th><th class="text-right">Min. belanja</th><th class="pl-4">Periode</th><th class="text-right">Dipakai</th><th class="pl-4">Status</th><th></th></tr>
         </thead>
         <tbody>
           {vouchers.items.map((v) => (
-            <tr class="border-b last:border-0">
-              <td class="p-2 font-mono">{v.code}</td>
+            <tr>
+              <td class="font-mono">{v.code}</td>
               <td>{voucherTypeLabel(v.type)}</td>
               <td>{value(v)}</td>
               <td class="text-right">{formatRupiah(v.minSubtotal)}</td>
               <td class="pl-4 text-xs">{formatDateTime(v.startsAt)} – {formatDateTime(v.endsAt)}</td>
               <td class="text-right">{v.usedCount} / {v.usageLimit ?? "∞"}</td>
               <td class="pl-4">{v.isActive ? "Aktif" : "Nonaktif"}</td>
-              <td class="space-x-3 whitespace-nowrap p-2 text-right">
-                <a href={`/vouchers/${v.id}`} class="underline">Ubah</a>
+              <td class="space-x-3 whitespace-nowrap text-right">
+                <a href={`/vouchers/${v.id}`} class="link">Ubah</a>
                 <DeleteButton
                   endpoint={`/api/admin/vouchers/${v.id}`}
                   confirmText={`Hapus voucher ${v.code}?`}

@@ -4,7 +4,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 import ReturnActions from "../../components/ReturnActions.svelte";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
-import { formatDateTime, returnStatusLabel, returnTimestampLabel } from "../../lib/labels";
+import { formatDateTime, returnStatusLabel, returnTimestampLabel, statusTone } from "../../lib/labels";
 
 const denied = guardAdmin(Astro);
 if (denied) return denied;
@@ -33,8 +33,8 @@ const times = ret ? (Object.entries(ret.timestamps).filter(([, v]) => v) as [str
     ret ? (
       <div class="max-w-3xl space-y-5">
         <div class="flex flex-wrap items-center gap-3 text-sm">
-          <span class="rounded bg-slate-100 px-2 py-1 font-medium">{returnStatusLabel(ret.status)}</span>
-          <a href={`/orders/${ret.orderId}`} class="underline">Order #{ret.orderId}</a>
+          <span class={`badge ${statusTone(ret.status)}`}>{returnStatusLabel(ret.status)}</span>
+          <a href={`/orders/${ret.orderId}`} class="link">Order #{ret.orderId}</a>
           <span>{ret.customerEmail}</span>
         </div>
 
@@ -45,13 +45,13 @@ const times = ret ? (Object.entries(ret.timestamps).filter(([, v]) => v) as [str
           client:load
         />
 
-        <div class="space-y-1 rounded border border-slate-200 bg-white p-4 text-sm">
+        <div class="panel space-y-1 p-5 text-sm">
           <p><span class="font-medium">Alasan:</span> {RETURN_REASON_LABELS[ret.reason] ?? ret.reason}</p>
           <p class="whitespace-pre-line">{ret.description}</p>
           {ret.adminNote && <p class="pt-2"><span class="font-medium">Catatan admin:</span> {ret.adminNote}</p>}
         </div>
 
-        <ul class="divide-y rounded border border-slate-200 bg-white text-sm">
+        <ul class="divide-y rounded border border-line bg-white text-sm">
           {ret.items.map((i) => <li class="p-2">{i.name} · {i.size.toUpperCase()} · {i.color} × {i.quantity}</li>)}
         </ul>
 
@@ -69,23 +69,23 @@ const times = ret ? (Object.entries(ret.timestamps).filter(([, v]) => v) as [str
 
         {ret.courier && <p class="text-sm">Pengiriman balik: {ret.courier} · Resi <span class="font-mono">{ret.trackingNumber}</span></p>}
 
-        <div class="space-y-1 rounded border border-slate-200 bg-white p-4 text-sm">
-          <h2 class="font-medium">Ringkasan order</h2>
+        <div class="panel space-y-1 p-5 text-sm">
+          <h2 class="text-lg font-bold">Ringkasan order</h2>
           <div class="flex justify-between"><span>Total order</span><span>{formatRupiah(ret.order.total)}</span></div>
           <div class="flex justify-between"><span>Bisa direfund</span><span>{formatRupiah(ret.order.refundableAmount)}</span></div>
           <div class="flex justify-between border-t pt-1 font-semibold"><span>Saran refund</span><span>{formatRupiah(ret.suggestedRefund)}</span></div>
         </div>
 
-        <ol class="space-y-1 border-l border-slate-300 pl-4 text-sm">
-          {times.map(([k, v]) => <li><span class="font-medium">{returnTimestampLabel(k)}</span> <span class="text-xs text-slate-500">{formatDateTime(v)}</span></li>)}
+        <ol class="space-y-1 border-l border-line pl-4 text-sm">
+          {times.map(([k, v]) => <li><span class="font-medium">{returnTimestampLabel(k)}</span> <span class="text-xs text-mist">{formatDateTime(v)}</span></li>)}
         </ol>
       </div>
     ) : error ? (
-      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      <p class="alert-error">{error}</p>
     ) : (
       <div class="py-12 text-center">
         <p class="text-lg">Retur tidak ditemukan</p>
-        <a href="/returns" class="mt-4 inline-block text-sm underline">Kembali ke daftar retur</a>
+        <a href="/returns" class="mt-4 inline-block text-sm link">Kembali ke daftar retur</a>
       </div>
     )
   }

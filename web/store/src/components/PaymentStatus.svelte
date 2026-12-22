@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ApiError, type PaymentStatus } from "@core/shared";
   import { clientApi } from "../lib/api";
+  import { paymentOutcome } from "../lib/paymentOutcome";
 
   let { orderId }: { orderId: number } = $props();
 
@@ -48,29 +49,31 @@
 {#if notFound}
   <p>Pesanan tidak ditemukan</p>
 {:else if !payment}
-  <p class="text-slate-500">{error || "Memeriksa pembayaran…"}</p>
-{:else if payment.status === "paid"}
-  <div role="status">
-    <p class="text-lg font-medium text-green-700">Pembayaran berhasil</p>
-    <a href="/orders/{orderId}" class="mt-3 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white">Lihat pesanan</a>
+  <p class="text-mist">{error || "Memeriksa pembayaran…"}</p>
+{:else if paymentOutcome(payment.status) === "success"}
+  <div role="status" class="panel max-w-md p-6">
+    <p class="font-display text-2xl font-bold text-ok">Pembayaran berhasil</p>
+    <p class="mt-1 text-sm text-mist">Pesanan Anda sedang kami siapkan.</p>
+    <a href="/orders/{orderId}" class="btn-primary mt-5">Lihat pesanan</a>
   </div>
-{:else if payment.status === "pending"}
-  <div role="status">
+{:else if paymentOutcome(payment.status) === "pending"}
+  <div role="status" class="panel max-w-md p-6">
     {#if done}
-      <p class="text-lg font-medium">Menunggu pembayaran</p>
-      <p class="mt-1 text-sm text-slate-500">Bayar sebelum {expiry(payment.expiresAt)}.</p>
+      <p class="font-display text-2xl font-bold">Menunggu pembayaran</p>
+      <p class="mt-1 text-sm text-mist">Bayar sebelum {expiry(payment.expiresAt)}.</p>
       {#if payment.redirectUrl}
-        <a href={payment.redirectUrl} class="mt-3 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white">Bayar sekarang</a>
+        <a href={payment.redirectUrl} class="btn-accent mt-5">Bayar sekarang</a>
       {/if}
     {:else}
-      <p class="text-slate-500">Memeriksa pembayaran…</p>
+      <p class="text-mist">Memeriksa pembayaran…</p>
     {/if}
   </div>
 {:else}
-  <div role="status">
-    <p class="text-lg font-medium text-red-700">
-      {payment.status === "expired" ? "Pembayaran kedaluwarsa" : "Pembayaran gagal"}, pesanan dibatalkan.
+  <div role="status" class="panel max-w-md p-6">
+    <p class="font-display text-2xl font-bold text-bad">
+      {paymentOutcome(payment.status) === "expired" ? "Pembayaran kedaluwarsa" : "Pembayaran gagal"}
     </p>
-    <a href="/cart" class="mt-3 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white">Ke keranjang</a>
+    <p class="mt-1 text-sm text-mist">Pesanan dibatalkan dan stok dikembalikan. Anda bisa memesan lagi dari keranjang.</p>
+    <a href="/cart" class="btn-primary mt-5">Ke keranjang</a>
   </div>
 {/if}

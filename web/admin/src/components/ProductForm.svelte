@@ -120,85 +120,85 @@
     loading = false;
   }
 
-  const field = "mt-1 block w-full rounded border border-slate-300 px-2 py-2 text-sm";
+  const field = "mt-1 block w-full rounded border border-line px-2 py-2 text-sm";
   const fe = (k: string) => errors[k];
 </script>
 
-<form class="max-w-4xl space-y-8" onsubmit={save}>
-  <section class="grid gap-4 sm:grid-cols-2">
-    <label class="text-sm sm:col-span-2">Nama<input bind:value={name} class={field} />{#if fe("name")}<span class="text-xs text-red-600">{fe("name")}</span>{/if}</label>
-    <label class="text-sm">Deskripsi singkat (maks 60)<input bind:value={shortDescription} class={field} />{#if fe("shortDescription")}<span class="text-xs text-red-600">{fe("shortDescription")}</span>{/if}</label>
-    <label class="text-sm">Kategori
+<form class="max-w-4xl space-y-6" onsubmit={save}>
+  <section class="panel grid gap-4 p-6 sm:grid-cols-2">
+    <label class="field-label sm:col-span-2">Nama<input bind:value={name} class={field} />{#if fe("name")}<span class="field-error">{fe("name")}</span>{/if}</label>
+    <label class="field-label">Deskripsi singkat (maks 60)<input bind:value={shortDescription} class={field} />{#if fe("shortDescription")}<span class="field-error">{fe("shortDescription")}</span>{/if}</label>
+    <label class="field-label">Kategori
       <select bind:value={categorySlug} class={field}>
         <option value="">Pilih kategori</option>
         {#each categories as c (c.id)}<option value={c.slug}>{c.name}</option>{/each}
       </select>
-      {#if fe("categorySlug")}<span class="text-xs text-red-600">{fe("categorySlug")}</span>{/if}
+      {#if fe("categorySlug")}<span class="field-error">{fe("categorySlug")}</span>{/if}
     </label>
-    <label class="text-sm sm:col-span-2">Deskripsi<textarea rows="5" bind:value={description} class={field}></textarea>{#if fe("description")}<span class="text-xs text-red-600">{fe("description")}</span>{/if}</label>
-    <label class="text-sm">Berat (gram)<input type="number" min="1" max="100000" bind:value={weightGrams} class={field} />{#if fe("weightGrams")}<span class="text-xs text-red-600">{fe("weightGrams")}</span>{/if}</label>
+    <label class="field-label sm:col-span-2">Deskripsi<textarea rows="5" bind:value={description} class={field}></textarea>{#if fe("description")}<span class="field-error">{fe("description")}</span>{/if}</label>
+    <label class="field-label">Berat (gram)<input type="number" min="1" max="100000" bind:value={weightGrams} class={field} />{#if fe("weightGrams")}<span class="field-error">{fe("weightGrams")}</span>{/if}</label>
   </section>
 
-  <section class="space-y-3">
-    <h2 class="font-medium">Ukuran dan warna</h2>
-    <div class="flex flex-wrap gap-3 text-sm">
+  <section class="panel space-y-4 p-6">
+    <h2 class="text-lg font-bold">Ukuran dan warna</h2>
+    <div class="flex flex-wrap gap-2 text-sm">
       {#each SIZES as s (s)}
-        <label class="flex items-center gap-1"><input type="checkbox" checked={sizes.includes(s)} disabled={locked("size", s)} onchange={(e) => toggle("size", s, e.currentTarget.checked)} />{s.toUpperCase()}</label>
+        <label class="chip cursor-pointer has-[:checked]:border-nila-900 has-[:checked]:bg-nila-900 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-nila-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"><input type="checkbox" class="sr-only" checked={sizes.includes(s)} disabled={locked("size", s)} onchange={(e) => toggle("size", s, e.currentTarget.checked)} />{s.toUpperCase()}</label>
       {/each}
     </div>
-    <div class="flex flex-wrap gap-3 text-sm">
+    <div class="flex flex-wrap gap-2 text-sm">
       {#each COLORS as c (c)}
-        <label class="flex items-center gap-1 capitalize"><input type="checkbox" checked={colors.includes(c)} disabled={locked("color", c)} onchange={(e) => toggle("color", c, e.currentTarget.checked)} />{c}</label>
+        <label class="chip cursor-pointer has-[:checked]:border-nila-900 has-[:checked]:bg-nila-900 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-nila-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 capitalize"><input type="checkbox" class="sr-only" checked={colors.includes(c)} disabled={locked("color", c)} onchange={(e) => toggle("color", c, e.currentTarget.checked)} />{c}</label>
       {/each}
     </div>
-    {#if editing}<p class="text-xs text-slate-500">Ukuran atau warna yang dipakai varian tersimpan terkunci. Hapus variannya dulu untuk melepasnya.</p>{/if}
+    {#if editing}<p class="text-xs text-mist">Ukuran atau warna yang dipakai varian tersimpan terkunci. Hapus variannya dulu untuk melepasnya.</p>{/if}
   </section>
 
   {#if colors.length}
-    <section class="space-y-3">
-      <h2 class="font-medium">Gambar per warna</h2>
-      {#if fe("images")}<p class="text-xs text-red-600">{fe("images")}</p>{/if}
+    <section class="panel space-y-4 p-6">
+      <h2 class="text-lg font-bold">Gambar per warna</h2>
+      {#if fe("images")}<p class="field-error">{fe("images")}</p>{/if}
       <div class="flex flex-wrap gap-4">
         {#each COLORS.filter((c) => colors.includes(c)) as c (c)}
           <div class="w-36 text-sm">
             <p class="mb-1 capitalize">{c}</p>
-            {#if images[c]}<img src={images[c]} alt="Gambar {c}" width="144" height="144" class="h-36 w-36 rounded object-cover" />{:else}<div class="h-36 w-36 rounded bg-slate-100"></div>{/if}
+            {#if images[c]}<img src={images[c]} alt="Gambar {c}" width="144" height="144" class="h-36 w-36 rounded object-cover" />{:else}<div class="h-36 w-36 rounded bg-nila-50"></div>{/if}
             <input type="file" accept="image/*" disabled={uploading[c]} onchange={(e) => upload(c, e)} class="mt-1 block w-full text-xs" />
-            {#if uploading[c]}<p class="text-xs text-slate-500" role="status">Mengunggah…</p>{/if}
-            {#if fe(`image:${c}`)}<p class="text-xs text-red-600">{fe(`image:${c}`)}</p>{/if}
+            {#if uploading[c]}<p class="text-xs text-mist" role="status">Mengunggah…</p>{/if}
+            {#if fe(`image:${c}`)}<p class="field-error">{fe(`image:${c}`)}</p>{/if}
           </div>
         {/each}
       </div>
     </section>
   {/if}
 
-  <section class="space-y-3">
-    <h2 class="font-medium">Varian</h2>
-    {#if fe("variants")}<p class="text-xs text-red-600">{fe("variants")}</p>{/if}
+  <section class="panel space-y-4 p-6">
+    <h2 class="text-lg font-bold">Varian</h2>
+    {#if fe("variants")}<p class="field-error">{fe("variants")}</p>{/if}
     {#if rows.length === 0}
-      <p class="text-sm text-slate-500">Pilih ukuran dan warna untuk membuat matriks varian.</p>
+      <p class="text-sm text-mist">Pilih ukuran dan warna untuk membuat matriks varian.</p>
     {:else}
       <div class="flex flex-wrap items-end gap-2 text-sm">
-        <label>Harga sama untuk semua<input type="number" min="1" bind:value={samePrice} class="mt-1 block w-40 rounded border border-slate-300 px-2 py-1" /></label>
-        <button type="button" onclick={() => (rows = applySamePrice(rows, samePrice))} class="rounded border border-slate-900 px-3 py-1">Isi harga yang sama untuk semua varian</button>
+        <label>Harga sama untuk semua<input type="number" min="1" bind:value={samePrice} class="mt-1 block w-40 field" /></label>
+        <button type="button" onclick={() => (rows = applySamePrice(rows, samePrice))} class="btn-ghost">Isi harga yang sama untuk semua varian</button>
       </div>
       <table class="w-full text-left text-sm">
-        <thead class="border-b text-slate-500"><tr><th class="py-1">Varian</th><th>SKU</th><th>Harga</th><th>Stok</th><th></th></tr></thead>
+        <thead><tr><th class="py-1">Varian</th><th>SKU</th><th>Harga</th><th>Stok</th><th></th></tr></thead>
         <tbody>
           {#each rows as r (r.size + "/" + r.color)}
             {@const k = `variant:${r.size}:${r.color}:`}
             <tr class="border-b align-top">
               <td class="py-1 capitalize">{r.size.toUpperCase()} · {r.color}</td>
-              <td><input bind:value={r.sku} aria-label="SKU {r.size} {r.color}" class="w-44 rounded border border-slate-300 px-2 py-1 font-mono" />{#if fe(k + "sku")}<p class="text-xs text-red-600">{fe(k + "sku")}</p>{/if}</td>
-              <td><input type="number" min="1" bind:value={r.price} aria-label="Harga {r.size} {r.color}" class="w-32 rounded border border-slate-300 px-2 py-1" />{#if fe(k + "price")}<p class="text-xs text-red-600">{fe(k + "price")}</p>{/if}</td>
+              <td><input bind:value={r.sku} aria-label="SKU {r.size} {r.color}" class="w-44 font-mono field" />{#if fe(k + "sku")}<p class="field-error">{fe(k + "sku")}</p>{/if}</td>
+              <td><input type="number" min="1" bind:value={r.price} aria-label="Harga {r.size} {r.color}" class="w-32 field" />{#if fe(k + "price")}<p class="field-error">{fe(k + "price")}</p>{/if}</td>
               <td>
                 {#if r.id !== undefined}
-                  <span>{r.stock}</span> <span class="text-xs text-slate-500">(ubah di halaman Stok)</span>
+                  <span>{r.stock}</span> <span class="text-xs text-mist">(ubah di halaman Stok)</span>
                 {:else}
-                  <input type="number" min="0" bind:value={r.stock} aria-label="Stok {r.size} {r.color}" class="w-24 rounded border border-slate-300 px-2 py-1" />{#if fe(k + "stock")}<p class="text-xs text-red-600">{fe(k + "stock")}</p>{/if}
+                  <input type="number" min="0" bind:value={r.stock} aria-label="Stok {r.size} {r.color}" class="w-24 field" />{#if fe(k + "stock")}<p class="field-error">{fe(k + "stock")}</p>{/if}
                 {/if}
               </td>
-              <td class="text-right">{#if r.id !== undefined}<button type="button" onclick={() => removeVariant(r)} class="text-red-600 underline">Hapus</button>{/if}</td>
+              <td class="text-right">{#if r.id !== undefined}<button type="button" onclick={() => removeVariant(r)} class="text-bad link">Hapus</button>{/if}</td>
             </tr>
           {/each}
         </tbody>
@@ -207,10 +207,10 @@
   </section>
 
   <div>
-    <button type="submit" disabled={loading || Object.values(uploading).some(Boolean)} class="rounded bg-slate-900 px-5 py-2 text-sm text-white disabled:cursor-not-allowed disabled:bg-slate-300">
+    <button type="submit" disabled={loading || Object.values(uploading).some(Boolean)} class="btn-primary">
       {loading ? "Menyimpan…" : editing ? "Simpan perubahan" : "Buat produk"}
     </button>
-    <a href="/products" class="ml-3 text-sm underline">Batal</a>
-    {#if message}<p class="mt-2 text-sm text-red-600" role="alert">{message}</p>{/if}
+    <a href="/products" class="ml-3 text-sm link">Batal</a>
+    {#if message}<p class="mt-2 text-sm text-bad" role="alert">{message}</p>{/if}
   </div>
 </form>

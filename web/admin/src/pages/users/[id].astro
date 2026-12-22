@@ -32,13 +32,13 @@ if (/^[A-Za-z0-9_]{1,100}$/.test(id)) {
   {
     user ? (
       <div class="max-w-xl space-y-4">
-        <dl class="grid grid-cols-[8rem_1fr] gap-2 rounded border border-slate-200 bg-white p-4 text-sm">
-          <dt class="text-slate-500">Nama</dt><dd>{user.firstName} {user.lastName}</dd>
-          <dt class="text-slate-500">Username</dt><dd>{user.username}</dd>
-          <dt class="text-slate-500">Email</dt><dd>{user.email}</dd>
-          <dt class="text-slate-500">Peran</dt><dd>{user.admin ? "Admin" : "Pelanggan"}</dd>
-          <dt class="text-slate-500">Dibuat</dt><dd>{formatDateTime(user.createdAt)}</dd>
-          <dt class="text-slate-500">ID</dt><dd class="font-mono text-xs">{user.id}</dd>
+        <dl class="grid grid-cols-[8rem_1fr] gap-2 panel p-4 text-sm">
+          <dt class="text-mist">Nama</dt><dd>{user.firstName} {user.lastName}</dd>
+          <dt class="text-mist">Username</dt><dd>{user.username}</dd>
+          <dt class="text-mist">Email</dt><dd>{user.email}</dd>
+          <dt class="text-mist">Peran</dt><dd>{user.admin ? "Admin" : "Pelanggan"}</dd>
+          <dt class="text-mist">Dibuat</dt><dd>{formatDateTime(user.createdAt)}</dd>
+          <dt class="text-mist">ID</dt><dd class="font-mono text-xs">{user.id}</dd>
         </dl>
         <div class="text-sm">
           <DeleteButton
@@ -49,15 +49,15 @@ if (/^[A-Za-z0-9_]{1,100}$/.test(id)) {
             redirectTo="/users"
             client:load
           />
-          <a href="/users" class="ml-4 underline">Kembali</a>
+          <a href="/users" class="ml-4 link">Kembali</a>
         </div>
       </div>
     ) : error ? (
-      <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      <p class="alert-error">{error}</p>
     ) : (
       <div class="py-12 text-center">
         <p class="text-lg">User tidak ditemukan</p>
-        <a href="/users" class="mt-4 inline-block text-sm underline">Kembali ke daftar user</a>
+        <a href="/users" class="mt-4 inline-block text-sm link">Kembali ke daftar user</a>
       </div>
     )
   }

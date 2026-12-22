@@ -8,14 +8,14 @@
   const image = $derived((color && product.images[color]) || Object.values(product.images)[0] || "");
 </script>
 
-<div class="grid gap-8 md:grid-cols-2">
-  <div class="aspect-square bg-slate-100">
+<div class="grid gap-8 md:grid-cols-[1.1fr_1fr] md:gap-12">
+  <div class="aspect-[4/5] overflow-hidden rounded-sm bg-nila-50 md:sticky md:top-24 md:self-start">
     {#if image}<img src={image} alt={product.name} class="h-full w-full object-cover" />{/if}
   </div>
   <div>
-    <h1 class="text-2xl font-semibold">{product.name}</h1>
-    <p class="mt-1 text-slate-500">{product.shortDescription}</p>
+    <h1 class="font-display text-4xl font-extrabold tracking-tight">{product.name}</h1>
+    <p class="mt-2 text-mist">{product.shortDescription}</p>
     <div class="mt-6"><VariantPicker {product} onColor={(c) => (color = c)} /></div>
-    <p class="mt-8 whitespace-pre-line text-sm text-slate-700">{product.description}</p>
+    <p class="mt-8 max-w-prose whitespace-pre-line text-sm leading-relaxed text-ink">{product.description}</p>
   </div>
 </div>

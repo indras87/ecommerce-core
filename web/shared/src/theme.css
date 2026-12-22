@@ -1,0 +1,157 @@
+/*
+ * Tema bersama store dan admin ("Nila"): biru nila pewarna batik, kunyit sebagai aksen,
+ * kertas putih dingin. Warna aksen dipakai hemat: aksi utama dan penanda penting saja.
+ */
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/instrument-sans";
+
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f8f8fb;
+  --color-ink: #161b33;
+  --color-mist: #5d6485;
+  --color-line: #dfe2ee;
+
+  --color-nila-50: #eef0fa;
+  --color-nila-100: #dde1f4;
+  --color-nila-600: #2c3a8c;
+  --color-nila-700: #222e75;
+  --color-nila-800: #1b2560;
+  --color-nila-900: #141b47;
+
+  --color-kunyit-100: #fff1c9;
+  --color-kunyit-300: #f7cf6b;
+  --color-kunyit-400: #f5b82e;
+  --color-kunyit-700: #7a5300;
+
+  --color-ok: #1b7a4b;
+  --color-bad: #b4281e;
+  --color-bad-soft: #fdecea;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-nila-600);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-kunyit-300);
+  }
+}
+
+/* Tombol dasar: @utility agar bisa di-@apply oleh varian di bawah. */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+  /* Tombol */
+  .btn-primary {
+    @apply btn bg-nila-900 text-white hover:bg-nila-700;
+  }
+  .btn-accent {
+    @apply btn bg-kunyit-400 text-ink hover:bg-kunyit-300;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-white text-ink hover:border-nila-600;
+  }
+  .btn-danger {
+    @apply btn border border-bad bg-white text-bad hover:bg-bad-soft;
+  }
+  .btn-sm {
+    @apply px-3.5 py-1.5;
+  }
+
+  /* Formulir */
+  .field {
+    @apply rounded-md border border-line bg-white px-3 py-2.5 text-sm font-normal text-ink placeholder:text-mist/70 focus:border-nila-600;
+  }
+  .field-label {
+    @apply mb-1 block text-sm font-medium text-ink;
+  }
+  .field-error {
+    @apply mt-1 text-xs text-bad;
+  }
+  .alert-error {
+    @apply rounded-md border border-bad/30 bg-bad-soft p-3 text-sm text-bad;
+  }
+  .alert-ok {
+    @apply rounded-md border border-ok/30 bg-ok/10 p-3 text-sm text-ok;
+  }
+
+  /* Penanda */
+  .chip {
+    @apply inline-flex items-center rounded-full border border-line bg-white px-4 py-1.5 text-sm transition-colors hover:border-nila-600;
+  }
+  .chip-on {
+    @apply border-nila-900 bg-nila-900 text-white hover:border-nila-900;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full bg-nila-50 px-2.5 py-0.5 text-xs font-medium text-nila-700;
+  }
+  .badge-warn {
+    @apply bg-kunyit-100 text-kunyit-700;
+  }
+  .badge-ok {
+    @apply bg-ok/10 text-ok;
+  }
+  .badge-bad {
+    @apply bg-bad-soft text-bad;
+  }
+
+  /* Permukaan dan teks */
+  .panel {
+    @apply rounded-lg border border-line bg-white;
+  }
+  .page-title {
+    @apply mb-6 font-display text-3xl font-bold tracking-tight;
+  }
+  .price {
+    @apply font-display font-semibold tabular-nums;
+  }
+  .muted {
+    @apply text-mist;
+  }
+  .link {
+    @apply font-medium text-nila-700 underline decoration-nila-700/30 underline-offset-4 hover:decoration-nila-700;
+  }
+
+  /* Tabel data (admin) */
+  .table-clean {
+    @apply w-full text-left text-sm;
+  }
+  .table-clean thead {
+    @apply border-b border-line text-mist;
+  }
+  .table-clean th {
+    @apply px-3 py-2 font-medium;
+  }
+  .table-clean td {
+    @apply px-3 py-3;
+  }
+  .table-clean tbody tr {
+    @apply border-b border-line/70 last:border-0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

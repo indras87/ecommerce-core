@@ -16,14 +16,14 @@ const sorts = [
 ];
 ---
 
-<form method="get" class="mb-6 flex flex-wrap gap-3">
-  <input type="search" name="search" value={search} placeholder="Cari produk" maxlength="100" class="min-w-48 flex-1 rounded border border-slate-300 px-3 py-2 text-sm" />
-  <select name="category" class="rounded border border-slate-300 px-3 py-2 text-sm">
+<form method="get" class="mb-8 flex flex-wrap gap-3">
+  <input type="search" name="search" value={search} placeholder="Cari produk" maxlength="100" aria-label="Cari produk" class="field min-w-48 flex-1" />
+  <select name="category" aria-label="Kategori" class="field">
     <option value="">Semua kategori</option>
     {categories.map((c) => <option value={c.slug} selected={c.slug === category}>{c.name}</option>)}
   </select>
-  <select name="sort" class="rounded border border-slate-300 px-3 py-2 text-sm">
+  <select name="sort" aria-label="Urutkan" class="field">
     {sorts.map((s) => <option value={s.value} selected={s.value === sort}>{s.label}</option>)}
   </select>
-  <button type="submit" class="rounded bg-slate-900 px-4 py-2 text-sm text-white">Terapkan</button>
+  <button type="submit" class="btn-primary">Terapkan</button>
 </form>

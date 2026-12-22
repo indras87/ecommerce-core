@@ -6,12 +6,13 @@ const { events } = Astro.props as { events: OrderEvent[] };
 const sorted = [...events].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 ---
 
-<ol class="space-y-2 border-l border-slate-300 pl-4 text-sm">
+<ol class="ml-1.5 space-y-4 border-l border-line pl-5 text-sm">
   {
-    sorted.map((e) => (
-      <li>
+    sorted.map((e, i) => (
+      <li class="relative">
+        <span class:list={["absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-white", i === sorted.length - 1 ? "bg-kunyit-400" : "bg-nila-600"]} />
         <p class="font-medium">{eventLabel(e.type)}</p>
-        <p class="text-xs text-slate-500">{formatDateTime(e.createdAt)}</p>
+        <p class="text-xs text-mist">{formatDateTime(e.createdAt)}</p>
       </li>
     ))
   }

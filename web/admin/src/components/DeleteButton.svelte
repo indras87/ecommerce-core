@@ -29,5 +29,5 @@
   }
 </script>
 
-<button type="button" disabled={loading} onclick={remove} class="text-red-600 underline disabled:opacity-50">{label}</button>
-{#if message}<span class="ml-2 text-xs text-red-600" role="alert">{message}</span>{/if}
+<button type="button" disabled={loading} onclick={remove} class="text-bad link disabled:opacity-50">{label}</button>
+{#if message}<span class="ml-2 text-xs text-bad" role="alert">{message}</span>{/if}

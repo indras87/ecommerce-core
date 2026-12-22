@@ -28,18 +28,18 @@
 </script>
 
 <div>
-  <p class="mb-1 text-sm font-medium">Foto (maksimal {MAX_PHOTOS})</p>
+  <p class="field-label">Foto (maksimal {MAX_PHOTOS})</p>
   <div class="flex flex-wrap gap-2">
     {#each urls as url, i (url)}
       <div class="relative h-20 w-20">
-        <img src={url} alt="Foto retur {i + 1}" class="h-full w-full rounded object-cover" />
-        <button type="button" aria-label="Hapus foto {i + 1}" class="absolute -right-1 -top-1 h-5 w-5 rounded-full bg-slate-900 text-xs text-white" onclick={() => (urls = urls.filter((u) => u !== url))}>×</button>
+        <img src={url} alt="Foto retur {i + 1}" class="h-full w-full rounded-md object-cover" />
+        <button type="button" aria-label="Hapus foto {i + 1}" class="absolute -right-1 -top-1 h-5 w-5 rounded-full bg-nila-900 text-xs text-white" onclick={() => (urls = urls.filter((u) => u !== url))}>×</button>
       </div>
     {/each}
   </div>
   {#if urls.length < MAX_PHOTOS}
-    <input type="file" accept="image/*" multiple disabled={uploading} onchange={onPick} class="mt-2 block text-sm" />
+    <input type="file" accept="image/*" multiple disabled={uploading} onchange={onPick} class="mt-2 block text-sm file:mr-3 file:rounded-md file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:border-nila-600" />
   {/if}
-  {#if uploading}<p class="mt-1 text-sm text-slate-500" role="status">Mengunggah…</p>{/if}
-  {#if error}<p class="mt-1 text-sm text-red-600" role="alert">{error}</p>{/if}
+  {#if uploading}<p class="mt-1 text-sm text-mist" role="status">Mengunggah…</p>{/if}
+  {#if error}<p class="mt-1 text-sm text-bad" role="alert">{error}</p>{/if}
 </div>

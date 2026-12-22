@@ -122,76 +122,78 @@
 </script>
 
 {#if !ready}
-  <p class="text-slate-500">Memuat…</p>
+  <p class="text-mist">Memuat…</p>
 {:else if lines.length === 0}
-  <div class="py-12 text-center">
-    <p class="text-slate-500">Keranjang Anda kosong.</p>
-    <a href="/cart" class="mt-4 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white">Ke keranjang</a>
+  <div class="panel mx-auto max-w-md px-6 py-14 text-center">
+    <p class="font-display text-xl font-bold">Keranjang masih kosong</p>
+    <p class="mt-2 text-sm text-mist">Tambahkan produk dulu sebelum checkout.</p>
+    <a href="/cart" class="btn-primary mt-6">Ke keranjang</a>
   </div>
 {:else}
-  <div class="grid gap-8 md:grid-cols-[1fr_20rem]">
+  <div class="grid items-start gap-8 lg:grid-cols-[1fr_21rem]">
     <div class="space-y-6">
       <form
-        class="grid gap-3 sm:grid-cols-2"
+        class="panel grid gap-4 p-5 sm:grid-cols-2"
         onsubmit={(e) => {
           e.preventDefault();
           loadRates();
         }}
       >
+        <h2 class="text-lg font-bold sm:col-span-2">Alamat pengiriman</h2>
         {#each fields as f (f.key)}
-          <label class={["text-sm", f.key === "address" ? "sm:col-span-2" : ""]}>
+          <label class={["field-label", f.key === "address" ? "sm:col-span-2" : ""]}>
             {f.label}
             <input
               type={f.type ?? "text"}
               bind:value={address[f.key]}
               aria-invalid={!!errors[f.key]}
-              class="mt-1 w-full rounded border border-slate-300 px-2 py-2"
+              class="field mt-1 w-full font-normal"
             />
-            {#if errors[f.key]}<span class="text-xs text-red-600">{errors[f.key]}</span>{/if}
+            {#if errors[f.key]}<span class="field-error block">{errors[f.key]}</span>{/if}
           </label>
         {/each}
         <div class="sm:col-span-2">
-          <button type="submit" disabled={loading} class="rounded border border-slate-900 px-4 py-2 text-sm disabled:opacity-50">Cek ongkir</button>
+          <button type="submit" disabled={loading} class="btn-ghost">Cek ongkir</button>
         </div>
       </form>
 
       {#if rates.length}
-        <fieldset class="space-y-2">
-          <legend class="mb-1 text-sm font-medium">Pengiriman</legend>
+        <fieldset class="panel space-y-2 p-5">
+          <legend class="float-left mb-3 w-full text-lg font-bold">Pengiriman</legend>
           {#each rates as r (r.courier + r.service)}
-            <label class="flex items-center gap-2 rounded border border-slate-200 p-2 text-sm">
-              <input type="radio" name="rate" checked={rateKey === `${r.courier}|${r.service}`} onchange={() => pickRate(`${r.courier}|${r.service}`)} />
+            <label class={["flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm transition-colors", rateKey === `${r.courier}|${r.service}` ? "border-nila-900 bg-nila-50" : "border-line hover:border-nila-600"]}>
+              <input type="radio" name="rate" class="accent-nila-900" checked={rateKey === `${r.courier}|${r.service}`} onchange={() => pickRate(`${r.courier}|${r.service}`)} />
               <span>{r.courier} {r.service} · {r.estimatedDays} hari</span>
-              <span class="ml-auto">{formatRupiah(r.price)}</span>
+              <span class="price ml-auto">{formatRupiah(r.price)}</span>
             </label>
           {/each}
         </fieldset>
 
-        <div>
-          <label class="text-sm font-medium" for="voucher">Voucher</label>
-          <div class="mt-1 flex gap-2">
-            <input id="voucher" bind:value={voucherInput} disabled={!rate} placeholder={rate ? "Kode voucher" : "Pilih pengiriman dulu"} class="w-48 rounded border border-slate-300 px-2 py-2 text-sm uppercase" />
-            <button type="button" disabled={!rate || !voucherInput.trim()} onclick={applyVoucher} class="rounded border border-slate-900 px-4 py-2 text-sm disabled:opacity-50">Pakai</button>
+        <div class="panel p-5">
+          <label class="text-lg font-bold" for="voucher">Voucher</label>
+          <div class="mt-3 flex gap-2">
+            <input id="voucher" bind:value={voucherInput} disabled={!rate} placeholder={rate ? "Kode voucher" : "Pilih pengiriman dulu"} class="field w-48 uppercase" />
+            <button type="button" disabled={!rate || !voucherInput.trim()} onclick={applyVoucher} class="btn-ghost">Pakai</button>
           </div>
-          {#if voucherError}<p class="mt-1 text-sm text-red-600">{voucherError}</p>{/if}
-          {#if preview}<p class="mt-1 text-sm text-green-700">Voucher {preview.code} dipakai.</p>{/if}
+          {#if voucherError}<p class="mt-1 text-sm text-bad">{voucherError}</p>{/if}
+          {#if preview}<p class="mt-1 text-sm text-ok">Voucher {preview.code} dipakai.</p>{/if}
         </div>
       {/if}
     </div>
 
-    <aside class="h-fit space-y-2 rounded border border-slate-200 p-4 text-sm">
-      <h2 class="font-medium">Ringkasan</h2>
-      <div class="flex justify-between"><span>Subtotal</span><span>{formatRupiah(subtotal(lines))}</span></div>
-      {#if itemDiscount}<div class="flex justify-between text-green-700"><span>Diskon barang</span><span>-{formatRupiah(itemDiscount)}</span></div>{/if}
-      <div class="flex justify-between"><span>Ongkir</span><span>{rate ? formatRupiah(rate.price) : "-"}</span></div>
-      {#if shippingDiscount}<div class="flex justify-between text-green-700"><span>Diskon ongkir</span><span>-{formatRupiah(shippingDiscount)}</span></div>{/if}
-      <div class="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>{formatRupiah(total)}</span></div>
-      <button type="button" disabled={!rate || loading} onclick={pay} class="mt-2 w-full rounded bg-slate-900 px-4 py-2 text-white disabled:cursor-not-allowed disabled:bg-slate-300">
+    <aside class="panel space-y-2.5 p-5 text-sm lg:sticky lg:top-24">
+      <h2 class="mb-1 text-lg font-bold">Ringkasan</h2>
+      <div class="flex justify-between"><span class="text-mist">Subtotal</span><span class="tabular-nums">{formatRupiah(subtotal(lines))}</span></div>
+      {#if itemDiscount}<div class="flex justify-between text-ok"><span>Diskon barang</span><span>-{formatRupiah(itemDiscount)}</span></div>{/if}
+      <div class="flex justify-between"><span class="text-mist">Ongkir</span><span class="tabular-nums">{rate ? formatRupiah(rate.price) : "-"}</span></div>
+      {#if shippingDiscount}<div class="flex justify-between text-ok"><span>Diskon ongkir</span><span>-{formatRupiah(shippingDiscount)}</span></div>{/if}
+      <div class="flex items-baseline justify-between border-t border-line pt-3"><span class="font-semibold">Total</span><span class="price text-xl">{formatRupiah(total)}</span></div>
+      <button type="button" disabled={!rate || loading} onclick={pay} class="btn-accent mt-2 w-full py-3 text-base">
         {loading ? "Memproses…" : "Bayar"}
       </button>
-      {#if message}<p class="text-red-600" role="alert">{message}</p>{/if}
+      {#if message}<p class="text-bad" role="alert">{message}</p>{/if}
       {#if shortages.length}
-        <ul class="list-disc pl-5 text-red-600">{#each shortages as s (s)}<li>{s}</li>{/each}</ul>
+        <ul class="list-disc pl-5 text-bad">{#each shortages as s (s)}<li>{s}</li>{/each}</ul>
         <a href="/cart" class="underline">Kembali ke keranjang</a>
       {/if}
     </aside>

@@ -4,7 +4,7 @@ import Layout from "../../layouts/Layout.astro";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { requireUser } from "../../lib/auth";
-import { formatDateTime, orderStatusLabel } from "../../lib/labels";
+import { formatDateTime, orderStatusLabel, statusTone } from "../../lib/labels";
 
 const denied = requireUser(Astro);
 if (denied) return denied;
@@ -23,31 +23,34 @@ try {
 ---
 
 <Layout title="Pesanan saya">
-  <h1 class="mb-4 text-2xl font-semibold">Pesanan saya</h1>
-  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  <h1 class="page-title">Pesanan saya</h1>
+  {error && <p class="alert-error">{error}</p>}
   {
     !error && orders.items.length === 0 ? (
-      <div class="py-12 text-center">
-        <p class="text-slate-500">Belum ada pesanan.</p>
-        <a href="/products" class="mt-4 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white">Lihat produk</a>
+      <div class="panel mx-auto max-w-md px-6 py-14 text-center">
+        <p class="font-display text-xl font-bold">Belum ada pesanan</p>
+        <p class="mt-2 text-sm text-mist">Pesanan Anda akan muncul di sini setelah checkout.</p>
+        <a href="/products" class="btn-primary mt-6">Lihat produk</a>
       </div>
     ) : (
-      <table class="w-full text-left text-sm">
-        <thead class="border-b text-slate-500">
-          <tr><th class="py-2">Pesanan</th><th>Tanggal</th><th>Status</th><th class="text-right">Total</th><th></th></tr>
+      <div class="panel overflow-x-auto">
+      <table class="table-clean">
+        <thead>
+          <tr><th>Pesanan</th><th>Tanggal</th><th>Status</th><th class="text-right">Total</th><th></th></tr>
         </thead>
         <tbody>
           {orders.items.map((o) => (
-            <tr class="border-b">
-              <td class="py-2">#{o.id}</td>
+            <tr>
+              <td class="font-medium">#{o.id}</td>
               <td>{formatDateTime(o.createdAt)}</td>
-              <td>{orderStatusLabel(o.status)}</td>
-              <td class="text-right">{formatRupiah(o.total)}</td>
-              <td class="text-right"><a href={`/orders/${o.id}`} class="underline">Detail</a></td>
+              <td><span class={`badge ${statusTone(o.status)}`}>{orderStatusLabel(o.status)}</span></td>
+              <td class="price text-right">{formatRupiah(o.total)}</td>
+              <td class="text-right"><a href={`/orders/${o.id}`} class="link">Detail</a></td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     )
   }
   <Pagination page={page} total={orders.total} pageSize={PAGE_SIZE} path="/orders" query={new URLSearchParams()} />

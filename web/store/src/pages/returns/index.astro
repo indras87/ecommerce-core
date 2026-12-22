@@ -4,7 +4,7 @@ import Layout from "../../layouts/Layout.astro";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { requireUser } from "../../lib/auth";
-import { formatDateTime, returnStatusLabel } from "../../lib/labels";
+import { formatDateTime, returnStatusLabel, statusTone } from "../../lib/labels";
 
 const denied = requireUser(Astro);
 if (denied) return denied;
@@ -23,29 +23,35 @@ try {
 ---
 
 <Layout title="Retur saya">
-  <h1 class="mb-4 text-2xl font-semibold">Retur saya</h1>
-  {error && <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  <h1 class="page-title">Retur saya</h1>
+  {error && <p class="alert-error">{error}</p>}
   {
     !error && returns.items.length === 0 ? (
-      <p class="py-12 text-center text-slate-500">Belum ada retur.</p>
+      <div class="panel mx-auto max-w-md px-6 py-14 text-center">
+        <p class="font-display text-xl font-bold">Belum ada retur</p>
+        <p class="mt-2 text-sm text-mist">Ajukan retur dari halaman detail pesanan yang sudah diterima.</p>
+        <a href="/orders" class="btn-ghost mt-6">Lihat pesanan</a>
+      </div>
     ) : (
-      <table class="w-full text-left text-sm">
-        <thead class="border-b text-slate-500">
-          <tr><th class="py-2">Retur</th><th>Pesanan</th><th>Alasan</th><th>Status</th><th>Tanggal</th><th></th></tr>
+      <div class="panel overflow-x-auto">
+      <table class="table-clean">
+        <thead>
+          <tr><th>Retur</th><th>Pesanan</th><th>Alasan</th><th>Status</th><th>Tanggal</th><th></th></tr>
         </thead>
         <tbody>
           {returns.items.map((r) => (
-            <tr class="border-b">
-              <td class="py-2">#{r.id}</td>
-              <td><a href={`/orders/${r.orderId}`} class="underline">#{r.orderId}</a></td>
+            <tr>
+              <td class="font-medium">#{r.id}</td>
+              <td><a href={`/orders/${r.orderId}`} class="link">#{r.orderId}</a></td>
               <td>{RETURN_REASON_LABELS[r.reason] ?? r.reason}</td>
-              <td>{returnStatusLabel(r.status)}</td>
+              <td><span class={`badge ${statusTone(r.status)}`}>{returnStatusLabel(r.status)}</span></td>
               <td>{formatDateTime(r.createdAt)}</td>
-              <td class="text-right"><a href={`/returns/${r.id}`} class="underline">Detail</a></td>
+              <td class="text-right"><a href={`/returns/${r.id}`} class="link">Detail</a></td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     )
   }
   <Pagination page={page} total={returns.total} pageSize={PAGE_SIZE} path="/returns" query={new URLSearchParams()} />
