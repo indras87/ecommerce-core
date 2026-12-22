@@ -61,13 +61,13 @@ query.delete("page");
           <h2 class="mb-2 font-medium">Riwayat pergerakan</h2>
           {movements.items.length === 0 ? <p class="text-sm text-slate-500">Belum ada riwayat.</p> : (
             <table class="w-full rounded border border-slate-200 bg-white text-left text-sm">
-              <thead class="border-b text-slate-500"><tr><th class="p-2">Waktu</th><th class="text-right">Perubahan</th><th>Alasan</th><th class="text-right">Stok setelah</th><th class="pl-4">Catatan</th><th>Terkait</th></tr></thead>
+              <thead class="border-b text-slate-500"><tr><th class="p-2">Waktu</th><th class="text-right">Perubahan</th><th class="pl-4">Alasan</th><th class="text-right">Stok setelah</th><th class="pl-4">Catatan</th><th>Terkait</th></tr></thead>
               <tbody>
                 {movements.items.map((m) => (
                   <tr class="border-b last:border-0">
                     <td class="p-2">{formatDateTime(m.createdAt)}</td>
                     <td class:list={["text-right", m.delta < 0 ? "text-red-600" : "text-green-700"]}>{m.delta > 0 ? `+${m.delta}` : m.delta}</td>
-                    <td>{movementReasonLabel(m.reason)}</td>
+                    <td class="pl-4">{movementReasonLabel(m.reason)}</td>
                     <td class="text-right">{m.stockAfter}</td>
                     <td class="pl-4">{m.note ?? "-"}</td>
                     <td>

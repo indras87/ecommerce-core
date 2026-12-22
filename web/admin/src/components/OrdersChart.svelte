@@ -18,10 +18,13 @@
           { label: "Berhasil", data: points.map((p) => p.successful), backgroundColor: "#0f172a" },
         ],
       },
-      options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
     });
     return () => chart.destroy();
   });
 </script>
 
-<canvas bind:this={canvas} aria-label="Grafik order 6 bulan terakhir" role="img"></canvas>
+<!-- Chart.js mengukur induk; astro-island berukuran 0, jadi canvas dibungkus div berukuran tetap. -->
+<div class="relative h-64 w-full">
+  <canvas bind:this={canvas} aria-label="Grafik order 6 bulan terakhir" role="img"></canvas>
+</div>
