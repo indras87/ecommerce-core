@@ -1,7 +1,7 @@
 ---
-const { class: cls } = Astro.props as { class?: string };
+const { class: cls, ...rest } = Astro.props as { class?: string; "data-kawung"?: boolean };
 ---
 
-<svg viewBox="0 0 100 100" aria-hidden="true" class={cls} fill="currentColor">
+<svg viewBox="0 0 100 100" aria-hidden="true" class={cls} {...rest} fill="currentColor">
   {[0, 90, 180, 270].map((r) => <path d="M0 0a46 46 0 0 1 46 46A46 46 0 0 1 0 0z" transform={`rotate(${r} 50 50)`} />)}
 </svg>

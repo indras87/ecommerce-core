@@ -1,0 +1,16 @@
+---
+// Truk pengiriman untuk jalur di beranda; roda diputar oleh scripts/story.ts.
+---
+
+<svg data-truck viewBox="0 0 84 40" width="84" height="40" aria-hidden="true" class="absolute bottom-0 left-0 lg:h-15 lg:w-31.5">
+  <rect x="1" y="3" width="50" height="28" rx="2" class="fill-kunyit-400" />
+  <path d="M53 10h15.5a3 3 0 0 1 2.5 1.3L79.4 20a4 4 0 0 1 .6 2.1V29a2 2 0 0 1-2 2H53z" class="fill-nila-900" />
+  <path d="M58 14h9.6l5 7H58z" class="fill-nila-100" />
+  <rect x="1" y="29" width="78" height="3" class="fill-nila-900" />
+  {[15, 65].map((x) => (
+    <g data-wheel>
+      <circle cx={x} cy="32" r="7.5" class="fill-nila-900" />
+      <path d={`M${x} 27.5v9M${x - 4.5} 32h9`} class="stroke-white" stroke-width="1.75" />
+    </g>
+  ))}
+</svg>

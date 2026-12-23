@@ -1,16 +1,15 @@
 ---
-import { ApiError, type Page, type ProductSummary } from "@core/shared";
+import { ApiError, formatRupiah, formatPriceRange, type Page, type ProductSummary } from "@core/shared";
 import Layout from "../layouts/Layout.astro";
+import LookSlider from "../components/LookSlider.svelte";
 import Kawung from "../components/Kawung.astro";
+import Truck from "../components/Truck.astro";
 import ProductGrid from "../components/ProductGrid.astro";
 import { serverApi } from "../lib/api";
 import { categoryHref, getCategories } from "../lib/categories";
 import { bannerHref, bannerText, getBanners } from "../lib/banners";
 import { sizedImage } from "../lib/image";
-import katKaos from "../assets/promo/kategori-kaos.webp";
-import katCelana from "../assets/promo/kategori-celana.webp";
-import katSepatu from "../assets/promo/kategori-sepatu.webp";
-import katAksesoris from "../assets/promo/kategori-aksesoris.webp";
+import { outfitCategories, outfitPieces, outfitPrice } from "../lib/outfit";
 
 let products: ProductSummary[] = [];
 let error = "";
@@ -21,7 +20,12 @@ try {
   error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
 }
 
-const categoryPhotos: Record<string, ImageMetadata> = { kaos: katKaos, celana: katCelana, sepatu: katSepatu, aksesoris: katAksesoris };
+// Satu produk terbaru per kategori untuk cerita "satu setelan"; yang gagal dimuat dilewati.
+const outfitCats = outfitCategories(categories);
+const newest = await Promise.all(outfitCats.map((c) => serverApi<Page<ProductSummary>>(Astro.locals, `/api/products?${new URLSearchParams({ category: c.slug, limit: "1", sort: "newest" })}`).then((p) => p.items[0], () => undefined)));
+const pieces = outfitPieces(outfitCats, newest);
+const total = outfitPrice(pieces);
+
 const { info, voucher: vouchers, complement: complements, gallery } = banners;
 const [hero] = banners.hero;
 const [highlight] = banners.highlight;
@@ -29,81 +33,111 @@ const [discount] = banners.discount;
 const [weekend] = banners.weekend;
 const [arrival] = banners.arrival;
 const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, { label: hero.button2Label, href: hero.link2Url }].filter((l) => l.label && l.href) : [];
-const galleryProduct = gallery.find((g) => g.product)?.product;
-const galleryPhoto = galleryProduct && Object.values(galleryProduct.images)[0];
 ---
 
 <Layout title="Beranda" flush>
-  <section class="grid text-center text-ink md:grid-cols-2" aria-label="Info toko">
-    {info.map((b, i) => (
-      <div class:list={["px-6 py-5 md:py-7", i === 0 ? "bg-kunyit-400" : "bg-nila-50", info.length === 1 && "md:col-span-2"]}>
-        <p class="font-display text-[1.375rem] font-extrabold text-nila-900 md:text-2xl lg:text-[1.75rem]">{bannerText(b.title)}</p>
-        {b.body && <p>{bannerText(b.body)}</p>}
-      </div>
-    ))}
-    <ul class="grid gap-1 bg-nila-100 px-6 py-5 font-semibold text-nila-900 md:col-span-2 md:grid-cols-3 md:text-lg">
-      <li>Kirim ke seluruh Indonesia</li>
-      <li>Lacak resi dari akun</li>
-      <li>Stok dicek saat checkout</li>
-    </ul>
-  </section>
-
+  <div data-story>
   {hero ? (
-    <section class:list={["on-dark grid bg-nila-700 text-white lg:h-155", hero.image2Url ? "lg:grid-cols-3" : "lg:grid-cols-2"]}>
-      <img src={sizedImage(hero.imageUrl, 960)} alt="" fetchpriority="high" class="h-75 w-full object-cover object-top sm:h-100 lg:h-155" />
-      <div class="flex flex-col items-center justify-center px-6 py-10 text-center">
-        <h1 class="max-w-xs text-[2.75rem] leading-none font-extrabold text-balance md:max-w-sm md:text-6xl xl:text-[4.5rem]">{hero.title}</h1>
-        {hero.body && <p class="mt-6 max-w-76 text-lg">{bannerText(hero.body)}</p>}
-        {heroLinks.length > 0 && <div class="mt-7 flex flex-wrap justify-center gap-2">{heroLinks.map((l) => <a href={l.href} class="btn-light">{l.label}</a>)}</div>}
+    <section data-hero class="penuh on-dark bg-nila-700 text-white cerita:h-[165svh]">
+      <div data-stage class:list={["grid overflow-clip lg:h-155 cerita:sticky cerita:top-(--kop) cerita:h-[calc(100svh-var(--kop)-2.75rem)] cerita:grid-rows-[minmax(0,1fr)_auto] cerita:lg:grid-rows-1", hero.image2Url ? "lg:grid-cols-3" : "lg:grid-cols-2"]}>
+        <img data-photo src={sizedImage(hero.imageUrl, 960)} alt="" fetchpriority="high" class="h-75 w-full object-cover object-top sm:h-100 lg:h-full cerita:h-full" />
+        <div data-text class="flex flex-col items-center justify-center px-6 py-10 text-center">
+          <h1 class="max-w-xs text-[2.75rem] leading-none font-extrabold text-balance md:max-w-sm md:text-6xl xl:text-[4.5rem]">
+            {hero.title.split(/\s+/).map((w, i) => <><span class="-my-[0.15em] inline-block overflow-clip py-[0.15em]"><span class="naik inline-block" style={`--i:${i}`}>{w}</span></span>{" "}</>)}
+          </h1>
+          {hero.body && <p class="mt-6 max-w-76 text-lg">{bannerText(hero.body)}</p>}
+          {heroLinks.length > 0 && <div class="mt-7 flex flex-wrap justify-center gap-2">{heroLinks.map((l) => <a href={l.href} class="btn-light">{l.label}</a>)}</div>}
+        </div>
+        {hero.image2Url && <img data-photo src={sizedImage(hero.image2Url, 960)} alt="" class="hidden w-full object-cover lg:block lg:h-full lg:min-h-0" />}
       </div>
-      {hero.image2Url && <img src={sizedImage(hero.image2Url, 960)} alt="" class="hidden h-155 w-full object-cover lg:block" />}
     </section>
   ) : (
     <h1 class="sr-only">Beranda</h1>
   )}
 
+  {/* Tanpa animasi: daftar kategori biasa. Dengan animasi: foto menumpuk di tengah dulu, lalu menyebar ke posisi ini. */}
+  {pieces.length > 0 && (
+    <section data-outfit style={`--n:${pieces.length}`} class="penuh on-dark bg-nila-700 text-white cerita:h-[calc(var(--n)*70svh+190svh)]">
+      <div data-stage class="relative overflow-clip bg-nila-700 cerita:sticky cerita:top-(--kop) cerita:h-[calc(100svh-var(--kop))]">
+        <div class="wrap flex h-full flex-col justify-center py-14 cerita:py-3">
+          <div data-final class="mb-6 text-center md:mb-9">
+            <h2 class="text-3xl font-extrabold md:text-5xl">Satu setelan lengkap</h2>
+            {total !== null && <p class="mt-1.5 md:mt-3 md:text-xl">Mulai {formatRupiah(total).replace(" ", "\u00a0")} untuk {pieces.length} barang</p>}
+          </div>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-6">
+            {pieces.map(({ category, image }) => (
+              <li>
+                <a href={categoryHref(category.slug)} class="group block text-center">
+                  <span data-photo class="block overflow-hidden bg-nila-50">
+                    <img src={sizedImage(image, 900)} alt="" width="360" height="450" class="aspect-[4/5] w-full object-cover transition-transform duration-500 ease-foto group-hover:scale-[1.04] cerita:aspect-auto cerita:h-[22svh] cerita:lg:h-[46svh]" />
+                  </span>
+                  <span data-final class="mt-2 inline-block text-lg font-bold underline-offset-4 group-hover:underline md:mt-3.5 md:text-2xl">{category.name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {pieces.map(({ category, product }) => (
+          <div data-label aria-hidden="true" class="wrap pointer-events-none absolute inset-0 hidden flex-col justify-between py-[4svh] text-center cerita:flex lg:flex-row lg:items-center lg:text-left">
+            <p class="overflow-clip" style={`--len:${Math.max(6, category.name.length)}`}><span data-word class="block font-display text-[calc(min(110vw,44rem)/var(--len))] leading-[1.15] font-extrabold tracking-[-0.03em] text-kunyit-400 lg:text-[calc(min(46vw,41rem)/var(--len))]">{category.name}</span></p>
+            <div class="lg:w-[28%] lg:text-right">
+              <p class="overflow-clip"><span data-word class="block text-xl font-bold lg:text-3xl">{product.name}</span></p>
+              <p class="overflow-clip"><span data-word class="block text-lg lg:mt-1 lg:text-xl">{formatPriceRange(product.minPrice, product.maxPrice)}</span></p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section data-info class="mt-4 grid overflow-clip text-center md:mt-9 text-ink md:grid-cols-2" aria-label="Info toko">
+    {info.map((b, i) => (
+      <div data-panel class:list={["px-6 py-5 md:py-7", i === 0 ? "bg-kunyit-400" : "bg-nila-50", info.length === 1 && "md:col-span-2"]}>
+        <p data-roll class="font-display text-[1.375rem] font-extrabold text-nila-900 md:text-2xl lg:text-[1.75rem]">{bannerText(b.title)}</p>
+        {b.body && <p>{bannerText(b.body)}</p>}
+      </div>
+    ))}
+    <div data-delivery class="overflow-clip bg-nila-100 pb-5 font-semibold text-nila-900 md:col-span-2 md:text-lg cerita:pt-5">
+      {/* Jalur truk hanya ada bila beranda bergerak. */}
+      <div data-lane aria-hidden="true" class="relative mb-4 hidden h-11 lg:h-16 cerita:block">
+        <span class="absolute inset-x-0 bottom-0 border-b-2 border-dashed border-edge"></span>
+        <span data-trail class="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-nila-900"></span>
+        <Truck />
+      </div>
+      <ul class="grid gap-1 px-6 pt-5 md:grid-cols-3 cerita:pt-0">
+        <li>Kirim ke seluruh Indonesia</li>
+        <li>Lacak resi dari akun</li>
+        <li>Stok dicek saat checkout</li>
+      </ul>
+    </div>
+  </section>
+
   {vouchers.length > 0 && (
-    <ul class="mt-8 grid gap-x-12 gap-y-6 md:mt-10 lg:grid-cols-3" aria-label="Voucher">
+    <ul data-vouchers class="mt-8 grid gap-x-12 gap-y-6 md:mt-10 lg:grid-cols-3" aria-label="Voucher">
       {vouchers.map((v) => (
         <li class="flex items-center justify-between gap-4">
           <div>
-            <p class="font-display text-[1.375rem] leading-tight font-extrabold text-nila-900 md:text-2xl lg:text-xl xl:text-[1.75rem]">{bannerText(v.title)}</p>
+            <p data-roll class="font-display text-[1.375rem] leading-tight font-extrabold text-nila-900 md:text-2xl lg:text-xl xl:text-[1.75rem]">{bannerText(v.title)}</p>
             <p class="text-mist">{bannerText(v.body)}</p>
           </div>
-          <span class="border border-dashed border-nila-900 px-3 py-2 text-[0.9375rem] font-bold text-nila-900">{v.label}</span>
+          <span data-code class="border border-dashed border-nila-900 px-3 py-2 text-[0.9375rem] font-bold text-nila-900">{v.label}</span>
         </li>
       ))}
     </ul>
   )}
 
-  {categories.length > 0 && (
-    <section class="mt-16 md:mt-20">
-      <h2 class="section-title">Kategori</h2>
-      <ul class="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
-        {categories.map((c) => (
-          <li>
-            <a href={categoryHref(c.slug)} class="flex h-24 items-center gap-3 bg-nila-50 text-[1.0625rem] font-semibold text-nila-900 transition-colors duration-350 hover:bg-nila-100 md:h-33 md:gap-9 md:text-[1.375rem] lg:h-24 lg:gap-4 lg:text-lg xl:h-33 xl:gap-9 xl:text-[1.375rem]">
-              {categoryPhotos[c.slug] ? <img src={categoryPhotos[c.slug].src} alt="" width="132" height="132" loading="lazy" class="h-full w-18 object-cover md:w-33 lg:w-24 xl:w-33" /> : <span class="w-1" />}
-              {c.name}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )}
-
   {highlight && (
     <section class="mt-16 md:mt-18">
       {highlight.heading && <h2 class="section-title">{highlight.heading}</h2>}
-      <div class="grid items-center gap-10 overflow-hidden bg-kunyit-400 px-4 pt-7 pb-8 md:grid-cols-2 md:gap-6 md:px-14 md:py-14">
-        <div class="relative mx-auto flex aspect-square w-full max-w-125 flex-col items-center justify-center rounded-full bg-white px-8 text-center">
-          <Kawung class="absolute top-0 -left-1 w-[23%] text-nila-900" />
-          <Kawung class="absolute -right-1 bottom-0 w-[23%] text-nila-900" />
+      <div data-highlight class="grid items-center gap-10 overflow-hidden bg-kunyit-400 px-4 pt-7 pb-8 md:grid-cols-2 md:gap-6 md:px-14 md:py-14">
+        <div data-circle class="relative mx-auto flex aspect-square w-full max-w-125 flex-col items-center justify-center rounded-full bg-white px-8 text-center">
+          <Kawung data-kawung class="absolute top-0 -left-1 w-[23%] text-nila-900" />
+          <Kawung data-kawung class="absolute -right-1 bottom-0 w-[23%] text-nila-900" />
           <h3 class="relative text-[2.625rem] font-extrabold text-balance md:text-4xl lg:text-5xl xl:text-[4.125rem]">{highlight.title}</h3>
           <p class="mt-3 md:text-lg">{bannerText(highlight.body, highlight.product)}</p>
           {highlight.buttonLabel && bannerHref(highlight) && <a href={bannerHref(highlight)} class="btn-primary mt-4">{highlight.buttonLabel}</a>}
         </div>
-        <div class="mr-5 mb-5 ml-2.5 shadow-[1.25rem_1.25rem_0_var(--color-nila-900)] md:mr-0 md:mb-0 md:ml-8 md:shadow-[-2rem_1.75rem_0_var(--color-nila-900)]">
+        <div data-photo class="mr-5 mb-5 ml-2.5 shadow-[1.25rem_1.25rem_0_var(--color-nila-900)] md:mr-0 md:mb-0 md:ml-8 md:shadow-[-2rem_1.75rem_0_var(--color-nila-900)]">
           <img src={sizedImage(highlight.imageUrl, 1000)} alt={highlight.imageAlt} loading="lazy" class="aspect-[6/5] w-full bg-nila-50 object-cover" />
         </div>
       </div>
@@ -111,16 +145,19 @@ const galleryPhoto = galleryProduct && Object.values(galleryProduct.images)[0];
   )}
 
   {discount && (
-    <section class="on-dark relative mt-4 bg-nila-600 text-white md:mt-9 lg:min-h-155">
-      {discount.imageUrl && <img src={sizedImage(discount.imageUrl, 1200)} alt="" loading="lazy" class="h-75 w-full object-cover [clip-path:polygon(0_0,100%_0,100%_60%,0_100%)] sm:h-100 lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[46%] lg:[clip-path:polygon(0_0,100%_0,62%_100%,0_100%)]" />}
-      <div class:list={["px-8 pt-12 pb-13 lg:flex lg:min-h-155 lg:items-center lg:py-16", discount.imageUrl ? "lg:justify-end lg:pr-[6%]" : "lg:justify-center"]}>
-        <div class="relative mx-auto flex max-w-130 flex-col items-center border-6 border-white px-6 pt-8 pb-6 text-center md:border-8 md:pt-12 md:pb-10 lg:mx-0 lg:w-110 xl:w-130">
-          {discount.label && <p class="absolute -top-6 bg-nila-600 px-4 text-2xl font-bold md:-top-8 md:px-5 md:text-[2.625rem]" aria-hidden="true">{discount.label}</p>}
+    <section data-discount class="penuh on-dark mt-4 bg-nila-600 text-white md:mt-9 cerita:lg:h-[190svh]">
+      <div class="relative overflow-clip lg:min-h-155 cerita:lg:sticky cerita:lg:top-(--kop) cerita:lg:h-[calc(100svh-var(--kop))] cerita:lg:min-h-0">
+      {discount.imageUrl && <img data-photo src={sizedImage(discount.imageUrl, 1200)} alt="" loading="lazy" class="h-75 w-full object-cover [clip-path:polygon(0_0,100%_0,100%_60%,0_100%)] sm:h-100 lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[46%] lg:[clip-path:polygon(0_0,100%_0,62%_100%,0_100%)]" />}
+      <div class:list={["px-8 pt-12 pb-13 lg:flex lg:min-h-155 lg:items-center lg:py-16 cerita:lg:h-full cerita:lg:min-h-0 cerita:lg:py-8", discount.imageUrl ? "lg:justify-end lg:pr-[6%]" : "lg:justify-center"]}>
+        <div class="relative mx-auto flex max-w-130 flex-col items-center px-7.5 pt-9.5 pb-7.5 text-center md:px-8 md:pt-14 md:pb-12 lg:mx-0 lg:w-110 xl:w-130">
+          <span data-frame aria-hidden="true" class="absolute inset-0 border-6 border-white md:border-8"></span>
+          {discount.label && <p data-final class="absolute -top-6 bg-nila-600 px-4 text-2xl font-bold md:-top-8 md:px-5 md:text-[2.625rem]" aria-hidden="true">{discount.label}</p>}
           {/* Angka pendek seperti "10%" tampil raksasa; kata yang lebih panjang mengecil supaya tetap muat. */}
-          <h2 class:list={["leading-[0.95] font-extrabold", discount.title.length <= 4 ? "text-[8rem] whitespace-nowrap md:text-[11rem] xl:text-[13.5rem]" : "max-w-full text-5xl break-words md:text-7xl"]}><span class="sr-only">{discount.label} </span>{discount.title}</h2>
-          {discount.body && <p class="mt-3 text-lg md:text-xl">{bannerText(discount.body)}</p>}
-          {discount.buttonLabel && <a href={bannerHref(discount)} class="btn-accent mt-4">{discount.buttonLabel}</a>}
+          <h2 data-number class:list={["relative leading-[0.95] font-extrabold", discount.title.length <= 4 ? "text-[8rem] whitespace-nowrap md:text-[11rem] xl:text-[13.5rem]" : "max-w-full text-5xl break-words md:text-7xl"]}><span class="sr-only">{discount.label} </span>{discount.title}</h2>
+          {discount.body && <p data-final class="mt-3 text-lg md:text-xl">{bannerText(discount.body)}</p>}
+          {discount.buttonLabel && <div data-final class="relative mt-4"><a href={bannerHref(discount)} class="btn-accent">{discount.buttonLabel}</a></div>}
         </div>
+      </div>
       </div>
     </section>
   )}
@@ -128,13 +165,13 @@ const galleryPhoto = galleryProduct && Object.values(galleryProduct.images)[0];
   {weekend && (
     <section class="mt-16 md:mt-22">
       {weekend.heading && <h2 class="section-title">{weekend.heading}</h2>}
-      <div class:list={["on-dark grid overflow-hidden bg-nila-900 text-white lg:h-150", weekend.label ? "lg:grid-cols-[27.5rem_8.75rem_1fr_1fr]" : "lg:grid-cols-[27.5rem_1fr_1fr]"]}>
-        <div class="m-16 mr-12 hidden flex-col bg-white shadow-[2rem_-1.75rem_0_var(--color-kunyit-400)] lg:flex">
+      <div data-weekend class:list={["on-dark grid overflow-hidden bg-nila-900 text-white lg:h-150", weekend.label ? "lg:grid-cols-[27.5rem_8.75rem_1fr_1fr]" : "lg:grid-cols-[27.5rem_1fr_1fr]"]}>
+        <div data-card class="m-16 mr-12 hidden flex-col bg-white shadow-[2rem_-1.75rem_0_var(--color-kunyit-400)] lg:flex">
           <img src={sizedImage(weekend.imageUrl, 700)} alt="" loading="lazy" class="min-h-0 flex-1 object-contain" />
         </div>
         {/* Kata besar menyesuaikan panjangnya: 6 huruf memenuhi tinggi banner. */}
-        {weekend.label && <p aria-hidden="true" style={`--n:${Math.max(6, weekend.label.length)}`} class="overflow-hidden px-3 pt-4 text-[calc(138vw/var(--n))] leading-[0.85] font-extrabold whitespace-nowrap text-kunyit-400 sm:text-[calc(54rem/var(--n))] lg:rotate-180 lg:self-center lg:p-0 lg:text-center lg:text-[calc(52.5rem/var(--n))] lg:leading-none lg:[writing-mode:vertical-rl]">{weekend.label}</p>}
-        <img src={sizedImage(weekend.image2Url, 1000)} alt="" loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-150" />
+        {weekend.label && <p data-word aria-hidden="true" style={`--n:${Math.max(6, weekend.label.length)}`} class="overflow-hidden px-3 pt-4 text-[calc(138vw/var(--n))] leading-[0.85] font-extrabold whitespace-nowrap text-kunyit-400 sm:text-[calc(54rem/var(--n))] lg:rotate-180 lg:self-center lg:p-0 lg:text-center lg:text-[calc(52.5rem/var(--n))] lg:leading-none lg:[writing-mode:vertical-rl]">{weekend.label}</p>}
+        <img data-photo src={sizedImage(weekend.image2Url, 1000)} alt="" loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-150" />
         <div class="flex flex-col items-start justify-center px-5 py-6 lg:px-10">
           <h3 class="text-[2.375rem] font-extrabold lg:text-5xl">{weekend.title}</h3>
           <p class="mt-3 lg:text-lg">{bannerText(weekend.body, weekend.product)}</p>
@@ -147,15 +184,15 @@ const galleryPhoto = galleryProduct && Object.values(galleryProduct.images)[0];
   <section class="mt-16 md:mt-22">
     <h2 class="section-title">{arrival?.heading || "Produk terbaru"}</h2>
     {arrival && (
-      <div class="relative grid grid-cols-2 overflow-hidden bg-kunyit-400 lg:h-145 lg:grid-cols-[1fr_30.5rem_1fr] lg:bg-nila-900">
-        <img src={sizedImage(arrival.imageUrl, 900)} alt="" loading="lazy" class="h-75 w-full object-cover object-top sm:h-100 lg:h-145" />
+      <div data-arrival class="relative grid grid-cols-2 overflow-hidden bg-kunyit-400 lg:h-145 lg:grid-cols-[1fr_30.5rem_1fr] lg:bg-nila-900">
+        <img data-photo src={sizedImage(arrival.imageUrl, 900)} alt="" loading="lazy" class="h-75 w-full object-cover object-top sm:h-100 lg:h-145" />
         <div class="relative order-last col-span-2 flex flex-col items-center px-4 pb-9 lg:order-none lg:col-span-1 lg:justify-center lg:pb-0">
-          <span aria-hidden="true" class="absolute top-1/2 left-1/2 hidden h-125 w-125 -translate-1/2 rounded-full bg-kunyit-400 lg:block"></span>
-          <p class:list={["relative -mt-5 max-w-full bg-white px-3 py-1.5 text-center font-display text-[2.75rem] leading-tight font-extrabold text-nila-900 lg:mt-0 lg:px-5", arrival.title.length <= 11 ? "whitespace-nowrap lg:text-[5rem]" : "lg:text-6xl"]}>{arrival.title}</p>
+          <span data-circle aria-hidden="true" class="absolute inset-0 m-auto hidden h-125 w-125 rounded-full bg-kunyit-400 lg:block"></span>
+          <p data-title class:list={["relative -mt-5 max-w-full bg-white px-3 py-1.5 text-center font-display text-[2.75rem] leading-tight font-extrabold text-nila-900 lg:mt-0 lg:px-5", arrival.title.length <= 11 ? "whitespace-nowrap lg:text-[5rem]" : "lg:text-6xl"]}>{arrival.title}</p>
           {arrival.body && <p class="relative mt-4 hidden text-center text-xl lg:block">{bannerText(arrival.body)}</p>}
           {arrival.buttonLabel && <a href={bannerHref(arrival)} class="btn-primary relative mt-4">{arrival.buttonLabel}</a>}
         </div>
-        <img src={sizedImage(arrival.image2Url, 900)} alt="" loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-145" />
+        <img data-photo src={sizedImage(arrival.image2Url, 900)} alt="" loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-145" />
       </div>
     )}
     {categories.length > 0 && (
@@ -178,11 +215,11 @@ const galleryPhoto = galleryProduct && Object.values(galleryProduct.images)[0];
           const href = bannerHref(b);
           const Tag = href ? "a" : "div";
           return (
-            <Tag href={href || undefined} class="group relative block overflow-hidden">
+            <Tag href={href || undefined} data-complement class="group relative block overflow-hidden">
               <img src={sizedImage(b.imageUrl, 1000)} alt="" loading="lazy" class="aspect-[9/8] w-full bg-nila-50 object-cover transition-transform duration-500 ease-foto group-hover:scale-[1.04] md:aspect-[6/5]" />
               <span class="absolute right-5 bottom-4 left-5 flex flex-col items-start font-display font-extrabold text-white md:right-10 md:bottom-8 md:left-10">
-                {b.label && <span class="bg-nila-900 px-3.5 py-1 text-[1.375rem] transition-colors duration-350 group-hover:bg-kunyit-400 group-hover:text-ink md:text-3xl">{b.label}</span>}
-                <span class="bg-nila-900 px-3.5 py-1.5 text-[2.625rem] leading-tight transition-colors duration-350 group-hover:bg-kunyit-400 group-hover:text-ink md:text-4xl lg:text-5xl xl:text-7xl">{b.title}</span>
+                {b.label && <span data-word class="bg-nila-900 px-3.5 py-1 text-[1.375rem] transition-colors duration-350 group-hover:bg-kunyit-400 group-hover:text-ink md:text-3xl">{b.label}</span>}
+                <span data-word class="bg-nila-900 px-3.5 py-1.5 text-[2.625rem] leading-tight transition-colors duration-350 group-hover:bg-kunyit-400 group-hover:text-ink md:text-4xl lg:text-5xl xl:text-7xl">{b.title}</span>
               </span>
             </Tag>
           );
@@ -201,23 +238,12 @@ const galleryPhoto = galleryProduct && Object.values(galleryProduct.images)[0];
   {gallery.length > 0 && (
     <section class="mt-16 md:mt-24">
       {gallery[0].heading && <h2 class="section-title">{gallery[0].heading}</h2>}
-      <ul class="flex snap-x gap-3 overflow-x-auto pb-3 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:pb-0" tabindex="0" aria-label={gallery[0].heading || "Galeri foto"}>
-        {gallery.map((g) => (
-          <li class="w-[70%] shrink-0 snap-start sm:w-[45%] lg:w-auto">
-            <img src={sizedImage(g.imageUrl, 860)} alt={g.imageAlt} loading="lazy" class="aspect-[3/4] w-full rounded-2xl bg-nila-50 object-cover" />
-          </li>
-        ))}
-      </ul>
-      {galleryProduct && (
-        <div class="mx-auto mt-4 flex items-center gap-4 rounded-2xl border border-nila-900 p-3 lg:max-w-md">
-          {galleryPhoto && <img src={sizedImage(galleryPhoto, 200)} alt="" width="100" height="125" loading="lazy" class="h-31 w-25 bg-nila-50 object-cover" />}
-          <div>
-            <p class="text-[1.0625rem] font-semibold text-nila-900">{galleryProduct.name}</p>
-            <p class="mb-2">{bannerText("", galleryProduct)}</p>
-            <a href={`/products/${galleryProduct.id}`} class="btn-primary">Pilih ukuran</a>
-          </div>
-        </div>
-      )}
+      <LookSlider looks={gallery} label={gallery[0].heading || "Galeri foto"} client:visible />
     </section>
   )}
+  </div>
 </Layout>
+
+<script>
+  import "../scripts/story";
+</script>
