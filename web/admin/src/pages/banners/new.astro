@@ -1,0 +1,22 @@
+---
+import { ApiError } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import BannerForm from "../../components/BannerForm.svelte";
+import { bannerProducts } from "../../lib/bannerProducts";
+import { guardAdmin } from "../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+let products: { id: number; name: string }[] = [];
+let error = "";
+try {
+  products = await bannerProducts(Astro.locals);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
+}
+---
+
+<AdminLayout title="Banner baru">
+  {error ? <p class="alert-error">{error}</p> : <BannerForm slot={Astro.url.searchParams.get("slot") ?? ""} products={products} client:load />}
+</AdminLayout>

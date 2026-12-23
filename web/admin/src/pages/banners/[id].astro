@@ -1,0 +1,49 @@
+---
+import { ApiError, type Banner } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import BannerForm from "../../components/BannerForm.svelte";
+import { serverApi } from "../../lib/api";
+import { bannerProducts } from "../../lib/bannerProducts";
+import { guardAdmin } from "../../lib/guard";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+let banner: Banner | null = null;
+let products: { id: number; name: string }[] = [];
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    banner = await serverApi<Banner>(Astro.locals, `/api/admin/banners/${id}`);
+    products = await bannerProducts(Astro.locals);
+    // Produk lama bisa berada di luar daftar; tetap tampilkan supaya tautannya tidak hilang saat disimpan.
+    const p = banner.product;
+    if (p && !products.some((x) => x.id === p.id)) products = [{ id: p.id, name: p.name }, ...products];
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else {
+      banner = null;
+      error = e instanceof ApiError ? e.message : "Gagal memuat banner. Coba lagi nanti.";
+      Astro.response.status = 502;
+    }
+  }
+} else {
+  Astro.response.status = 404;
+}
+---
+
+<AdminLayout title="Ubah banner">
+  {
+    banner ? (
+      <BannerForm banner={banner} products={products} client:load />
+    ) : error ? (
+      <p class="alert-error">{error}</p>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg">Banner tidak ditemukan</p>
+        <a href="/banners" class="mt-4 inline-block text-sm link">Kembali ke daftar banner</a>
+      </div>
+    )
+  }
+</AdminLayout>
