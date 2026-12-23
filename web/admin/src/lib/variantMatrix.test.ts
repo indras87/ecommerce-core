@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applySamePrice, buildMatrix, defaultSku, validateProduct, type ProductInput, type VariantRow } from "./variantMatrix";
+import { applySamePrice, buildMatrix, defaultSku, movePhoto, validateProduct, type ProductInput, type VariantRow } from "./variantMatrix";
 
 const row = (size: string, color: string, o: Partial<VariantRow> = {}): VariantRow => ({ size, color, sku: `K-${size}-${color}`, price: 99000, stock: 5, ...o });
 const ok: ProductInput = {
@@ -9,6 +9,7 @@ const ok: ProductInput = {
   categorySlug: "kaos",
   weightGrams: 200,
   images: { black: "https://res.cloudinary.com/demo/a.jpg" },
+  photos: [],
   variants: [row("m", "black")],
 };
 
@@ -50,6 +51,12 @@ describe("validateProduct", () => {
     expect(validateProduct({ ...ok, weightGrams: 100001 }).weightGrams).toBeTruthy();
   });
 
+  it("galeri maksimal 10 foto", () => {
+    const photos = Array.from({ length: 11 }, (_, i) => `https://a.b/${i}.jpg`);
+    expect(validateProduct({ ...ok, photos: photos.slice(1) })).toEqual({});
+    expect(Object.keys(validateProduct({ ...ok, photos }))).toEqual(["photos"]);
+  });
+
   it("harga, stok dan SKU per varian", () => {
     const e = validateProduct({ ...ok, variants: [row("m", "black", { price: 0, stock: -1, sku: "a b" })] });
     expect(Object.keys(e).sort()).toEqual(["variant:m:black:price", "variant:m:black:sku", "variant:m:black:stock"]);
@@ -63,4 +70,12 @@ describe("validateProduct", () => {
     expect(validateProduct({ ...ok, variants: [row("m", "white")] })["image:white"]).toBeTruthy();
     expect(validateProduct({ ...ok, images: { black: "http://x/a.jpg" } })["image:black"]).toBeTruthy();
   });
+});
+
+it("movePhoto menukar urutan dan berhenti di ujung", () => {
+  const p = ["a", "b", "c"];
+  expect(movePhoto(p, 0, 1)).toEqual(["b", "a", "c"]);
+  expect(movePhoto(p, 2, -1)).toEqual(["a", "c", "b"]);
+  expect(movePhoto(p, 0, -1)).toBe(p);
+  expect(movePhoto(p, 2, 1)).toBe(p);
 });

@@ -54,6 +54,9 @@ export interface ProductSummary {
   createdAt: string;
 }
 
+/** Batas galeri produk; sama dengan maxPhotos di backend/internal/catalog. */
+export const MAX_PRODUCT_PHOTOS = 10;
+
 export interface ProductDetail {
   id: number;
   name: string;
@@ -62,7 +65,10 @@ export interface ProductDetail {
   description: string;
   categorySlug: string;
   weightGrams: number;
+  /** Foto utama per warna. */
   images: Record<string, string>;
+  /** Galeri tambahan, urut tampil. */
+  photos: string[];
   minPrice: number | null;
   maxPrice: number | null;
   variants: Variant[];

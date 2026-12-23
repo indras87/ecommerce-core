@@ -2,6 +2,7 @@
   import { ApiError, COLORS, SIZES, uploadToCloudinary, type Category, type ProductDetail } from "@core/shared";
   import { clientApi } from "../lib/api";
   import { slugify } from "../lib/slug";
+  import PhotoList from "./PhotoList.svelte";
   import { applySamePrice, buildMatrix, validateProduct, type VariantRow } from "../lib/variantMatrix";
 
   let { categories, product }: { categories: Category[]; product?: ProductDetail } = $props();
@@ -16,12 +17,15 @@
   let sizes = $state<string[]>([...new Set(original.map((v) => v.size))]);
   let colors = $state<string[]>([...new Set(original.map((v) => v.color))]);
   let rows = $state<VariantRow[]>(original.map((v) => ({ ...v })));
+  let photos = $state<string[]>([...(product?.photos ?? [])]);
+  let photosUploading = $state(false);
   let samePrice = $state(0);
   let uploading = $state<Record<string, boolean>>({});
   let errors = $state<Record<string, string>>({});
   let message = $state("");
   let loading = $state(false);
 
+  const busy = $derived(photosUploading || Object.values(uploading).some(Boolean));
   const editing = !!product;
   const skuPrefix = () => slugify(name).toUpperCase().slice(0, 16) || "SKU";
   // Ukuran atau warna yang sudah dipakai varian tersimpan tidak bisa dilepas; hapus variannya dulu.
@@ -78,7 +82,7 @@
 
   async function save(e: Event) {
     e.preventDefault();
-    if (loading || Object.values(uploading).some(Boolean)) return;
+    if (loading || busy) return;
     const used = new Set(rows.map((r) => r.color));
     const data = {
       name: name.trim(),
@@ -87,6 +91,7 @@
       categorySlug,
       weightGrams,
       images: Object.fromEntries(Object.entries(images).filter(([c, u]) => used.has(c) && u)),
+      photos: $state.snapshot(photos),
     };
     errors = validateProduct({ ...data, variants: rows });
     message = "";
@@ -156,7 +161,8 @@
 
   {#if colors.length}
     <section class="panel space-y-4 p-6">
-      <h2 class="text-lg font-bold">Gambar per warna</h2>
+      <h2 class="text-lg font-bold">Foto utama per warna</h2>
+      <p class="text-sm text-mist">Dipakai di daftar produk, keranjang, dan pesanan.</p>
       {#if fe("images")}<p class="field-error">{fe("images")}</p>{/if}
       <div class="flex flex-wrap gap-4">
         {#each COLORS.filter((c) => colors.includes(c)) as c (c)}
@@ -172,6 +178,8 @@
     </section>
   {/if}
 
+  <PhotoList bind:photos bind:uploading={photosUploading} error={fe("photos")} />
+
   <section class="panel space-y-4 p-6">
     <h2 class="text-lg font-bold">Varian</h2>
     {#if fe("variants")}<p class="field-error">{fe("variants")}</p>{/if}
@@ -179,7 +187,8 @@
       <p class="text-sm text-mist">Pilih ukuran dan warna untuk membuat matriks varian.</p>
     {:else}
       <div class="flex flex-wrap items-end gap-2 text-sm">
-        <label>Harga sama untuk semua<input type="number" min="1" bind:value={samePrice} class="mt-1 block w-40 field" /></label>
+        <!-- Hanya kolom bantu: nilai awal 0 harus lolos, kalau tidak browser menahan tombol simpan. -->
+        <label>Harga sama untuk semua<input type="number" min="0" bind:value={samePrice} class="mt-1 block w-40 field" /></label>
         <button type="button" onclick={() => (rows = applySamePrice(rows, samePrice))} class="btn-ghost">Isi harga yang sama untuk semua varian</button>
       </div>
       <table class="w-full text-left text-sm">
@@ -207,7 +216,7 @@
   </section>
 
   <div>
-    <button type="submit" disabled={loading || Object.values(uploading).some(Boolean)} class="btn-primary">
+    <button type="submit" disabled={loading || busy} class="btn-primary">
       {loading ? "Menyimpan…" : editing ? "Simpan perubahan" : "Buat produk"}
     </button>
     <a href="/products" class="ml-3 text-sm link">Batal</a>

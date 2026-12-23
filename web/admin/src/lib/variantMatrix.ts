@@ -1,3 +1,5 @@
+import { MAX_PRODUCT_PHOTOS } from "@core/shared";
+
 export interface VariantRow {
   /** Ada = varian yang sudah tersimpan; stok hanya diubah di halaman Stok. */
   id?: number;
@@ -15,10 +17,20 @@ export interface ProductInput {
   categorySlug: string;
   weightGrams: number;
   images: Record<string, string>;
+  photos: string[];
   variants: VariantRow[];
 }
 
 export const defaultSku = (prefix: string, size: string, color: string) => [prefix, size, color].join("-").toUpperCase().replace(/[^A-Z0-9._-]/g, "");
+
+/** Pindahkan foto ke kiri (-1) atau kanan (1); di ujung daftar tidak berubah. */
+export function movePhoto(photos: string[], i: number, step: -1 | 1): string[] {
+  const j = i + step;
+  if (j < 0 || j >= photos.length) return photos;
+  const next = [...photos];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
 
 /** Satu baris per ukuran × warna; baris yang sudah ada dipertahankan, baris baru diberi SKU bawaan. */
 export function buildMatrix(sizes: string[], colors: string[], existing: VariantRow[], skuPrefix: string): VariantRow[] {
@@ -41,6 +53,7 @@ export function validateProduct(p: ProductInput): Record<string, string> {
   if (!inRange(len(p.description), 1, 5000)) e.description = "Harus 1 sampai 5000 karakter";
   if (!p.categorySlug) e.categorySlug = "Pilih kategori";
   if (!inRange(p.weightGrams, 1, 100000)) e.weightGrams = "Harus 1 sampai 100000 gram";
+  if (p.photos.length > MAX_PRODUCT_PHOTOS) e.photos = `Maksimal ${MAX_PRODUCT_PHOTOS} foto`;
   if (!inRange(p.variants.length, 1, 100)) e.variants = "Harus 1 sampai 100 varian";
   const skus = new Set<string>();
   for (const v of p.variants) {
