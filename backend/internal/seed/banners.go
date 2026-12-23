@@ -52,8 +52,10 @@ func banners(ctx context.Context, tx pgx.Tx) error {
 		{Input: banner.Input{
 			Slot: "gallery", Heading: "Ide setelan", ImageURL: photoURL("1622445270936-5dcb604970e7", 760, 1040), ImageAlt: "Kaos putih dengan jins dan tas kulit",
 		}, product: "kaos-polos"},
-		{Input: banner.Input{Slot: "gallery", ImageURL: photoURL("1618677603544-51162346e165", 760, 1040), ImageAlt: "Kaos putih, topi anyaman, dan sepatu kanvas"}},
-		{Input: banner.Input{Slot: "gallery", ImageURL: photoURL("1553859943-a02c5418b798", 760, 1040), ImageAlt: "Kaos hijau muda dengan celana jogger hitam"}},
+		{Input: banner.Input{Slot: "gallery", ImageURL: photoURL("1618677603544-51162346e165", 760, 1040), ImageAlt: "Kaos putih, topi anyaman, dan sepatu kanvas"}, product: "sepatu-sneakers"},
+		{Input: banner.Input{Slot: "gallery", ImageURL: photoURL("1553859943-a02c5418b798", 760, 1040), ImageAlt: "Kaos hijau muda dengan celana jogger hitam"}, product: "celana-jogger"},
+		{Input: banner.Input{Slot: "gallery", ImageURL: photoURL("1513902501146-e2c7436cfe65", 760, 1040), ImageAlt: "Kaos putih bergambar dengan topi merah"}, product: "kaos-grafis"},
+		{Input: banner.Input{Slot: "gallery", ImageURL: photoURL("1795436752704-a2ba0d53d91d", 760, 1040), ImageAlt: "Kaos krem dengan celana cokelat dan sepatu kanvas"}, product: "celana-chino"},
 	}
 	q := gen.New(tx)
 	for i, r := range rows {

@@ -61,5 +61,5 @@ export const BANNER_SLOTS: BannerSlot[] = [
     required: ["title", "imageUrl", "image2Url"],
   },
   { slot: "complement", name: "Pelengkap", place: "Dua kartu besar di beranda", show: 2, fields: { heading, label: "Teks kecil", title: "Judul", imageUrl: "Gambar", productId: "Produk", linkUrl: "Tautan (bila tanpa produk)" }, required: ["title", "imageUrl"] },
-  { slot: "gallery", name: "Galeri", place: "Foto di bagian bawah beranda", show: 3, fields: { heading, imageUrl: "Gambar", imageAlt: "Keterangan gambar", productId: "Produk (tampil sebagai kartu)" }, required: ["imageUrl", "imageAlt"] },
+  { slot: "gallery", name: "Galeri", place: "Slider foto di bagian bawah beranda; kartu produk mengikuti foto yang tampil", show: 6, fields: { heading, imageUrl: "Gambar", imageAlt: "Keterangan gambar", productId: "Produk (tampil sebagai kartu)" }, required: ["imageUrl", "imageAlt"] },
 ];

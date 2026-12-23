@@ -21,4 +21,4 @@ Foto produk dan banner contoh berasal dari Unsplash (lisensi gratis: https://uns
 | Banner diskon | https://unsplash.com/photos/GNJbBgPP2VU (@priscilladupreez) |
 | Banner Akhir pekan | https://unsplash.com/photos/_V41KmkWlEQ (@223103d) |
 | Banner Pelengkap, topi | https://unsplash.com/photos/t8HiP3e5abg (@mediamodifier) |
-| Ide setelan | https://unsplash.com/photos/0UBg7jhsSxs, https://unsplash.com/photos/Q0zoxQF7OUY (@mediamodifier), https://unsplash.com/photos/iun3EnrZKxI (@sbhnleo) |
+| Ide setelan | https://unsplash.com/photos/0UBg7jhsSxs, https://unsplash.com/photos/Q0zoxQF7OUY (@mediamodifier), https://unsplash.com/photos/iun3EnrZKxI (@sbhnleo), https://unsplash.com/photos/wp2qytlgvtc (Dwayne Hills), https://unsplash.com/photos/3_qK7aFDIGw |

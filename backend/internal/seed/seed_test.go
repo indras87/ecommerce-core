@@ -125,7 +125,7 @@ func TestSeedBersamaan(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if n := scan[int](t, pool, `SELECT count(*) FROM banners`); n != 16 {
-		t.Fatalf("banner %d, harus 16", n)
+	if n := scan[int](t, pool, `SELECT count(*) FROM banners`); n != 18 {
+		t.Fatalf("banner %d, harus 18", n)
 	}
 }
