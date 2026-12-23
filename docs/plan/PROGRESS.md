@@ -96,3 +96,10 @@ T72 | selesai | /users (daftar + pagination), /users/new (UserForm, satu email),
 Fase 16 | pushed | 68dfb70
 T73 | selesai | README (arsitektur, mulai cepat, port, Makefile, env, akun eksternal, keamanan), docs/INTEGRATIONS.md disesuaikan dengan kode final, docs/plan/REPORT.md | make check; go test -p 1 -race -count=3 ./...; make up migrate seed (2x seed); pnpm -C web -r build; make check-deps check-guards; grep kata terlarang pada README docs kosong; API /health 200
 Fase 17 | pushed | 5a60501
+T74 | selesai | 12 foto Unsplash, satu per warna produk, tanpa merek menonjol; kredit di docs/KREDIT_FOTO.md | 12 URL menjawab 200; lembar foto ditinjau
+T75 | selesai | internal/seed dipakai cmd/seed dan cmd/api, tiap paket jalan sekali (seed_runs), foto admin tidak ditimpa, SEED_ON_START bawaan false | go test -p 1 -race ./internal/seed/...; API pada database kosong mengisi 6 produk dan 16 banner
+T76 | selesai | migrasi 00004, internal/banner (10 slot, validasi tautan dan gambar), GET publik dan CRUD admin | go test -p 1 -race ./internal/httpapi/ -run Banner
+T77 | selesai | banner awal sama dengan desain Promo, produk ditautkan lewat slug | go test -p 1 ./internal/seed/...
+T78 | selesai | /banners admin: daftar per letak dengan status Tampil/Cadangan/Nonaktif, form sesuai slot, unggah gambar atau URL | pnpm --dir web/admin test (39 test); check (0 error); build; buat, ubah, nonaktifkan, hapus di browser
+T79 | selesai | beranda, bar atas, dan voucher halaman Produk membaca /api/banners; sizedImage mengecilkan foto Cloudinary dan Unsplash; tanpa banner halaman tetap tampil | pnpm --dir web/store test (31 test); check (0 error); build; perbandingan layar 390, 820, 1440
+T80 | selesai | README, PLAN, MANUAL_CHECKS, KREDIT_FOTO | make lint test check-deps check-guards check-web

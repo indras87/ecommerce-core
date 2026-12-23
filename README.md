@@ -62,7 +62,11 @@ make dev-store
 make dev-admin
 ```
 
-`make seed` aman diulang (idempotent): 4 kategori, 6 produk berharga varian berbeda, dan 3 voucher (`HEMAT10` dan lainnya).
+`make seed` aman diulang (idempotent): 4 kategori, 6 produk berharga varian berbeda dengan foto Unsplash, 3 voucher (`HEMAT10` dan lainnya), dan 16 banner store. Tiap paket data hanya diisi sekali per database (tercatat di tabel `seed_runs`), jadi data contoh yang dihapus admin tidak muncul lagi. Foto yang sudah diunggah admin tidak ditimpa. Kredit foto: [docs/KREDIT_FOTO.md](docs/KREDIT_FOTO.md).
+
+Data contoh juga bisa diisi otomatis saat API mulai, termasuk saat deploy, dengan `SEED_ON_START=true`. **Biarkan `false` di toko sungguhan**: produk dan voucher contoh bisa dibeli dan dipakai pelanggan.
+
+Banner beranda, bar atas, dan strip voucher diatur di admin, menu **Banner**. Banner hanya teks dan gambar; aturan potongan tetap di menu **Voucher**.
 
 | Layanan | URL |
 |---|---|
@@ -150,6 +154,7 @@ Semua nilai contoh ada di `.env.example` masing-masing folder.
 | `STORE_ORIGIN_POSTAL_CODE` | wajib | `40111` | kode pos asal |
 | `LOW_STOCK_THRESHOLD` | opsional | `5` | batas stok menipis |
 | `RETURN_WINDOW_DAYS` | opsional | `7` | batas hari pengajuan retur |
+| `SEED_ON_START` | opsional | `false` | isi data contoh sekali saat API mulai; jangan `true` di toko sungguhan |
 | `CLOUDINARY_CLOUD_NAME` | wajib | `demo` | validasi URL foto retur |
 
 ### Store (`web/store/.env`)

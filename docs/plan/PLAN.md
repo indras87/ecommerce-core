@@ -550,6 +550,7 @@ Akses: **publik** (tanpa login), **user** (login, 401 jika tidak), **admin** (lo
 | DELETE | `/api/admin/categories/{id}` | admin | - | 204 | 404, 409 `category_in_use` | T12 |
 | GET | `/api/products` | publik | `category,search,sort,limit,offset` | 200 `{items,total}` | 400 | T16 |
 | GET | `/api/products/{id}` | publik | - | 200 detail + varian | 404 | T16 |
+| GET | `/api/banners` | publik | - | 200 `{items,total}` banner aktif | - | T76 |
 | POST | `/api/admin/products` | admin | produk + `variants[]` | 201 detail | 400, 409 `sku_taken`, 422 `image_required` | T14 |
 | GET | `/api/admin/products` | admin | `search,category,limit,offset` | 200 `{items,total}` | - | T14 |
 | GET | `/api/admin/products/{id}` | admin | - | 200 detail | 404 | T14 |
@@ -564,6 +565,11 @@ Akses: **publik** (tanpa login), **user** (login, 401 jika tidak), **admin** (lo
 | GET | `/api/admin/inventory/movements` | admin | `variantId,limit,offset` | 200 `{items,total}` | - | T18 |
 | POST | `/api/admin/inventory/variants/{id}/adjust` | admin | `{delta,note}` | 200 `{variantId,stock}` | 400, 404, 409 `insufficient_stock` | T19 |
 | POST | `/api/vouchers/check` | user | `{code,items,shippingCost}` | 200 pratinjau | 400, 422 `voucher_*` | T21 |
+| GET | `/api/admin/banners` | admin | - | 200 `{items,total}` | - | T76 |
+| GET | `/api/admin/banners/{id}` | admin | - | 200 banner | 404 | T76 |
+| POST | `/api/admin/banners` | admin | banner | 201 banner | 400 | T76 |
+| PUT | `/api/admin/banners/{id}` | admin | banner | 200 banner | 400, 404 | T76 |
+| DELETE | `/api/admin/banners/{id}` | admin | - | 204 | 404 | T76 |
 | GET | `/api/admin/vouchers` | admin | `limit,offset` | 200 `{items,total}` | - | T22 |
 | GET | `/api/admin/vouchers/{id}` | admin | - | 200 voucher | 404 | T22 |
 | POST | `/api/admin/vouchers` | admin | voucher | 201 voucher | 400, 409 `code_taken` | T22 |
@@ -1343,6 +1349,18 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 ### Fase 17: Dokumentasi akhir (1 task)
 
 - [x] T73 Dokumentasi akhir: README dan docs/INTEGRATIONS.md — [T73-docs-final.md](tasks/T73-docs-final.md)
+
+### Fase 18: Foto produk dan banner (7 task)
+
+Rencana lengkap: [BANNER_FOTO.md](BANNER_FOTO.md).
+
+- [x] T74 Foto Unsplash untuk tiap warna produk dan kreditnya
+- [x] T75 Paket `internal/seed`, `seed_runs`, dan `SEED_ON_START`
+- [x] T76 Tabel `banners`, domain, dan endpoint
+- [x] T77 Seed banner awal
+- [x] T78 Kelola banner di admin
+- [x] T79 Store membaca banner dari API
+- [x] T80 Dokumentasi dan pemeriksaan akhir
 
 ## 15. Definition of Done global
 

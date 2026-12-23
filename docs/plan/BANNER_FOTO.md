@@ -1,6 +1,6 @@
 # Rencana: foto produk di seed dan banner yang bisa diubah dari admin
 
-Status: **menunggu persetujuan**. Belum ada kode yang diubah.
+Status: **selesai**. Tambahan saat persetujuan: foto Topi Baseball di database pengembangan ikut diganti dengan foto Unsplash.
 
 ## 1. Tujuan
 
@@ -34,22 +34,22 @@ Status: **menunggu persetujuan**. Belum ada kode yang diubah.
 
 ## 4. Foto produk
 
-Tiap produk butuh satu foto per warna: 12 foto. Enam sudah ada dari desain, enam perlu dicari.
+Tiap produk butuh satu foto per warna: 12 foto. Enam dari desain, enam dicari saat pengerjaan.
 
 | Produk | Warna | Foto |
 |---|---|---|
 | Kaos Polos | putih | `fiA7sq2PdnQ` (ada) |
 | Kaos Polos | hitam | `0Ylg4YxvXL4` (ada) |
-| Kaos Grafis | merah | cari |
-| Kaos Grafis | biru | cari |
+| Kaos Grafis | merah | `tkcGdkDzZk0` |
+| Kaos Grafis | biru | `u6276f2dxyg` |
 | Celana Chino | cokelat | `11EcYFbVGv0` (ada) |
-| Celana Chino | hitam | cari |
+| Celana Chino | hitam | `ylHcWlrMlzs` |
 | Celana Jogger | abu-abu | `D0eeGzigQ2k` (ada) |
-| Celana Jogger | hitam | cari |
+| Celana Jogger | hitam | `NXZFzJwE6Sg` |
 | Sepatu Sneakers | putih | `jVerIoX3y7c` (ada) |
-| Sepatu Sneakers | hitam | cari |
+| Sepatu Sneakers | hitam | `044uX1R-CTs` |
 | Topi Baseball | hitam | `hkzMk01QXwU` (ada) |
-| Topi Baseball | biru | cari |
+| Topi Baseball | biru | `MYj5ObRXhCA` |
 
 - Format URL: `https://images.unsplash.com/photo-…?auto=format&fit=crop&w=900&h=1125&q=80` (rasio 4:5, sama dengan kartu produk). Contoh yang diuji berukuran sekitar 88 KB.
 - Warna dan jenis barang di foto harus cocok dengan varian, tanpa merek yang menonjol.
