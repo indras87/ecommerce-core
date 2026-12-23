@@ -18,5 +18,5 @@ try {
 ---
 
 <AdminLayout title="Banner baru">
-  {error ? <p class="alert-error">{error}</p> : <BannerForm slot={Astro.url.searchParams.get("slot") ?? ""} products={products} client:load />}
+  {error ? <p class="alert-error">{error}</p> : <BannerForm initialSlot={Astro.url.searchParams.get("slot") ?? ""} products={products} client:load />}
 </AdminLayout>

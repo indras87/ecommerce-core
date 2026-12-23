@@ -5,10 +5,10 @@
   import ImageField from "./ImageField.svelte";
 
   type Option = { id: number; name: string };
-  let { banner, slot = "", products }: { banner?: Banner; slot?: string; products: Option[] } = $props();
+  let { banner, initialSlot = "", products }: { banner?: Banner; initialSlot?: string; products: Option[] } = $props();
 
   function initial(): BannerInput {
-    if (!banner) return emptyBanner(slot);
+    if (!banner) return emptyBanner(initialSlot);
     const { id: _, product, ...rest } = banner;
     return { ...rest, productId: product?.id ?? null };
   }
