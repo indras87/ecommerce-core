@@ -1,11 +1,15 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { ApiError, apiFetch, formatRupiah, type CartValidationItem } from "@core/shared";
+  import { ApiError, apiFetch, formatRupiah, type CartValidationItem, type ProductSummary } from "@core/shared";
   import { sizedImage } from "../lib/image";
   import { variantLabel } from "../lib/labels";
+  import EmptyCart from "./EmptyCart.svelte";
   import Stepper from "./Stepper.svelte";
   import { cart, count, removeFromCart, subtotal, updateQuantity, type CartLine } from "../stores/cart";
 
+  let { latest }: { latest: ProductSummary[] } = $props();
+
+  let ready = $state(false); // isi keranjang baru diketahui di browser
   let lines = $state<CartLine[]>([]);
   let status = $state<Record<number, CartValidationItem>>({});
   let loaded = $state(false);
@@ -40,6 +44,7 @@
     let first = true;
     return cart.subscribe((v) => {
       lines = v;
+      ready = true;
       if (first) {
         first = false;
         validate(v);
@@ -66,12 +71,10 @@
   const blocked = $derived(lines.length === 0 || !loaded || !!error || lines.some((l) => warning(l) !== ""));
 </script>
 
-{#if lines.length === 0}
-  <div class="panel-soft flex min-h-75 flex-col items-start justify-center gap-4 md:min-h-90 md:px-14">
-    <p class="font-display text-[1.75rem] leading-tight font-extrabold text-nila-900 md:text-[2.5rem]">Keranjang masih kosong</p>
-    <p>Tambahkan produk dulu sebelum checkout.</p>
-    <a href="/products" class="btn-primary mt-1">Lihat produk</a>
-  </div>
+{#if !ready}
+  <div class="panel-soft min-h-136" aria-busy="true"></div>
+{:else if lines.length === 0}
+  <EmptyCart products={latest} />
 {:else}
   {#if error}
     <p class="mb-4 alert-error">{error}</p>

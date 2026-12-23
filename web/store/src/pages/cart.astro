@@ -1,9 +1,17 @@
 ---
+import type { Page, ProductSummary } from "@core/shared";
 import Layout from "../layouts/Layout.astro";
 import CartView from "../components/CartView.svelte";
+import { serverApi } from "../lib/api";
+
+// Untuk gantungan di keranjang kosong; tanpa produk pun halaman tetap jalan.
+const latest = await serverApi<Page<ProductSummary>>(Astro.locals, "/api/products?limit=10&sort=newest").then(
+  (p) => p.items.filter((i) => Object.values(i.images)[0]),
+  () => [],
+);
 ---
 
 <Layout title="Keranjang">
   <h1 class="page-title">Keranjang</h1>
-  <CartView client:load />
+  <CartView client:load {latest} />
 </Layout>
