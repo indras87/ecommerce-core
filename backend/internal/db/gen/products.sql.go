@@ -78,7 +78,7 @@ func (q *Queries) DeleteVariant(ctx context.Context, id int64) (int64, error) {
 }
 
 const getProduct = `-- name: GetProduct :one
-SELECT p.id, p.name, p.slug, p.short_description, p.description, p.category_id, p.weight_grams, p.images, p.created_at, p.updated_at, c.slug AS category_slug
+SELECT p.id, p.name, p.slug, p.short_description, p.description, p.category_id, p.weight_grams, p.images, p.created_at, p.updated_at, p.photos, c.slug AS category_slug
 FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.id = $1
@@ -95,6 +95,7 @@ type GetProductRow struct {
 	Images           []byte
 	CreatedAt        pgtype.Timestamptz
 	UpdatedAt        pgtype.Timestamptz
+	Photos           []byte
 	CategorySlug     string
 }
 
@@ -112,6 +113,7 @@ func (q *Queries) GetProduct(ctx context.Context, id int64) (GetProductRow, erro
 		&i.Images,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Photos,
 		&i.CategorySlug,
 	)
 	return i, err
@@ -167,9 +169,9 @@ func (q *Queries) GetVariantsByIDs(ctx context.Context, ids []int64) ([]GetVaria
 }
 
 const insertProduct = `-- name: InsertProduct :one
-INSERT INTO products (name, slug, short_description, description, category_id, weight_grams, images)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at
+INSERT INTO products (name, slug, short_description, description, category_id, weight_grams, images, photos)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at, photos
 `
 
 type InsertProductParams struct {
@@ -180,6 +182,7 @@ type InsertProductParams struct {
 	CategoryID       int64
 	WeightGrams      int32
 	Images           []byte
+	Photos           []byte
 }
 
 func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (Product, error) {
@@ -191,6 +194,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (P
 		arg.CategoryID,
 		arg.WeightGrams,
 		arg.Images,
+		arg.Photos,
 	)
 	var i Product
 	err := row.Scan(
@@ -204,6 +208,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (P
 		&i.Images,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Photos,
 	)
 	return i, err
 }
@@ -427,7 +432,7 @@ func (q *Queries) ListVariantsByProduct(ctx context.Context, productID int64) ([
 }
 
 const lockProduct = `-- name: LockProduct :one
-SELECT id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at FROM products WHERE id = $1 FOR UPDATE
+SELECT id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at, photos FROM products WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockProduct(ctx context.Context, id int64) (Product, error) {
@@ -444,6 +449,7 @@ func (q *Queries) LockProduct(ctx context.Context, id int64) (Product, error) {
 		&i.Images,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Photos,
 	)
 	return i, err
 }
@@ -462,9 +468,10 @@ func (q *Queries) ProductSlugExists(ctx context.Context, slug string) (bool, err
 const updateProduct = `-- name: UpdateProduct :one
 UPDATE products
 SET name = $1, short_description = $2, description = $3,
-    category_id = $4, weight_grams = $5, images = $6, updated_at = now()
-WHERE id = $7
-RETURNING id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at
+    category_id = $4, weight_grams = $5, images = $6,
+    photos = COALESCE($7::jsonb, photos), updated_at = now()
+WHERE id = $8
+RETURNING id, name, slug, short_description, description, category_id, weight_grams, images, created_at, updated_at, photos
 `
 
 type UpdateProductParams struct {
@@ -474,6 +481,7 @@ type UpdateProductParams struct {
 	CategoryID       int64
 	WeightGrams      int32
 	Images           []byte
+	Photos           []byte
 	ID               int64
 }
 
@@ -485,6 +493,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		arg.CategoryID,
 		arg.WeightGrams,
 		arg.Images,
+		arg.Photos,
 		arg.ID,
 	)
 	var i Product
@@ -499,6 +508,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		&i.Images,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Photos,
 	)
 	return i, err
 }

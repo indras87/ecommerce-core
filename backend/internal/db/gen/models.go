@@ -126,6 +126,7 @@ type Product struct {
 	Images           []byte
 	CreatedAt        pgtype.Timestamptz
 	UpdatedAt        pgtype.Timestamptz
+	Photos           []byte
 }
 
 type ProductVariant struct {

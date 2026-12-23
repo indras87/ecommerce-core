@@ -25,7 +25,10 @@ var (
 	ErrImageRequired = errors.New("catalog: image required")
 )
 
-const maxVariants = 100
+const (
+	maxVariants = 100
+	maxPhotos   = 10
+)
 
 var skuRe = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 
@@ -37,6 +40,8 @@ type ProductInput struct {
 	CategorySlug     string            `json:"categorySlug"`
 	WeightGrams      int               `json:"weightGrams"`
 	Images           map[string]string `json:"images"`
+	// Photos adalah galeri tambahan. Tidak dikirim (nil) saat mengubah produk berarti galeri lama dipertahankan.
+	Photos []string `json:"photos"`
 }
 
 // VariantInput adalah satu kombinasi ukuran dan warna dengan harga dan stok awal.
@@ -72,6 +77,17 @@ func (in ProductInput) Validate() error {
 		}
 		if u := in.Images[color]; !strings.HasPrefix(u, "https://") || len(u) > 2048 {
 			return &ValidationError{"images", "URL gambar " + color + " harus diawali https://"}
+		}
+	}
+	if len(in.Photos) > maxPhotos {
+		return &ValidationError{"photos", fmt.Sprintf("maksimal %d foto", maxPhotos)}
+	}
+	for i, u := range in.Photos {
+		if !strings.HasPrefix(u, "https://") || len(u) > 2048 {
+			return &ValidationError{"photos", "URL foto harus diawali https://"}
+		}
+		if slices.Contains(in.Photos[:i], u) {
+			return &ValidationError{"photos", "ada foto yang sama"}
 		}
 	}
 	return nil
@@ -196,6 +212,10 @@ func (s *Service) CreateProduct(ctx context.Context, in ProductInput, variants [
 	if err != nil {
 		return ProductDetail{}, err
 	}
+	photos, err := json.Marshal(append([]string{}, in.Photos...)) // nil menjadi [], bukan null
+	if err != nil {
+		return ProductDetail{}, err
+	}
 	var d ProductDetail
 	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := gen.New(tx)
@@ -222,6 +242,7 @@ func (s *Service) CreateProduct(ctx context.Context, in ProductInput, variants [
 			CategoryID:       cat.ID,
 			WeightGrams:      int32(in.WeightGrams),
 			Images:           images,
+			Photos:           photos,
 		})
 		if err != nil {
 			return err
@@ -273,6 +294,12 @@ func (s *Service) UpdateProduct(ctx context.Context, id int64, in ProductInput) 
 	if err != nil {
 		return ProductDetail{}, err
 	}
+	var photos []byte // nil: galeri lama dipertahankan
+	if in.Photos != nil {
+		if photos, err = json.Marshal(in.Photos); err != nil {
+			return ProductDetail{}, err
+		}
+	}
 	var d ProductDetail
 	err = db.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := gen.New(tx)
@@ -305,6 +332,7 @@ func (s *Service) UpdateProduct(ctx context.Context, id int64, in ProductInput) 
 			CategoryID:       cat.ID,
 			WeightGrams:      int32(in.WeightGrams),
 			Images:           images,
+			Photos:           photos,
 		})
 		if err != nil {
 			return err
@@ -373,7 +401,7 @@ func (s *Service) GetProductAdmin(ctx context.Context, id int64) (ProductDetail,
 	}
 	p := gen.Product{
 		ID: r.ID, Name: r.Name, Slug: r.Slug, ShortDescription: r.ShortDescription, Description: r.Description,
-		CategoryID: r.CategoryID, WeightGrams: r.WeightGrams, Images: r.Images, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		CategoryID: r.CategoryID, WeightGrams: r.WeightGrams, Images: r.Images, Photos: r.Photos, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 	return ProductDetail{Product: p, CategorySlug: r.CategorySlug, Variants: vs}, nil
 }

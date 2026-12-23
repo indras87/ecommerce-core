@@ -34,6 +34,7 @@ type productDetailJSON struct {
 	CategorySlug     string          `json:"categorySlug"`
 	WeightGrams      int32           `json:"weightGrams"`
 	Images           json.RawMessage `json:"images"`
+	Photos           json.RawMessage `json:"photos"`
 	MinPrice         *int64          `json:"minPrice"`
 	MaxPrice         *int64          `json:"maxPrice"`
 	Variants         []variantJSON   `json:"variants"`
@@ -63,7 +64,7 @@ func toProductDetailJSON(d catalog.ProductDetail) productDetailJSON {
 	}
 	return productDetailJSON{
 		ID: p.ID, Name: p.Name, Slug: p.Slug, ShortDescription: p.ShortDescription, Description: p.Description,
-		CategorySlug: d.CategorySlug, WeightGrams: p.WeightGrams, Images: p.Images,
+		CategorySlug: d.CategorySlug, WeightGrams: p.WeightGrams, Images: p.Images, Photos: p.Photos,
 		MinPrice: lo, MaxPrice: hi, Variants: vs, CreatedAt: p.CreatedAt.Time,
 	}
 }

@@ -1,6 +1,6 @@
 -- name: InsertProduct :one
-INSERT INTO products (name, slug, short_description, description, category_id, weight_grams, images)
-VALUES (@name, @slug, @short_description, @description, @category_id, @weight_grams, @images)
+INSERT INTO products (name, slug, short_description, description, category_id, weight_grams, images, photos)
+VALUES (@name, @slug, @short_description, @description, @category_id, @weight_grams, @images, @photos)
 RETURNING *;
 
 -- name: InsertVariant :one
@@ -49,7 +49,8 @@ SELECT * FROM products WHERE id = @id FOR UPDATE;
 -- name: UpdateProduct :one
 UPDATE products
 SET name = @name, short_description = @short_description, description = @description,
-    category_id = @category_id, weight_grams = @weight_grams, images = @images, updated_at = now()
+    category_id = @category_id, weight_grams = @weight_grams, images = @images,
+    photos = COALESCE(sqlc.narg('photos')::jsonb, photos), updated_at = now()
 WHERE id = @id
 RETURNING *;
 
