@@ -7,7 +7,7 @@ import ProductGrid from "../../components/ProductGrid.astro";
 import ProductFilters from "../../components/ProductFilters.astro";
 import { serverApi } from "../../lib/api";
 import { getCategories } from "../../lib/categories";
-import { MAIN_VOUCHER } from "../../lib/promo";
+import { bannerText, getBanners } from "../../lib/banners";
 
 const PAGE_SIZE = 12;
 const sorts = ["newest", "oldest", "price_asc", "price_desc"];
@@ -31,6 +31,7 @@ try {
 }
 
 const categories = await getCategories(Astro.locals);
+const [voucher] = (await getBanners(Astro.locals)).voucher;
 const title = search ? `Hasil untuk “${search}”` : (categories.find((c) => c.slug === category)?.name ?? "Semua produk");
 
 const filterQuery = new URLSearchParams({ sort });
@@ -39,16 +40,18 @@ if (search) filterQuery.set("search", search);
 ---
 
 <Layout title={title} flush>
-  <div class="grid lg:grid-cols-[3fr_1fr]">
+  <div class:list={["grid", voucher && "lg:grid-cols-[3fr_1fr]"]}>
     <div class="on-dark flex min-h-49 flex-col justify-end gap-2.5 bg-nila-700 p-6 text-white md:min-h-65 md:p-9">
       <h1 class="text-[2.75rem] font-extrabold break-words md:text-[5rem]">{title}</h1>
       <p class="max-w-140 md:text-xl">{search ? `${products.total} produk ditemukan.` : "Kaos, celana, sepatu, dan aksesoris untuk dipakai berulang."}</p>
     </div>
-    <div class="flex min-h-33 flex-col justify-end gap-1 bg-kunyit-400 p-6 md:p-8">
-      <p class="text-lg font-bold">{MAIN_VOUCHER.code}</p>
-      <p class="font-display text-[1.75rem] leading-tight font-extrabold text-nila-900 md:text-[2.5rem]">{MAIN_VOUCHER.title}</p>
-      <p class="first-letter:uppercase">{MAIN_VOUCHER.note}</p>
-    </div>
+    {voucher && (
+      <div class="flex min-h-33 flex-col justify-end gap-1 bg-kunyit-400 p-6 md:p-8">
+        <p class="text-lg font-bold">{voucher.label}</p>
+        <p class="font-display text-[1.75rem] leading-tight font-extrabold text-nila-900 md:text-[2.5rem]">{bannerText(voucher.title)}</p>
+        <p class="first-letter:uppercase">{bannerText(voucher.body)}</p>
+      </div>
+    )}
   </div>
   <ProductFilters categories={categories} category={category} search={search} sort={sort} />
   {error && <p class="alert-error">{error}</p>}

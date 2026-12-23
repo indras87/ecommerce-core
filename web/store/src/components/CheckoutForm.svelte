@@ -3,6 +3,7 @@
   import { ApiError, formatRupiah, type CheckoutResponse, type ShippingRate, type VoucherPreview } from "@core/shared";
   import { cart, clearCart, subtotal, type CartLine } from "../stores/cart";
   import { clientApi } from "../lib/api";
+  import { sizedImage } from "../lib/image";
   import { colorLabel, variantLabel } from "../lib/labels";
   import { validateAddress, type AddressInput } from "../lib/address";
 
@@ -194,7 +195,7 @@
       <ul class="space-y-4">
         {#each lines as l (l.variantId)}
           <li class="flex items-center gap-3.5">
-            <div class="h-17.5 w-14 shrink-0 bg-nila-600">{#if l.image}<img src={l.image} alt="" width="56" height="70" class="h-full w-full object-cover" />{/if}</div>
+            <div class="h-17.5 w-14 shrink-0 bg-nila-600">{#if l.image}<img src={sizedImage(l.image, 112)} alt="" width="56" height="70" class="h-full w-full object-cover" />{/if}</div>
             <div class="min-w-0 flex-1">
               <p class="font-semibold">{l.name}</p>
               <p class="text-sm">{variantLabel(l)}, {l.quantity} barang</p>

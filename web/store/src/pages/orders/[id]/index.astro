@@ -4,6 +4,7 @@ import Layout from "../../../layouts/Layout.astro";
 import Empty from "../../../components/Empty.astro";
 import OrderTimeline from "../../../components/OrderTimeline.astro";
 import { serverApi } from "../../../lib/api";
+import { sizedImage } from "../../../lib/image";
 import { requireUser } from "../../../lib/auth";
 import { eventLabel, formatDateTime, orderStatusLabel, refundStatusLabel, returnStatusLabel, statusTone, variantLabel } from "../../../lib/labels";
 
@@ -63,7 +64,7 @@ const a = order?.address;
             <ul>
               {order.items.map((i) => (
                 <li class="flex items-center gap-4 border-b border-line py-4.5 md:gap-6">
-                  <div class="aspect-[4/5] w-18 shrink-0 bg-nila-50 md:w-24">{i.image && <img src={i.image} alt="" width="96" height="120" class="h-full w-full object-cover" />}</div>
+                  <div class="aspect-[4/5] w-18 shrink-0 bg-nila-50 md:w-24">{i.image && <img src={sizedImage(i.image, 192)} alt="" width="96" height="120" class="h-full w-full object-cover" />}</div>
                   <div class="min-w-0">
                     <p class="text-lg font-bold text-nila-900">{i.name}</p>
                     <p class="text-mist">{variantLabel(i)}</p>

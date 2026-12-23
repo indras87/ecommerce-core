@@ -1,6 +1,7 @@
 ---
 import { formatPriceRange, type ProductSummary } from "@core/shared";
 import { colorLabel } from "../lib/labels";
+import { sizedImage } from "../lib/image";
 
 interface Props {
   product: ProductSummary;
@@ -13,8 +14,8 @@ const colors = Object.keys(product.images).map(colorLabel);
 <a href={`/products/${product.id}`} class="muncul group block text-center">
   <div class="relative overflow-hidden bg-nila-50">
     <div class="aspect-[4/5] transition-transform duration-500 ease-foto group-hover:scale-[1.04]">
-      {image && <img src={image} alt={product.name} width="480" height="600" loading="lazy" class="h-full w-full object-cover" />}
-      {alt && <img src={alt} alt="" width="480" height="600" loading="lazy" class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 ease-foto group-hover:opacity-100" />}
+      {image && <img src={sizedImage(image, 720)} alt={product.name} width="480" height="600" loading="lazy" class="h-full w-full object-cover" />}
+      {alt && <img src={sizedImage(alt, 720)} alt="" width="480" height="600" loading="lazy" class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 ease-foto group-hover:opacity-100" />}
     </div>
     <span aria-hidden="true" class="flex h-12 items-center justify-center bg-nila-900 font-semibold text-white transition-transform duration-350 ease-tombol lg:absolute lg:inset-x-0 lg:bottom-0 lg:translate-y-full lg:group-hover:translate-y-0 lg:group-focus-visible:translate-y-0">Pilih ukuran</span>
   </div>

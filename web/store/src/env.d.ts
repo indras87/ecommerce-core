@@ -7,3 +7,12 @@ interface ImportMetaEnv {
   readonly PUBLIC_CLOUDINARY_CLOUD_NAME: string;
   readonly PUBLIC_CLOUDINARY_UPLOAD_PRESET: string;
 }
+
+declare namespace App {
+  interface Locals {
+    /** Diisi getBanners(): satu panggilan API per permintaan halaman. */
+    banners?: Promise<import("./lib/banners").Banners>;
+    /** Diisi getCategories(). */
+    categories?: Promise<import("@core/shared").Category[]>;
+  }
+}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { ApiError, apiFetch, formatRupiah, type CartValidationItem } from "@core/shared";
+  import { sizedImage } from "../lib/image";
   import { variantLabel } from "../lib/labels";
   import Stepper from "./Stepper.svelte";
   import { cart, count, removeFromCart, subtotal, updateQuantity, type CartLine } from "../stores/cart";
@@ -80,7 +81,7 @@
       {#each lines as l (l.variantId)}
         <li class="flex items-start gap-3.5 py-4 md:gap-7 md:py-6 lg:items-center">
           <div class="aspect-[4/5] w-24 shrink-0 bg-nila-50 md:w-33">
-            {#if l.image}<img src={l.image} alt="" width="132" height="165" class="h-full w-full object-cover" />{/if}
+            {#if l.image}<img src={sizedImage(l.image, 264)} alt="" width="132" height="165" class="h-full w-full object-cover" />{/if}
           </div>
           <div class="grid min-w-0 flex-1 gap-1.5 lg:grid-cols-[1fr_auto_9.5rem] lg:items-center lg:gap-7">
             <div>

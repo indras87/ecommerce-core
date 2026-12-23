@@ -1,71 +1,46 @@
 ---
-import { ApiError, formatPriceRange, type Page, type ProductSummary } from "@core/shared";
+import { ApiError, type Page, type ProductSummary } from "@core/shared";
 import Layout from "../layouts/Layout.astro";
 import Kawung from "../components/Kawung.astro";
 import ProductGrid from "../components/ProductGrid.astro";
 import { serverApi } from "../lib/api";
 import { categoryHref, getCategories } from "../lib/categories";
-import { MAIN_VOUCHER, RETURN_DAYS, VOUCHERS } from "../lib/promo";
-import heroKiri from "../assets/promo/hero-kiri.webp";
-import heroKanan from "../assets/promo/hero-kanan.webp";
+import { bannerHref, bannerText, getBanners } from "../lib/banners";
+import { sizedImage } from "../lib/image";
 import katKaos from "../assets/promo/kategori-kaos.webp";
 import katCelana from "../assets/promo/kategori-celana.webp";
 import katSepatu from "../assets/promo/kategori-sepatu.webp";
 import katAksesoris from "../assets/promo/kategori-aksesoris.webp";
-import kaosGrafis from "../assets/promo/kaos-grafis.webp";
-import diskon from "../assets/promo/diskon.webp";
-import jogger from "../assets/promo/jogger.webp";
-import santai from "../assets/promo/santai.webp";
-import baruKiri from "../assets/promo/baru-kiri.webp";
-import baruKanan from "../assets/promo/baru-kanan.webp";
-import sneakers from "../assets/promo/sneakers.webp";
-import topi from "../assets/promo/topi.webp";
-import galeri1 from "../assets/promo/galeri-1.webp";
-import galeri2 from "../assets/promo/galeri-2.webp";
-import galeri3 from "../assets/promo/galeri-3.webp";
 
 let products: ProductSummary[] = [];
 let error = "";
-const categories = await getCategories(Astro.locals);
+const [categories, banners] = await Promise.all([getCategories(Astro.locals), getBanners(Astro.locals)]);
 try {
-  products = (await serverApi<Page<ProductSummary>>(Astro.locals, "/api/products?limit=24&sort=newest")).items;
+  products = (await serverApi<Page<ProductSummary>>(Astro.locals, "/api/products?limit=9&sort=newest")).items;
 } catch (e) {
   error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
 }
 
-const category = (slug: string) => categories.find((c) => c.slug === slug);
 const categoryPhotos: Record<string, ImageMetadata> = { kaos: katKaos, celana: katCelana, sepatu: katSepatu, aksesoris: katAksesoris };
-const heroLinks = ["kaos", "celana"].flatMap((s) => category(s) ?? []);
-
-// Banner produk hanya tampil bila produknya ada; harga selalu dari API.
-const feature = (slug: string) => {
-  const p = products.find((x) => x.slug === slug);
-  return p && { name: p.name, href: `/products/${p.id}`, price: formatPriceRange(p.minPrice, p.maxPrice), image: Object.values(p.images)[0] };
-};
-const grafis = feature("kaos-grafis");
-const joggerProduct = feature("celana-jogger");
-const polos = feature("kaos-polos");
-const complements = [
-  { p: feature("sepatu-sneakers"), photo: sneakers, note: "Ringan dan harian", title: "Sneakers" },
-  { p: feature("topi-baseball"), photo: topi, note: "Strap bisa diatur", title: "Topi Baseball" },
-].filter((x) => x.p);
-const gallery = [
-  { photo: galeri1, alt: "Kaos putih dengan jins dan tas kulit" },
-  { photo: galeri2, alt: "Kaos putih, topi anyaman, dan sepatu kanvas" },
-  { photo: galeri3, alt: "Kaos hijau muda dengan celana jogger hitam" },
-];
+const { info, voucher: vouchers, complement: complements, gallery } = banners;
+const [hero] = banners.hero;
+const [highlight] = banners.highlight;
+const [discount] = banners.discount;
+const [weekend] = banners.weekend;
+const [arrival] = banners.arrival;
+const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, { label: hero.button2Label, href: hero.link2Url }].filter((l) => l.label && l.href) : [];
+const galleryProduct = gallery.find((g) => g.product)?.product;
+const galleryPhoto = galleryProduct && Object.values(galleryProduct.images)[0];
 ---
 
 <Layout title="Beranda" flush>
   <section class="grid text-center text-ink md:grid-cols-2" aria-label="Info toko">
-    <div class="bg-kunyit-400 px-6 py-5 md:py-7">
-      <p class="font-display text-[1.375rem] font-extrabold text-nila-900 md:text-2xl lg:text-[1.75rem]">Potongan ongkir Rp&nbsp;20.000</p>
-      <p>Pakai kode ONGKIRGRATIS saat checkout.</p>
-    </div>
-    <div class="bg-nila-50 px-6 py-5 md:py-7">
-      <p class="font-display text-[1.375rem] font-extrabold text-nila-900 md:text-2xl lg:text-[1.75rem]">Retur sampai {RETURN_DAYS} hari</p>
-      <p>Ajukan dari akun setelah barang diterima.</p>
-    </div>
+    {info.map((b, i) => (
+      <div class:list={["px-6 py-5 md:py-7", i === 0 ? "bg-kunyit-400" : "bg-nila-50", info.length === 1 && "md:col-span-2"]}>
+        <p class="font-display text-[1.375rem] font-extrabold text-nila-900 md:text-2xl lg:text-[1.75rem]">{bannerText(b.title)}</p>
+        {b.body && <p>{bannerText(b.body)}</p>}
+      </div>
+    ))}
     <ul class="grid gap-1 bg-nila-100 px-6 py-5 font-semibold text-nila-900 md:col-span-2 md:grid-cols-3 md:text-lg">
       <li>Kirim ke seluruh Indonesia</li>
       <li>Lacak resi dari akun</li>
@@ -73,29 +48,33 @@ const gallery = [
     </ul>
   </section>
 
-  <section class="on-dark grid bg-nila-700 text-white lg:h-155 lg:grid-cols-3">
-    <img src={heroKiri.src} alt="" width={heroKiri.width} height={heroKiri.height} fetchpriority="high" class="h-75 w-full object-cover object-top sm:h-100 lg:h-155" />
-    <div class="flex flex-col items-center justify-center px-6 py-10 text-center">
-      <h1 class="max-w-xs text-[2.75rem] leading-none font-extrabold text-balance md:max-w-sm md:text-6xl xl:text-[4.5rem]">Enak dipakai tiap hari.</h1>
-      <p class="mt-6 max-w-76 text-lg">Kaos, celana, sepatu, dan topi untuk dipakai berulang.</p>
-      <div class="mt-7 flex flex-wrap justify-center gap-2">
-        {heroLinks.length > 0 ? heroLinks.map((c) => <a href={categoryHref(c.slug)} class="btn-light">Belanja {c.name.toLowerCase()}</a>) : <a href="/products" class="btn-light">Belanja sekarang</a>}
+  {hero ? (
+    <section class:list={["on-dark grid bg-nila-700 text-white lg:h-155", hero.image2Url ? "lg:grid-cols-3" : "lg:grid-cols-2"]}>
+      <img src={sizedImage(hero.imageUrl, 960)} alt="" fetchpriority="high" class="h-75 w-full object-cover object-top sm:h-100 lg:h-155" />
+      <div class="flex flex-col items-center justify-center px-6 py-10 text-center">
+        <h1 class="max-w-xs text-[2.75rem] leading-none font-extrabold text-balance md:max-w-sm md:text-6xl xl:text-[4.5rem]">{hero.title}</h1>
+        {hero.body && <p class="mt-6 max-w-76 text-lg">{bannerText(hero.body)}</p>}
+        {heroLinks.length > 0 && <div class="mt-7 flex flex-wrap justify-center gap-2">{heroLinks.map((l) => <a href={l.href} class="btn-light">{l.label}</a>)}</div>}
       </div>
-    </div>
-    <img src={heroKanan.src} alt="" width={heroKanan.width} height={heroKanan.height} class="hidden h-155 w-full object-cover lg:block" />
-  </section>
+      {hero.image2Url && <img src={sizedImage(hero.image2Url, 960)} alt="" class="hidden h-155 w-full object-cover lg:block" />}
+    </section>
+  ) : (
+    <h1 class="sr-only">Beranda</h1>
+  )}
 
-  <ul class="mt-8 grid gap-x-12 gap-y-6 md:mt-10 lg:grid-cols-3" aria-label="Voucher">
-    {VOUCHERS.map((v) => (
-      <li class="flex items-center justify-between gap-4">
-        <div>
-          <p class="font-display text-[1.375rem] leading-tight font-extrabold text-nila-900 md:text-2xl lg:text-xl xl:text-[1.75rem]">{v.title}</p>
-          <p class="text-mist">{v.note}</p>
-        </div>
-        <span class="border border-dashed border-nila-900 px-3 py-2 text-[0.9375rem] font-bold text-nila-900">{v.code}</span>
-      </li>
-    ))}
-  </ul>
+  {vouchers.length > 0 && (
+    <ul class="mt-8 grid gap-x-12 gap-y-6 md:mt-10 lg:grid-cols-3" aria-label="Voucher">
+      {vouchers.map((v) => (
+        <li class="flex items-center justify-between gap-4">
+          <div>
+            <p class="font-display text-[1.375rem] leading-tight font-extrabold text-nila-900 md:text-2xl lg:text-xl xl:text-[1.75rem]">{bannerText(v.title)}</p>
+            <p class="text-mist">{bannerText(v.body)}</p>
+          </div>
+          <span class="border border-dashed border-nila-900 px-3 py-2 text-[0.9375rem] font-bold text-nila-900">{v.label}</span>
+        </li>
+      ))}
+    </ul>
+  )}
 
   {categories.length > 0 && (
     <section class="mt-16 md:mt-20">
@@ -113,67 +92,72 @@ const gallery = [
     </section>
   )}
 
-  {grafis && (
+  {highlight && (
     <section class="mt-16 md:mt-18">
-      <h2 class="section-title">Wajib punya</h2>
+      {highlight.heading && <h2 class="section-title">{highlight.heading}</h2>}
       <div class="grid items-center gap-10 overflow-hidden bg-kunyit-400 px-4 pt-7 pb-8 md:grid-cols-2 md:gap-6 md:px-14 md:py-14">
-        <div class="relative mx-auto flex aspect-square w-full max-w-125 flex-col items-center justify-center rounded-full bg-white text-center">
+        <div class="relative mx-auto flex aspect-square w-full max-w-125 flex-col items-center justify-center rounded-full bg-white px-8 text-center">
           <Kawung class="absolute top-0 -left-1 w-[23%] text-nila-900" />
           <Kawung class="absolute -right-1 bottom-0 w-[23%] text-nila-900" />
-          <h3 class="relative text-[2.625rem] font-extrabold md:text-4xl lg:text-5xl xl:text-[4.125rem]">{grafis.name}</h3>
-          <p class="mt-3 md:text-lg">Sablon tahan cuci, {grafis.price}</p>
-          <a href={grafis.href} class="btn-primary mt-4">Lihat kaos</a>
+          <h3 class="relative text-[2.625rem] font-extrabold text-balance md:text-4xl lg:text-5xl xl:text-[4.125rem]">{highlight.title}</h3>
+          <p class="mt-3 md:text-lg">{bannerText(highlight.body, highlight.product)}</p>
+          {highlight.buttonLabel && bannerHref(highlight) && <a href={bannerHref(highlight)} class="btn-primary mt-4">{highlight.buttonLabel}</a>}
         </div>
         <div class="mr-5 mb-5 ml-2.5 shadow-[1.25rem_1.25rem_0_var(--color-nila-900)] md:mr-0 md:mb-0 md:ml-8 md:shadow-[-2rem_1.75rem_0_var(--color-nila-900)]">
-          <img src={kaosGrafis.src} alt="Kaos putih dengan sablon di punggung" width={kaosGrafis.width} height={kaosGrafis.height} loading="lazy" class="aspect-[6/5] w-full object-cover" />
+          <img src={sizedImage(highlight.imageUrl, 1000)} alt={highlight.imageAlt} loading="lazy" class="aspect-[6/5] w-full bg-nila-50 object-cover" />
         </div>
       </div>
     </section>
   )}
 
-  <section class="on-dark relative mt-4 bg-nila-600 text-white md:mt-9 lg:min-h-155">
-    <img src={diskon.src} alt="" width={diskon.width} height={diskon.height} loading="lazy" class="h-75 w-full object-cover [clip-path:polygon(0_0,100%_0,100%_60%,0_100%)] sm:h-100 lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[46%] lg:[clip-path:polygon(0_0,100%_0,62%_100%,0_100%)]" />
-    <div class="px-8 pt-6 pb-13 lg:flex lg:min-h-155 lg:items-center lg:justify-end lg:py-16 lg:pr-[6%]">
-      <div class="relative mx-auto flex flex-col items-center border-6 border-white px-6 pt-8 pb-6 text-center max-w-130 lg:mx-0 lg:w-110 md:border-8 xl:w-130 md:pt-12 md:pb-10">
-        <p class="absolute -top-6 bg-nila-600 px-4 text-2xl font-bold md:-top-8 md:px-5 md:text-[2.625rem]">Potongan</p>
-        <h2 class="text-[8rem] leading-[0.95] font-extrabold md:text-[11rem] xl:text-[13.5rem]"><span class="sr-only">Potongan </span>{MAIN_VOUCHER.percent}</h2>
-        <p class="mt-3 text-lg md:text-xl">{MAIN_VOUCHER.note}</p>
-        <a href="/products" class="btn-accent mt-4">Pakai {MAIN_VOUCHER.code}</a>
+  {discount && (
+    <section class="on-dark relative mt-4 bg-nila-600 text-white md:mt-9 lg:min-h-155">
+      {discount.imageUrl && <img src={sizedImage(discount.imageUrl, 1200)} alt="" loading="lazy" class="h-75 w-full object-cover [clip-path:polygon(0_0,100%_0,100%_60%,0_100%)] sm:h-100 lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[46%] lg:[clip-path:polygon(0_0,100%_0,62%_100%,0_100%)]" />}
+      <div class:list={["px-8 pt-12 pb-13 lg:flex lg:min-h-155 lg:items-center lg:py-16", discount.imageUrl ? "lg:justify-end lg:pr-[6%]" : "lg:justify-center"]}>
+        <div class="relative mx-auto flex max-w-130 flex-col items-center border-6 border-white px-6 pt-8 pb-6 text-center md:border-8 md:pt-12 md:pb-10 lg:mx-0 lg:w-110 xl:w-130">
+          {discount.label && <p class="absolute -top-6 bg-nila-600 px-4 text-2xl font-bold md:-top-8 md:px-5 md:text-[2.625rem]" aria-hidden="true">{discount.label}</p>}
+          {/* Angka pendek seperti "10%" tampil raksasa; kata yang lebih panjang mengecil supaya tetap muat. */}
+          <h2 class:list={["leading-[0.95] font-extrabold", discount.title.length <= 4 ? "text-[8rem] whitespace-nowrap md:text-[11rem] xl:text-[13.5rem]" : "max-w-full text-5xl break-words md:text-7xl"]}><span class="sr-only">{discount.label} </span>{discount.title}</h2>
+          {discount.body && <p class="mt-3 text-lg md:text-xl">{bannerText(discount.body)}</p>}
+          {discount.buttonLabel && <a href={bannerHref(discount)} class="btn-accent mt-4">{discount.buttonLabel}</a>}
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  )}
 
-  {joggerProduct && (
+  {weekend && (
     <section class="mt-16 md:mt-22">
-      <h2 class="section-title">Untuk akhir pekan</h2>
-      <div class="on-dark grid overflow-hidden bg-nila-900 text-white lg:h-150 lg:grid-cols-[27.5rem_8.75rem_1fr_1fr]">
-        <a href={joggerProduct.href} class="m-16 mr-12 hidden flex-col bg-white shadow-[2rem_-1.75rem_0_var(--color-kunyit-400)] lg:flex">
-          <img src={jogger.src} alt="" width={jogger.width} height={jogger.height} loading="lazy" class="min-h-0 flex-1 object-contain" />
-          <span class="py-4 text-center font-semibold text-nila-900 underline underline-offset-4">Lihat celana</span>
-        </a>
-        <p aria-hidden="true" class="overflow-hidden px-3 pt-4 text-[23vw] leading-[0.85] font-extrabold text-kunyit-400 sm:text-[9rem] lg:rotate-180 lg:self-center lg:p-0 lg:text-center lg:text-[8.75rem] lg:leading-none lg:[writing-mode:vertical-rl]">SANTAI</p>
-        <img src={santai.src} alt="" width={santai.width} height={santai.height} loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-150" />
+      {weekend.heading && <h2 class="section-title">{weekend.heading}</h2>}
+      <div class:list={["on-dark grid overflow-hidden bg-nila-900 text-white lg:h-150", weekend.label ? "lg:grid-cols-[27.5rem_8.75rem_1fr_1fr]" : "lg:grid-cols-[27.5rem_1fr_1fr]"]}>
+        <div class="m-16 mr-12 hidden flex-col bg-white shadow-[2rem_-1.75rem_0_var(--color-kunyit-400)] lg:flex">
+          <img src={sizedImage(weekend.imageUrl, 700)} alt="" loading="lazy" class="min-h-0 flex-1 object-contain" />
+        </div>
+        {/* Kata besar menyesuaikan panjangnya: 6 huruf memenuhi tinggi banner. */}
+        {weekend.label && <p aria-hidden="true" style={`--n:${Math.max(6, weekend.label.length)}`} class="overflow-hidden px-3 pt-4 text-[calc(138vw/var(--n))] leading-[0.85] font-extrabold whitespace-nowrap text-kunyit-400 sm:text-[calc(54rem/var(--n))] lg:rotate-180 lg:self-center lg:p-0 lg:text-center lg:text-[calc(52.5rem/var(--n))] lg:leading-none lg:[writing-mode:vertical-rl]">{weekend.label}</p>}
+        <img src={sizedImage(weekend.image2Url, 1000)} alt="" loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-150" />
         <div class="flex flex-col items-start justify-center px-5 py-6 lg:px-10">
-          <h3 class="text-[2.375rem] font-extrabold lg:text-5xl">{joggerProduct.name}</h3>
-          <p class="mt-3 lg:text-lg">Fleece untuk santai, {joggerProduct.price}</p>
-          <a href={joggerProduct.href} class="btn-accent mt-4">Lihat jogger</a>
+          <h3 class="text-[2.375rem] font-extrabold lg:text-5xl">{weekend.title}</h3>
+          <p class="mt-3 lg:text-lg">{bannerText(weekend.body, weekend.product)}</p>
+          {weekend.buttonLabel && bannerHref(weekend) && <a href={bannerHref(weekend)} class="btn-accent mt-4">{weekend.buttonLabel}</a>}
         </div>
       </div>
     </section>
   )}
 
   <section class="mt-16 md:mt-22">
-    <h2 class="section-title">Produk terbaru</h2>
-    <div class="relative grid grid-cols-2 overflow-hidden bg-kunyit-400 lg:h-145 lg:grid-cols-[1fr_30.5rem_1fr] lg:bg-nila-900">
-      <img src={baruKiri.src} alt="" width={baruKiri.width} height={baruKiri.height} loading="lazy" class="h-75 w-full object-cover object-top sm:h-100 lg:h-145" />
-      <div class="relative order-last col-span-2 flex flex-col items-center px-4 pb-9 lg:order-none lg:col-span-1 lg:justify-center lg:pb-0">
-        <span aria-hidden="true" class="absolute top-1/2 left-1/2 hidden h-125 w-125 -translate-1/2 rounded-full bg-kunyit-400 lg:block"></span>
-        <p class="relative -mt-5 bg-white px-3 py-1.5 font-display text-[2.75rem] leading-tight font-extrabold whitespace-nowrap text-nila-900 lg:mt-0 lg:px-5 lg:text-[5rem]">Baru masuk</p>
-        <p class="relative mt-4 hidden text-xl lg:block">Kaos, celana, sepatu, dan topi.</p>
-        <a href="/products" class="btn-primary relative mt-4">Lihat semua</a>
+    <h2 class="section-title">{arrival?.heading || "Produk terbaru"}</h2>
+    {arrival && (
+      <div class="relative grid grid-cols-2 overflow-hidden bg-kunyit-400 lg:h-145 lg:grid-cols-[1fr_30.5rem_1fr] lg:bg-nila-900">
+        <img src={sizedImage(arrival.imageUrl, 900)} alt="" loading="lazy" class="h-75 w-full object-cover object-top sm:h-100 lg:h-145" />
+        <div class="relative order-last col-span-2 flex flex-col items-center px-4 pb-9 lg:order-none lg:col-span-1 lg:justify-center lg:pb-0">
+          <span aria-hidden="true" class="absolute top-1/2 left-1/2 hidden h-125 w-125 -translate-1/2 rounded-full bg-kunyit-400 lg:block"></span>
+          <p class:list={["relative -mt-5 max-w-full bg-white px-3 py-1.5 text-center font-display text-[2.75rem] leading-tight font-extrabold text-nila-900 lg:mt-0 lg:px-5", arrival.title.length <= 11 ? "whitespace-nowrap lg:text-[5rem]" : "lg:text-6xl"]}>{arrival.title}</p>
+          {arrival.body && <p class="relative mt-4 hidden text-center text-xl lg:block">{bannerText(arrival.body)}</p>}
+          {arrival.buttonLabel && <a href={bannerHref(arrival)} class="btn-primary relative mt-4">{arrival.buttonLabel}</a>}
+        </div>
+        <img src={sizedImage(arrival.image2Url, 900)} alt="" loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-145" />
       </div>
-      <img src={baruKanan.src} alt="" width={baruKanan.width} height={baruKanan.height} loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-145" />
-    </div>
+    )}
     {categories.length > 0 && (
       <div class="my-6 flex flex-wrap gap-2 md:my-12 md:justify-center md:gap-3">
         <a href="/products" class="chip chip-on">Semua</a>
@@ -188,17 +172,21 @@ const gallery = [
 
   {complements.length > 0 && (
     <section class="mt-16 md:mt-24">
-      <h2 class="section-title">Pelengkap setelan</h2>
-      <div class="grid gap-4 md:grid-cols-2 md:gap-6">
-        {complements.map(({ p, photo, note, title }) => (
-          <a href={p!.href} class="group relative block overflow-hidden">
-            <img src={photo.src} alt="" width={photo.width} height={photo.height} loading="lazy" class="aspect-[9/8] w-full object-cover transition-transform duration-500 ease-foto group-hover:scale-[1.04] md:aspect-[6/5]" />
-            <span class="absolute bottom-4 left-5 flex flex-col items-start font-display font-extrabold text-white md:bottom-8 md:left-10">
-              <span class="bg-nila-900 px-3.5 py-1 text-[1.375rem] transition-colors duration-350 group-hover:bg-kunyit-400 group-hover:text-ink md:text-3xl">{note}</span>
-              <span class="bg-nila-900 px-3.5 py-1.5 text-[2.625rem] leading-tight transition-colors duration-350 group-hover:bg-kunyit-400 group-hover:text-ink md:text-4xl lg:text-5xl xl:text-7xl">{title}</span>
-            </span>
-          </a>
-        ))}
+      {complements[0].heading && <h2 class="section-title">{complements[0].heading}</h2>}
+      <div class:list={["grid gap-4 md:gap-6", complements.length > 1 && "md:grid-cols-2"]}>
+        {complements.map((b) => {
+          const href = bannerHref(b);
+          const Tag = href ? "a" : "div";
+          return (
+            <Tag href={href || undefined} class="group relative block overflow-hidden">
+              <img src={sizedImage(b.imageUrl, 1000)} alt="" loading="lazy" class="aspect-[9/8] w-full bg-nila-50 object-cover transition-transform duration-500 ease-foto group-hover:scale-[1.04] md:aspect-[6/5]" />
+              <span class="absolute right-5 bottom-4 left-5 flex flex-col items-start font-display font-extrabold text-white md:right-10 md:bottom-8 md:left-10">
+                {b.label && <span class="bg-nila-900 px-3.5 py-1 text-[1.375rem] transition-colors duration-350 group-hover:bg-kunyit-400 group-hover:text-ink md:text-3xl">{b.label}</span>}
+                <span class="bg-nila-900 px-3.5 py-1.5 text-[2.625rem] leading-tight transition-colors duration-350 group-hover:bg-kunyit-400 group-hover:text-ink md:text-4xl lg:text-5xl xl:text-7xl">{b.title}</span>
+              </span>
+            </Tag>
+          );
+        })}
       </div>
     </section>
   )}
@@ -210,24 +198,26 @@ const gallery = [
     </section>
   )}
 
-  <section class="mt-16 md:mt-24">
-    <h2 class="section-title">Ide setelan</h2>
-    <ul class="flex snap-x gap-3 overflow-x-auto pb-3 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:pb-0" tabindex="0" aria-label="Foto ide setelan">
-      {gallery.map((g) => (
-        <li class="w-[70%] shrink-0 snap-start sm:w-[45%] lg:w-auto">
-          <img src={g.photo.src} alt={g.alt} width={g.photo.width} height={g.photo.height} loading="lazy" class="aspect-[3/4] w-full rounded-2xl object-cover" />
-        </li>
-      ))}
-    </ul>
-    {polos && (
-      <div class="mx-auto mt-4 flex items-center gap-4 rounded-2xl border border-nila-900 p-3 lg:max-w-md">
-        <img src={polos.image} alt="" width="100" height="125" loading="lazy" class="h-31 w-25 bg-nila-50 object-cover" />
-        <div>
-          <p class="text-[1.0625rem] font-semibold text-nila-900">{polos.name}</p>
-          <p class="mb-2">{polos.price}</p>
-          <a href={polos.href} class="btn-primary">Pilih ukuran</a>
+  {gallery.length > 0 && (
+    <section class="mt-16 md:mt-24">
+      {gallery[0].heading && <h2 class="section-title">{gallery[0].heading}</h2>}
+      <ul class="flex snap-x gap-3 overflow-x-auto pb-3 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:pb-0" tabindex="0" aria-label={gallery[0].heading || "Galeri foto"}>
+        {gallery.map((g) => (
+          <li class="w-[70%] shrink-0 snap-start sm:w-[45%] lg:w-auto">
+            <img src={sizedImage(g.imageUrl, 860)} alt={g.imageAlt} loading="lazy" class="aspect-[3/4] w-full rounded-2xl bg-nila-50 object-cover" />
+          </li>
+        ))}
+      </ul>
+      {galleryProduct && (
+        <div class="mx-auto mt-4 flex items-center gap-4 rounded-2xl border border-nila-900 p-3 lg:max-w-md">
+          {galleryPhoto && <img src={sizedImage(galleryPhoto, 200)} alt="" width="100" height="125" loading="lazy" class="h-31 w-25 bg-nila-50 object-cover" />}
+          <div>
+            <p class="text-[1.0625rem] font-semibold text-nila-900">{galleryProduct.name}</p>
+            <p class="mb-2">{bannerText("", galleryProduct)}</p>
+            <a href={`/products/${galleryProduct.id}`} class="btn-primary">Pilih ukuran</a>
+          </div>
         </div>
-      </div>
-    )}
-  </section>
+      )}
+    </section>
+  )}
 </Layout>

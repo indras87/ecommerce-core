@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ProductDetail } from "@core/shared";
   import VariantPicker from "./VariantPicker.svelte";
+  import { sizedImage } from "../lib/image";
   import { colorLabel } from "../lib/labels";
   import { RETURN_DAYS } from "../lib/promo";
 
@@ -19,13 +20,13 @@
 <div class="grid gap-8 md:grid-cols-[1.2fr_1fr] md:gap-10 lg:grid-cols-[1fr_30rem] lg:gap-15">
   <div class="flex flex-col gap-2 md:self-start lg:flex-row-reverse">
     <div class="aspect-[4/5] min-w-0 flex-1 overflow-hidden bg-nila-50">
-      {#if image}<img src={image} alt={product.name} width="800" height="1000" fetchpriority="high" class="h-full w-full object-cover" />{/if}
+      {#if image}<img src={sizedImage(image, 1200)} alt={product.name} width="800" height="1000" fetchpriority="high" class="h-full w-full object-cover" />{/if}
     </div>
     {#if photos.length > 1}
       <div class="flex gap-2 lg:flex-col">
         {#each photos as [c, url] (c)}
           <button type="button" aria-label="Lihat foto warna {colorLabel(c)}" aria-pressed={url === image} onclick={() => (color = c)} class={["aspect-[4/5] w-21 overflow-hidden bg-nila-50 outline-offset-0 lg:w-26", url === image ? "outline-2 outline-nila-900" : "hover:outline hover:outline-edge"]}>
-            <img src={url} alt="" width="104" height="130" class="h-full w-full object-cover" />
+            <img src={sizedImage(url, 240)} alt="" width="104" height="130" class="h-full w-full object-cover" />
           </button>
         {/each}
       </div>

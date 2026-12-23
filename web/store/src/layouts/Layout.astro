@@ -4,7 +4,7 @@ import { Show, UserButton } from "@clerk/astro/components";
 import CartLink from "../components/CartLink.astro";
 import Logo from "../components/Logo.astro";
 import { categoryHref, getCategories } from "../lib/categories";
-import { MAIN_VOUCHER } from "../lib/promo";
+import { bannerText, getBanners } from "../lib/banners";
 
 interface Props {
   title: string;
@@ -13,7 +13,8 @@ interface Props {
 }
 const { title, flush = false } = Astro.props;
 const { pathname: path, searchParams } = Astro.url;
-const categories = await getCategories(Astro.locals);
+const [categories, banners] = await Promise.all([getCategories(Astro.locals), getBanners(Astro.locals)]);
+const [announcement] = banners.announcement;
 const onProducts = path === "/products";
 const current = searchParams.get("category") ?? "";
 const shop = [
@@ -35,10 +36,10 @@ const active = (href: string) => path === href || path.startsWith(`${href}/`);
   </head>
   <body class="flex min-h-screen flex-col">
     <div class="on-dark bg-nila-900 text-white">
-      <div class="wrap flex min-h-10 items-center justify-center text-sm font-medium lg:min-h-11 lg:justify-between lg:text-[0.9375rem]">
-        <p>Pakai kode {MAIN_VOUCHER.code} untuk potongan {MAIN_VOUCHER.percent}</p>
+      <div class:list={["wrap flex items-center justify-center text-sm font-medium lg:justify-between lg:text-[0.9375rem]", announcement && "min-h-10 py-1 lg:min-h-11 lg:py-0"]}>
+        {announcement && <p>{announcement.linkUrl ? <a href={announcement.linkUrl} class="underline-offset-4 hover:underline">{bannerText(announcement.title)}</a> : bannerText(announcement.title)}</p>}
         <Show when="signed-in">
-          <nav class="hidden gap-8 lg:flex" aria-label="Akun">
+          <nav class="ml-auto hidden gap-8 lg:flex" aria-label="Akun">
             {account.map((l) => <a href={l.href} aria-current={active(l.href) ? "page" : undefined} class="menu-link text-white">{l.label}</a>)}
           </nav>
         </Show>
