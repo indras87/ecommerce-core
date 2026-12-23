@@ -30,6 +30,10 @@
 }
 
 @layer base {
+  /* Halaman di belakang foto layar penuh tidak ikut tergulir. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
   h1,
   h2,
   h3 {
