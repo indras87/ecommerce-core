@@ -8,6 +8,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Banner struct {
+	ID           int64
+	Slot         string
+	Heading      string
+	Label        string
+	Title        string
+	Body         string
+	ImageUrl     string
+	Image2Url    string
+	ImageAlt     string
+	ButtonLabel  string
+	LinkUrl      string
+	Button2Label string
+	Link2Url     string
+	ProductID    pgtype.Int8
+	SortOrder    int32
+	IsActive     bool
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type Category struct {
 	ID        int64
 	Name      string
@@ -167,6 +188,11 @@ type ReturnRequestItem struct {
 	OrderItemID     int64
 	Quantity        int32
 	Restock         bool
+}
+
+type SeedRun struct {
+	Name  string
+	RanAt pgtype.Timestamptz
 }
 
 type Shipment struct {

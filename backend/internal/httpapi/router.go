@@ -76,6 +76,7 @@ func NewRouter(deps Deps) http.Handler {
 	inv := &inventoryAdminHandler{pool: deps.Pool, q: gen.New(deps.Pool), threshold: deps.LowStockThreshold}
 	vouchers := &voucherHandler{q: gen.New(deps.Pool), svc: svc}
 	vouchersAdmin := &voucherAdminHandler{q: gen.New(deps.Pool)}
+	banners := &bannerHandler{q: gen.New(deps.Pool)}
 	shippingRates := &shippingHandler{svc: svc, prov: deps.Shipping, origin: deps.StoreOrigin}
 	userOrders := &userOrdersHandler{orders: deps.Orders}
 	adminOrders := &adminOrdersHandler{orders: deps.Orders}
@@ -106,6 +107,7 @@ func NewRouter(deps Deps) http.Handler {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
 		r.Get("/products/{id}", publicProducts.get)
+		r.Get("/banners", banners.list(true))
 		r.Post("/cart/validate", cart.validate)
 		r.With(RequireUser(deps.Verifier)).Post("/vouchers/check", vouchers.check)
 		r.With(RequireUser(deps.Verifier)).Post("/shipping/rates", shippingRates.rates)
@@ -140,6 +142,11 @@ func NewRouter(deps Deps) http.Handler {
 			r.Post("/vouchers", vouchersAdmin.create)
 			r.Put("/vouchers/{id}", vouchersAdmin.update)
 			r.Delete("/vouchers/{id}", vouchersAdmin.delete)
+			r.Get("/banners", banners.list(false))
+			r.Get("/banners/{id}", banners.get)
+			r.Post("/banners", banners.create)
+			r.Put("/banners/{id}", banners.update)
+			r.Delete("/banners/{id}", banners.delete)
 			r.Get("/stats/orders-chart", stats.ordersChart)
 			r.Get("/dashboard", stats.dashboard)
 			r.Get("/orders", adminOrders.list)
