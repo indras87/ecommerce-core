@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { ProductDetail } from "@core/shared";
-  import { addToCart } from "../stores/cart";
+  import { onMount } from "svelte";
+  import { addToCart, cart, count, inFlight } from "../stores/cart";
+  import { sizedImage } from "../lib/image";
   import { colorLabel } from "../lib/labels";
   import Stepper from "./Stepper.svelte";
   import { colorsOf, findVariant, isSoldOut, priceLabel, sizesOf } from "../lib/variants";
@@ -31,9 +33,17 @@
     added = false;
   }
 
-  function add() {
+  // Dimuat lebih dulu di latar belakang, supaya klik pertama langsung bergerak.
+  const loadFlight = () => import("../scripts/flyToCart");
+  onMount(() => void loadFlight().catch(() => {}));
+
+  let button: HTMLButtonElement;
+  async function add() {
     if (!selected || isSoldOut(selected)) return;
     const q = Math.min(Math.max(1, Math.floor(quantity) || 1), maxQty);
+    const image = product.images[selected.color] ?? Object.values(product.images)[0] ?? "";
+    const before = count(cart.get());
+    inFlight.set(inFlight.get() + 1);
     addToCart(
       {
         variantId: selected.id,
@@ -42,13 +52,21 @@
         sku: selected.sku,
         size: selected.size,
         color: selected.color,
-        image: product.images[selected.color] ?? Object.values(product.images)[0] ?? "",
+        image,
         price: selected.price,
       },
       selected.stock,
     );
     added = true;
     setTimeout(() => (added = false), 2500);
+    const gained = count(cart.get()) - before;
+    try {
+      if (gained > 0) await (await loadFlight()).flyToCart({ image: sizedImage(image, 480), button, gained });
+    } catch {
+      // Animasi gagal dimuat: barang sudah masuk, angka diperbarui di bawah.
+    } finally {
+      inFlight.set(inFlight.get() - 1);
+    }
   }
 </script>
 
@@ -99,7 +117,7 @@
 
   <div class="flex flex-wrap items-center gap-3">
     <Stepper value={quantity} max={maxQty} label="jumlah" disabled={!selected || isSoldOut(selected)} onchange={(q) => (quantity = q)} />
-    <button type="button" disabled={!selected || isSoldOut(selected)} class="btn-accent flex-1 whitespace-nowrap sm:flex-none" onclick={add}>Tambah ke keranjang</button>
+    <button bind:this={button} type="button" disabled={!selected || isSoldOut(selected)} class="btn-accent flex-1 whitespace-nowrap sm:flex-none" onclick={add}>Tambah ke keranjang</button>
   </div>
   <p class="min-h-6" role="status">{#if added}<span class="font-semibold text-ok">Ditambahkan ke keranjang.</span> <a href="/cart" class="link">Lihat keranjang</a>{/if}</p>
 </div>

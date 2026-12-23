@@ -1,9 +1,22 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { cart, count } from "../stores/cart";
+  import { cart, count, inFlight } from "../stores/cart";
 
   let n = $state(0);
-  onMount(() => cart.subscribe((lines) => (n = count(lines))));
+  onMount(() => {
+    // Selama barang masih terbang, angka lama dipertahankan; diperbarui setiap kali satu barang mendarat.
+    let flying = 0;
+    const stops = [
+      cart.subscribe((lines) => {
+        if (inFlight.get() === 0) n = count(lines);
+      }),
+      inFlight.subscribe((now) => {
+        if (now < flying) n = count(cart.get());
+        flying = now;
+      }),
+    ];
+    return () => stops.forEach((stop) => stop());
+  });
 </script>
 
 <span

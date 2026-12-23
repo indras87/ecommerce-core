@@ -1,4 +1,5 @@
 import { persistentAtom } from "@nanostores/persistent";
+import { atom } from "nanostores";
 
 export type CartLine = {
   variantId: number;
@@ -59,6 +60,9 @@ export function decodeCart(s: string): CartLine[] {
 }
 
 export const cart = persistentAtom<CartLine[]>("cart", [], { encode: JSON.stringify, decode: decodeCart });
+
+/** Barang yang sedang terbang ke ikon keranjang; angka di ikon menunggu sampai mendarat. */
+export const inFlight = atom(0);
 
 export const addToCart = (item: CartLine, max?: number) => cart.set(addItem(cart.get(), item, max));
 export const updateQuantity = (variantId: number, q: number) => cart.set(setQuantity(cart.get(), variantId, q));

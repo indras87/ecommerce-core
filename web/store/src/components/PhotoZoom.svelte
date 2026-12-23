@@ -54,7 +54,7 @@
 </script>
 
 {#if photo}
-  <button type="button" onclick={show} onpointermove={move} onpointerleave={() => (hover = false)} aria-label="Perbesar foto {photo.alt}" class="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden bg-nila-50">
+  <button type="button" data-product-photo onclick={show} onpointermove={move} onpointerleave={() => (hover = false)} aria-label="Perbesar foto {photo.alt}" class="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden bg-nila-50">
     <span class="block h-full w-full" style={hover ? `transform-origin:${x}% ${y}%;transform:scale(${SCALE})` : ""}>
       <img src={sizedImage(photo.url, 1200)} alt={photo.alt} width="800" height="1000" fetchpriority="high" class="h-full w-full object-cover" />
       <!-- Versi tajam baru diunduh saat kursor masuk; foto biasa tetap terlihat di bawahnya sampai selesai. -->
