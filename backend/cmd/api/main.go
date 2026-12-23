@@ -23,6 +23,7 @@ import (
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
 	paydummy "ecommerce-core/backend/internal/payment/dummy"
+	"ecommerce-core/backend/internal/payment/midtrans"
 	"ecommerce-core/backend/internal/refund"
 	"ecommerce-core/backend/internal/returns"
 	"ecommerce-core/backend/internal/seed"
@@ -88,6 +89,8 @@ func run() error {
 	case "dummy":
 		p := paydummy.New(cfg.DummyPaymentSecret, cfg.PublicBaseURL, cfg.StoreURL, cfg.PublicBaseURL+"/webhooks/payments/dummy")
 		payProv, payPages = p, p.Handler()
+	case "midtrans":
+		payProv = midtrans.New(cfg.MidtransServerKey, cfg.MidtransProduction)
 	default:
 		return fmt.Errorf("PAYMENT_PROVIDER %q tidak dikenal", cfg.PaymentProvider)
 	}

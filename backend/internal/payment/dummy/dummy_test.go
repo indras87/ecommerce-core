@@ -66,23 +66,54 @@ func TestDummyParseNotificationSignature(t *testing.T) {
 	}
 }
 
-func TestDummyPageShowsButtonsAndAmount(t *testing.T) {
-	p := New(secret, "http://x", "http://s", "")
+func getPage(p *Provider, target string) (int, string) {
 	rec := httptest.NewRecorder()
-	p.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/PAY-abc?amount=205000&return=http%3A%2F%2Fs%2Fok", nil))
-	body := rec.Body.String()
-	if rec.Code != 200 {
-		t.Fatalf("status %d", rec.Code)
+	p.Handler().ServeHTTP(rec, httptest.NewRequest("GET", target, nil))
+	return rec.Code, rec.Body.String()
+}
+
+func TestDummyPagePilihMetode(t *testing.T) {
+	p := New(secret, "http://x", "http://s", "")
+	const base = "/PAY-abc?amount=205000&return=http%3A%2F%2Fs%2Fok&expires=2026-01-02T03%3A04%3A00Z"
+	code, body := getPage(p, base)
+	if code != 200 || strings.Contains(body, `value="paid"`) {
+		t.Fatalf("daftar metode belum boleh bisa dibayar: %d", code)
 	}
-	for _, want := range []string{"Rp205.000", "PAY-abc", `value="paid"`, `value="failed"`, `value="expired"`, `action="/dummy/payments/PAY-abc/notify"`, `name="amount" value="205000"`} {
+	for _, want := range []string{"Rp205.000", "PAY-abc", "10.04 WIB", "Mode simulasi"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("halaman tidak memuat %q", want)
 		}
 	}
-	rec = httptest.NewRecorder()
-	p.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/PAY-abc?amount=abc", nil))
-	if rec.Code != 400 {
-		t.Errorf("amount tidak valid harus 400, got %d", rec.Code)
+	// Tiap metode di daftar harus bisa dibuka dan dibayar, dengan jumlah dan tujuan yang tetap.
+	n := 0
+	for _, g := range groups() {
+		for _, m := range g.Methods {
+			n++
+			if !strings.Contains(body, "method="+m.ID+"&amp;") {
+				t.Errorf("tautan %s tidak ada", m.ID)
+			}
+			code, detail := getPage(p, base+"&method="+m.ID)
+			for _, want := range []string{m.Name, `value="paid"`, `value="failed"`, `value="expired"`, `action="/dummy/payments/PAY-abc/notify"`, `name="amount" value="205000"`, `name="return" value="http://s/ok"`} {
+				if code != 200 || !strings.Contains(detail, want) {
+					t.Errorf("%s: %d tidak memuat %q", m.ID, code, want)
+				}
+			}
+			if strings.Contains(detail, "<b data-code>") != (m.CodeLabel != "") {
+				t.Errorf("%s: kode bayar salah tampil", m.ID)
+			}
+		}
+	}
+	if n < 10 {
+		t.Errorf("hanya %d metode", n)
+	}
+	if _, body := getPage(p, base+"&method=tidak-ada"); strings.Contains(body, `value="paid"`) {
+		t.Error("metode tidak dikenal harus kembali ke daftar")
+	}
+	if code, _ := getPage(p, "/PAY-abc?amount=abc"); code != 400 {
+		t.Errorf("amount tidak valid harus 400, got %d", code)
+	}
+	if _, body := getPage(p, `/PAY-abc?amount=1&method=qris&return=%22%3E%3Cscript%3Ealert(1)%3C/script%3E`); strings.Contains(body, "<script>alert(1)") {
+		t.Error("return tidak di-escape")
 	}
 }
 
@@ -112,7 +143,7 @@ func TestDummyNotifySignsAndRedirects(t *testing.T) {
 	defer srv.Close()
 	p := New(secret, "http://x", "http://localhost:4321", srv.URL)
 
-	rec := postNotify(p, url.Values{"status": {"paid"}, "amount": {"205000"}, "return": {"http://localhost:4321/orders/1/result"}})
+	rec := postNotify(p, url.Values{"status": {"paid"}, "amount": {"205000"}, "method": {"bca_va"}, "return": {"http://localhost:4321/orders/1/result"}})
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "http://localhost:4321/orders/1/result" {
 		t.Fatalf("redirect: %d %q", rec.Code, rec.Header().Get("Location"))
 	}
@@ -120,12 +151,12 @@ func TestDummyNotifySignsAndRedirects(t *testing.T) {
 		t.Fatal("tanda tangan webhook tidak cocok dengan body")
 	}
 	var got payload
-	if err := json.Unmarshal([]byte(hook.body), &got); err != nil || got != (payload{"PAY-abc", "paid", 205000}) {
+	if err := json.Unmarshal([]byte(hook.body), &got); err != nil || got != (payload{"PAY-abc", "paid", 205000, "BCA Virtual Account"}) {
 		t.Fatalf("body webhook: %q %v", hook.body, err)
 	}
 	// provider yang sama harus bisa mem-parse notifikasi yang ia kirim
-	if _, err := p.ParseNotification(notifyReq(t, hook.body, hook.sig)); err != nil {
-		t.Fatalf("round trip: %v", err)
+	if n, err := p.ParseNotification(notifyReq(t, hook.body, hook.sig)); err != nil || n.Method != "BCA Virtual Account" {
+		t.Fatalf("round trip: %+v %v", n, err)
 	}
 
 	for name, form := range map[string]url.Values{

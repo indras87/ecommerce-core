@@ -2,6 +2,7 @@ package dummy
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"html/template"
 	"io"
@@ -10,25 +11,17 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 )
 
-var payPage = template.Must(template.New("pay").Parse(`<!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pembayaran Dummy</title>
-<style>body{font-family:system-ui,sans-serif;max-width:420px;margin:3rem auto;padding:0 1rem}
-button{padding:.6rem 1rem;margin:.25rem .25rem 0 0;cursor:pointer}</style></head>
-<body><h1>Pembayaran Dummy</h1>
-<p>Referensi: <strong>{{.Reference}}</strong></p>
-<p>Jumlah: <strong>{{.Amount}}</strong></p>
-<form method="post" action="/dummy/payments/{{.Reference}}/notify">
-<input type="hidden" name="amount" value="{{.AmountRaw}}">
-<input type="hidden" name="return" value="{{.Return}}">
-<button type="submit" name="status" value="paid">Bayar</button>
-<button type="submit" name="status" value="failed">Gagal</button>
-<button type="submit" name="status" value="expired">Kedaluwarsa</button>
-</form></body></html>`))
+//go:embed page.html
+var pageHTML string
+
+var payPage = template.Must(template.New("pay").Parse(pageHTML))
+
+var wib = time.FixedZone("WIB", 7*3600)
 
 // formatRupiah menulis 205000 sebagai "Rp205.000".
 func formatRupiah(n int64) string {
@@ -48,7 +41,7 @@ func formatRupiah(n int64) string {
 	return "Rp" + b.String()
 }
 
-// Handler melayani halaman bayar dummy. Dipasang di prefix /dummy/payments.
+// Handler melayani halaman pilih metode dan bayar dummy. Dipasang di prefix /dummy/payments.
 func (p *Provider) Handler() http.Handler {
 	r := chi.NewRouter()
 	r.Get("/{reference}", p.page)
@@ -62,11 +55,45 @@ func (p *Provider) page(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "jumlah tidak valid", http.StatusBadRequest)
 		return
 	}
+	reference, query := chi.URLParam(r, "reference"), r.URL.Query()
+	// link membuat URL halaman ini untuk metode tertentu; kosong berarti kembali ke daftar.
+	link := func(id string) string {
+		q := url.Values{}
+		for _, k := range []string{"amount", "return", "expires"} {
+			if v := query.Get(k); v != "" {
+				q.Set(k, v)
+			}
+		}
+		if id != "" {
+			q.Set("method", id)
+		}
+		return "?" + q.Encode()
+	}
+	data := map[string]any{
+		"Reference": reference, "Amount": formatRupiah(amount), "AmountRaw": amount, "Return": query.Get("return"), "BackURL": link(""),
+	}
+	if t, err := time.Parse(time.RFC3339, query.Get("expires")); err == nil {
+		data["Expires"], data["ExpiresUnix"] = t.In(wib).Format("15.04")+" WIB", t.Unix()
+	}
+	if m := findMethod(query.Get("method")); m != nil {
+		data["Method"] = m
+		if m.CodeLabel != "" {
+			data["Code"] = sampleCode(reference, m.ID)
+		}
+		if m.ID == "qris" {
+			data["QR"] = sampleQR(reference)
+		}
+	} else {
+		list := groups()
+		for _, g := range list {
+			for i := range g.Methods {
+				g.Methods[i].URL = link(g.Methods[i].ID)
+			}
+		}
+		data["Groups"] = list
+	}
 	var buf bytes.Buffer
-	err = payPage.Execute(&buf, map[string]any{
-		"Reference": chi.URLParam(r, "reference"), "Amount": formatRupiah(amount),
-		"AmountRaw": amount, "Return": r.URL.Query().Get("return"),
-	})
+	err = payPage.Execute(&buf, data)
 	if err != nil {
 		http.Error(w, "gagal menampilkan halaman", http.StatusInternalServerError)
 		return
@@ -100,7 +127,11 @@ func (p *Provider) notify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "status atau jumlah tidak valid", http.StatusBadRequest)
 		return
 	}
-	body, err := json.Marshal(payload{Reference: chi.URLParam(r, "reference"), Status: status, Amount: amount})
+	pl := payload{Reference: chi.URLParam(r, "reference"), Status: status, Amount: amount}
+	if m := findMethod(r.PostFormValue("method")); m != nil {
+		pl.Method = m.Name
+	}
+	body, err := json.Marshal(pl)
 	if err != nil {
 		http.Error(w, "gagal menyusun notifikasi", http.StatusInternalServerError)
 		return

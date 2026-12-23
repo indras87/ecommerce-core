@@ -62,7 +62,7 @@ make dev-store
 make dev-admin
 ```
 
-`make seed` aman diulang (idempotent): 4 kategori, 6 produk berharga varian berbeda dengan foto Unsplash, 3 voucher (`HEMAT10` dan lainnya), dan 18 banner store. Tiap paket data hanya diisi sekali per database (tercatat di tabel `seed_runs`), jadi data contoh yang dihapus admin tidak muncul lagi. Foto yang sudah diunggah admin tidak ditimpa. Kredit foto: [docs/KREDIT_FOTO.md](docs/KREDIT_FOTO.md).
+`make seed` aman diulang (idempotent): 4 kategori, 20 produk (5 per kategori, masing-masing 5 foto Unsplash), 3 voucher (`HEMAT10` dan lainnya), dan 18 banner store. Tiap paket data hanya diisi sekali per database (tercatat di tabel `seed_runs`), jadi data contoh yang dihapus admin tidak muncul lagi. Foto yang sudah diunggah admin tidak ditimpa. Kredit foto: [docs/KREDIT_FOTO.md](docs/KREDIT_FOTO.md).
 
 Data contoh juga bisa diisi otomatis saat API mulai, termasuk saat deploy, dengan `SEED_ON_START=true`. **Biarkan `false` di toko sungguhan**: produk dan voucher contoh bisa dibeli dan dipakai pelanggan.
 
@@ -146,7 +146,9 @@ Semua nilai contoh ada di `.env.example` masing-masing folder.
 | `SMTP_PORT` | wajib | `1025` | port SMTP (Mailpit) |
 | `SMTP_USER` / `SMTP_PASS` | opsional | kosong | autentikasi SMTP |
 | `SMTP_FROM` | wajib | `Toko <no-reply@toko.local>` | pengirim |
-| `PAYMENT_PROVIDER` | opsional | `dummy` | provider pembayaran (default `dummy`) |
+| `PAYMENT_PROVIDER` | opsional | `dummy` | `dummy` (halaman simulasi) atau `midtrans` (Midtrans Snap) |
+| `MIDTRANS_SERVER_KEY` | wajib jika provider midtrans | (kosong) | server key dari dashboard Midtrans, Settings > Access Keys |
+| `MIDTRANS_PRODUCTION` | opsional | `false` | `true` untuk transaksi sungguhan; kuncinya harus kunci produksi |
 | `SHIPPING_PROVIDER` | opsional | `dummy` | provider pengiriman (default `dummy`) |
 | `DUMMY_PAYMENT_SECRET` | wajib jika provider dummy | `dev-payment-secret` | kunci HMAC webhook dummy pembayaran |
 | `DUMMY_SHIPPING_SECRET` | wajib jika provider dummy | `dev-shipping-secret` | kunci HMAC webhook dummy pengiriman |

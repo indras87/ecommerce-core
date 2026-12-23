@@ -16,6 +16,8 @@ type Config struct {
 	SMTPHost, SMTPPort, SMTPUser, SMTPPass, SMTPFrom                 string
 	PaymentProvider, ShippingProvider                                string
 	DummyPaymentSecret, DummyShippingSecret                          string
+	MidtransServerKey                                                string
+	MidtransProduction                                               bool
 	PaymentTTL                                                       time.Duration
 	StoreOriginCity, StoreOriginPostalCode                           string
 	LowStockThreshold, ReturnWindowDays                              int
@@ -93,18 +95,23 @@ func Load() (Config, error) {
 		LowStockThreshold:     intv("LOW_STOCK_THRESHOLD", 5, &invalid),
 		ReturnWindowDays:      intv("RETURN_WINDOW_DAYS", 7, &invalid),
 	}
-	switch v := str("SEED_ON_START", "false"); v {
-	case "true":
-		c.SeedOnStart = true
-	case "false":
-	default:
-		invalid = append(invalid, "SEED_ON_START harus true atau false")
+	boolv := func(key string) bool {
+		v := str(key, "false")
+		if v != "true" && v != "false" {
+			invalid = append(invalid, key+" harus true atau false")
+		}
+		return v == "true"
 	}
+	c.SeedOnStart = boolv("SEED_ON_START")
 
-	if c.PaymentProvider == "dummy" {
+	switch c.PaymentProvider {
+	case "dummy":
 		c.DummyPaymentSecret = req("DUMMY_PAYMENT_SECRET")
-	} else {
-		invalid = append(invalid, "PAYMENT_PROVIDER hanya mendukung dummy")
+	case "midtrans":
+		c.MidtransServerKey = req("MIDTRANS_SERVER_KEY")
+		c.MidtransProduction = boolv("MIDTRANS_PRODUCTION")
+	default:
+		invalid = append(invalid, "PAYMENT_PROVIDER harus dummy atau midtrans")
 	}
 	if c.ShippingProvider == "dummy" {
 		c.DummyShippingSecret = req("DUMMY_SHIPPING_SECRET")

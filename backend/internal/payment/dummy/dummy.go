@@ -42,6 +42,9 @@ func (p *Provider) Name() string { return "dummy" }
 func (p *Provider) CreatePayment(_ context.Context, req payment.CreateRequest) (payment.Payment, error) {
 	u := p.PublicBaseURL + "/dummy/payments/" + url.PathEscape(req.Reference) +
 		"?amount=" + strconv.FormatInt(req.Amount, 10) + "&return=" + url.QueryEscape(req.ReturnURL)
+	if !req.ExpiresAt.IsZero() {
+		u += "&expires=" + url.QueryEscape(req.ExpiresAt.UTC().Format(time.RFC3339))
+	}
 	return payment.Payment{ProviderRef: "DMYPAY-" + req.Reference, RedirectURL: u, ExpiresAt: req.ExpiresAt}, nil
 }
 
@@ -55,6 +58,7 @@ type payload struct {
 	Reference string `json:"reference"`
 	Status    string `json:"status"`
 	Amount    int64  `json:"amount"`
+	Method    string `json:"method,omitempty"`
 }
 
 func validStatus(s string) bool {
@@ -79,7 +83,7 @@ func (p *Provider) ParseNotification(r *http.Request) (payment.Notification, err
 	if pl.Reference == "" || !validStatus(pl.Status) || pl.Amount < 0 {
 		return payment.Notification{}, fmt.Errorf("payment dummy: reference, status atau amount tidak valid")
 	}
-	return payment.Notification{Kind: payment.KindPayment, Reference: pl.Reference, Status: pl.Status, Amount: pl.Amount, Raw: body}, nil
+	return payment.Notification{Kind: payment.KindPayment, Reference: pl.Reference, Status: pl.Status, Amount: pl.Amount, Method: pl.Method, Raw: body}, nil
 }
 
 // Refund selalu langsung berhasil.

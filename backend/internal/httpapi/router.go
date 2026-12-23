@@ -78,7 +78,7 @@ func NewRouter(deps Deps) http.Handler {
 	vouchersAdmin := &voucherAdminHandler{q: gen.New(deps.Pool)}
 	banners := &bannerHandler{q: gen.New(deps.Pool)}
 	shippingRates := &shippingHandler{svc: svc, prov: deps.Shipping, origin: deps.StoreOrigin}
-	userOrders := &userOrdersHandler{orders: deps.Orders}
+	userOrders := &userOrdersHandler{orders: deps.Orders, provider: deps.Payment}
 	adminOrders := &adminOrdersHandler{orders: deps.Orders}
 	clock := deps.Clock
 	if clock == nil {

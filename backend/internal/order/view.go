@@ -110,6 +110,9 @@ type PaymentStatus struct {
 	Amount      int64     `json:"amount"`
 	ExpiresAt   time.Time `json:"expiresAt"`
 	RedirectURL *string   `json:"redirectUrl"`
+	// Provider dan Reference hanya untuk pengecekan status di server.
+	Provider  string `json:"-"`
+	Reference string `json:"-"`
 }
 
 func utc(t pgtype.Timestamptz) time.Time { return t.Time.UTC() }
@@ -211,7 +214,7 @@ func (s *Service) UserPaymentStatus(ctx context.Context, userID string, orderID 
 	if err != nil {
 		return nil, err
 	}
-	return &PaymentStatus{OrderID: o.ID, Status: p.Status, Amount: p.Amount, ExpiresAt: utc(p.ExpiresAt), RedirectURL: pendingRedirect(p)}, nil
+	return &PaymentStatus{OrderID: o.ID, Status: p.Status, Amount: p.Amount, ExpiresAt: utc(p.ExpiresAt), RedirectURL: pendingRedirect(p), Provider: p.Provider, Reference: p.Reference}, nil
 }
 
 // AdminSummary adalah satu baris daftar order untuk admin.

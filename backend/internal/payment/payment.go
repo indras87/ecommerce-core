@@ -79,6 +79,7 @@ type Notification struct {
 	Status    string // status internal pembayaran, atau status refund untuk KindRefund
 	RefundRef string // diisi untuk KindRefund
 	Amount    int64
+	Method    string // nama metode untuk struk, mis. "BCA Virtual Account"; boleh kosong
 	Raw       []byte
 }
 
@@ -102,4 +103,10 @@ type Provider interface {
 	// Refund mengembalikan error hanya jika permintaan pasti tidak diterima provider.
 	// Hasil yang belum pasti harus dikembalikan sebagai Status "pending".
 	Refund(ctx context.Context, req RefundRequest) (RefundResult, error)
+}
+
+// StatusChecker opsional: provider yang bisa ditanya status pembayarannya langsung. Dipakai saat pelanggan
+// kembali ke store, supaya pesanan tetap terkonfirmasi walau webhook terlambat atau tidak sampai.
+type StatusChecker interface {
+	CheckStatus(ctx context.Context, reference string) (Notification, error)
 }

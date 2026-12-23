@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"ecommerce-core/backend/internal/auth"
 	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/payment"
@@ -226,5 +228,58 @@ func TestWebhookPaidAndFailedRace(t *testing.T) {
 		default:
 			t.Fatalf("putaran %d status %q", r, s)
 		}
+	}
+}
+
+// checkingFake adalah Fake yang bisa ditanya status, seperti Midtrans.
+type checkingFake struct {
+	*payment.Fake
+	status string
+	amount int64
+	err    error
+	calls  int
+}
+
+func (c *checkingFake) CheckStatus(_ context.Context, ref string) (payment.Notification, error) {
+	c.calls++
+	return payment.Notification{Kind: payment.KindPayment, Reference: ref, Status: c.status, Amount: c.amount}, c.err
+}
+
+// Webhook tidak sampai: status pembayaran tetap diperbarui saat pelanggan membuka halaman hasil.
+func TestPaymentStatusDitanyakanKeProvider(t *testing.T) {
+	e := newWebhookEnv(t)
+	id, _, _, amount := e.newOrder(t, "")
+	if _, err := e.pool.Exec(context.Background(), `UPDATE orders SET user_id='u1' WHERE id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	prov := &checkingFake{Fake: e.pay, status: payment.StatusPending}
+	orders := order.NewService(e.pool, nil, 30*time.Minute)
+	orders.Mailer = e.mail
+	h := NewRouter(Deps{Pool: e.pool, Verifier: auth.Fake{"user": {UserID: "u1", Email: "u@x.id"}}, Orders: orders, Payment: prov, StoreURL: storeURL})
+	get := func() any {
+		rec := do(h, "GET", "/api/orders/"+itoa(id)+"/payment", "user", "")
+		if rec.Code != 200 {
+			t.Fatalf("%d %q", rec.Code, rec.Body.String())
+		}
+		return decodeMap(t, rec)["status"]
+	}
+	if got := get(); got != "pending" {
+		t.Fatalf("belum dibayar: %v", got)
+	}
+	prov.err = errors.New("jaringan")
+	if got := get(); got != "pending" {
+		t.Fatalf("provider gagal tidak boleh mengubah status: %v", got)
+	}
+	prov.err, prov.status, prov.amount = nil, payment.StatusPaid, amount-1
+	if got := get(); got != "pending" || e.status(t, id) != "pending_payment" {
+		t.Fatalf("jumlah berbeda harus ditolak: %v", got)
+	}
+	prov.amount = amount
+	if got := get(); got != "paid" || e.status(t, id) != "paid" {
+		t.Fatalf("sudah dibayar: %v", got)
+	}
+	calls := prov.calls
+	if get(); prov.calls != calls {
+		t.Error("pembayaran yang sudah final tidak perlu ditanyakan lagi")
 	}
 }

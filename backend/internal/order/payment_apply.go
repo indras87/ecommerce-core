@@ -96,7 +96,11 @@ func (s *Service) ApplyPayment(ctx context.Context, provider string, n payment.N
 			if err := q.UpdatePaymentPaid(ctx, gen.UpdatePaymentPaidParams{ID: p.ID, PaidAt: pgtype.Timestamptz{Time: s.Clock(), Valid: true}, RawPayload: raw}); err != nil {
 				return err
 			}
-			if err := AddEvent(ctx, q, o.ID, EventPaymentPaid, map[string]any{"reference": p.Reference, "amount": p.Amount}); err != nil {
+			data := map[string]any{"reference": p.Reference, "amount": p.Amount}
+			if n.Method != "" {
+				data["method"] = n.Method // tampil di struk pelanggan
+			}
+			if err := AddEvent(ctx, q, o.ID, EventPaymentPaid, data); err != nil {
 				return err
 			}
 			items, err := q.ListOrderItems(ctx, o.ID)

@@ -82,9 +82,30 @@ func TestLoadCORSDefault(t *testing.T) {
 
 func TestLoadRejectsUnknownProvider(t *testing.T) {
 	setup(t)
-	t.Setenv("PAYMENT_PROVIDER", "midtrans")
+	t.Setenv("PAYMENT_PROVIDER", "xendit")
 	if _, err := Load(); err == nil {
-		t.Fatal("midtrans harus ditolak")
+		t.Fatal("provider tak dikenal harus ditolak")
+	}
+}
+
+func TestLoadMidtrans(t *testing.T) {
+	setup(t, "DUMMY_PAYMENT_SECRET")
+	t.Setenv("PAYMENT_PROVIDER", "midtrans")
+	t.Setenv("MIDTRANS_SERVER_KEY", "")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "MIDTRANS_SERVER_KEY") {
+		t.Fatalf("harus menyebut MIDTRANS_SERVER_KEY: %v", err)
+	}
+	t.Setenv("MIDTRANS_SERVER_KEY", "kunci")
+	if c, err := Load(); err != nil || c.MidtransServerKey != "kunci" || c.MidtransProduction {
+		t.Fatalf("default harus sandbox: %v", err)
+	}
+	t.Setenv("MIDTRANS_PRODUCTION", "true")
+	if c, err := Load(); err != nil || !c.MidtransProduction {
+		t.Fatalf("produksi: %v", err)
+	}
+	t.Setenv("MIDTRANS_PRODUCTION", "ya")
+	if _, err := Load(); err == nil {
+		t.Fatal("nilai selain true/false harus ditolak")
 	}
 }
 

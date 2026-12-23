@@ -1,8 +1,19 @@
 # Panduan integrasi provider
 
-Dokumen ini menjelaskan cara menambah adapter pembayaran (mis. Midtrans) dan pengiriman (mis. Biteship) ke engine. Isinya panduan, bukan implementasi: repo hanya berisi provider `dummy`. Cocokkan nama field dengan dokumentasi resmi saat mengimplementasikan; bagian yang belum diverifikasi ditandai `VERIFIKASI SAAT IMPLEMENTASI`.
+Dokumen ini menjelaskan cara menambah adapter pembayaran (mis. Midtrans) dan pengiriman (mis. Biteship) ke engine. Pembayaran lewat Midtrans Snap sudah tersedia di `backend/internal/payment/midtrans`; lihat bagian 0. Untuk pengiriman, repo baru berisi provider `dummy`. Cocokkan nama field dengan dokumentasi resmi saat mengimplementasikan; bagian yang belum diverifikasi ditandai `VERIFIKASI SAAT IMPLEMENTASI`.
 
 Contoh implementasi lengkap yang bisa ditiru: `backend/internal/payment/dummy` dan `backend/internal/shipping/dummy`. Implementasi palsu untuk test ada di `backend/internal/payment/fake.go` dan `backend/internal/shipping/fake.go`.
+
+## 0. Memakai Midtrans
+
+1. Buat akun di https://dashboard.midtrans.com, pilih lingkungan **Sandbox**, lalu salin Server Key dari Settings > Access Keys.
+2. Isi `backend/.env`: `PAYMENT_PROVIDER=midtrans` dan `MIDTRANS_SERVER_KEY=...`, lalu mulai ulang API. Jangan commit `.env`.
+3. Metode yang tampil di halaman bayar (QRIS, virtual account, e-wallet, kartu, gerai) diatur di dashboard Midtrans, bukan di kode.
+4. Di server publik, daftarkan `{PUBLIC_BASE_URL}/webhooks/payments/midtrans` di Settings > Payment > Notification URL. Midtrans tidak bisa mencapai `localhost`; di sana status diperbarui saat pelanggan kembali ke halaman hasil, karena API menanyakannya langsung ke Midtrans (`payment.StatusChecker`).
+5. Simulasikan pembayaran sandbox di https://simulator.sandbox.midtrans.com.
+6. Untuk transaksi sungguhan: pakai Server Key produksi dan `MIDTRANS_PRODUCTION=true`.
+
+`PAYMENT_TTL` (bawaan 30 menit) juga menjadi batas bayar di Midtrans. Naikkan bila banyak pelanggan membayar lewat transfer atau gerai. Pesanan yang dibuat dengan provider lama tidak bisa direfund lewat provider baru, jadi ganti provider saat tidak ada pesanan yang masih berjalan.
 
 ## 1. Interface payment (`backend/internal/payment/payment.go`)
 
@@ -88,7 +99,7 @@ Sumber: https://docs.midtrans.com/docs/https-notification-webhooks dan https://d
 | `settlement` | `paid` | semua metode non-kartu |
 | `pending` | `pending` | |
 | `authorize` | `pending` | pra-otorisasi kartu |
-| `deny` | `failed` | |
+| `deny` | `pending` | pelanggan masih bisa mencoba lagi di halaman Snap; bila tidak jadi, Midtrans mengirim `expire` |
 | `cancel` | `failed` | dibatalkan sebelum settlement |
 | `failure` | `failed` | |
 | `expire` | `expired` | |
@@ -99,7 +110,7 @@ Pemetaan refund: pemanggilan `POST /v2/{order_id}/refund` yang diterima → `pen
 
 **Verifikasi signature Midtrans (notifikasi HTTP):** `signature_key == lowercase_hex(SHA512(order_id + status_code + gross_amount + ServerKey))`, dengan `gross_amount` persis string di body (misal `"154600.00"`). Bandingkan dengan `subtle.ConstantTimeCompare`. Parse jumlah dari `gross_amount` (buang bagian desimal) untuk `Notification.Amount`.
 
-**Refund via API Midtrans:** `POST {BASE_URL}/v2/{order_id | transaction_id}/refund` dengan `refund_key` (idempoten; gunakan `RefundKey`), `amount`, `reason`. Menurut dokumentasi, refund via API hanya untuk `credit_card`, `gopay`, `shopeepay`, `dana`, `ovo`, `QRIS`, `kredivo`, `akulaku`, dan hanya untuk transaksi `settlement`; transaksi `pending`/`authorize`/`capture` memakai API Cancel. Virtual account dan transfer bank tidak bisa direfund lewat API: adapter mengembalikan error yang jelas (refund `failed`) dan admin mentransfer manual. Setiap metode punya batas waktu refund (mis. OVO 7 hari, DANA 45 hari, Kredivo 14 hari); aktivasi refund mungkin perlu diminta ke Midtrans. Pembuatan pembayaran dengan Snap: `POST /snap/v1/transactions` (`transaction_details.order_id = Reference`, `gross_amount`, `expiry`, `customer_details`, `item_details`) mengembalikan `redirect_url`. VERIFIKASI SAAT IMPLEMENTASI: URL dan field Snap di https://docs.midtrans.com/reference/snap-api (belum diperiksa saat rencana ini ditulis).
+**Refund via API Midtrans:** `POST {BASE_URL}/v2/{order_id | transaction_id}/refund` dengan `refund_key` (idempoten; gunakan `RefundKey`), `amount`, `reason`. Menurut dokumentasi, refund via API hanya untuk `credit_card`, `gopay`, `shopeepay`, `dana`, `ovo`, `QRIS`, `kredivo`, `akulaku`, dan hanya untuk transaksi `settlement`; transaksi `pending`/`authorize`/`capture` memakai API Cancel. Virtual account dan transfer bank tidak bisa direfund lewat API: adapter mengembalikan error yang jelas (refund `failed`) dan admin mentransfer manual. Setiap metode punya batas waktu refund (mis. OVO 7 hari, DANA 45 hari, Kredivo 14 hari); aktivasi refund mungkin perlu diminta ke Midtrans. Pembuatan pembayaran dengan Snap: `POST /snap/v1/transactions` (`transaction_details.order_id = Reference`, `gross_amount`, `expiry`, `customer_details`, `item_details`) mengembalikan `redirect_url`. Jumlah `item_details` harus sama dengan `gross_amount`, jadi ongkir dan potongan dikirim sebagai satu baris penyesuaian.
 
 ## 4. Pemetaan status Biteship → status internal pengiriman
 
