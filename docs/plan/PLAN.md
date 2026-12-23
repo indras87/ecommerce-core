@@ -1350,7 +1350,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 - [x] T73 Dokumentasi akhir: README dan docs/INTEGRATIONS.md — [T73-docs-final.md](tasks/T73-docs-final.md)
 
-### Fase 18: Foto produk dan banner (9 task)
+### Fase 18: Foto produk dan banner (16 task)
 
 Rencana lengkap: [BANNER_FOTO.md](BANNER_FOTO.md).
 
@@ -1363,6 +1363,13 @@ Rencana lengkap: [BANNER_FOTO.md](BANNER_FOTO.md).
 - [x] T80 Dokumentasi dan pemeriksaan akhir
 - [x] T81 Galeri 10 foto per produk, kaca pembesar, dan foto layar penuh
 - [x] T82 Beranda bercerita saat digulir (GSAP)
+- [x] T83 Data contoh 5 produk per kategori, masing-masing 5 foto
+- [x] T84 Animasi masuk keranjang
+- [x] T85 Footer hidup
+- [x] T86 Halaman Masuk dan Daftar
+- [x] T87 Pilih metode pembayaran: Midtrans Snap dan halaman simulasi
+- [x] T88 Struk belanja setelah pembayaran berhasil, bisa dicetak
+- [x] T89 Keranjang kosong hidup dan ikon keranjang
 
 ## 15. Definition of Done global
 
