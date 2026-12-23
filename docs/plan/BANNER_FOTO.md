@@ -106,7 +106,7 @@ CREATE INDEX banners_slot_idx ON banners (slot, sort_order, id);
 | `weekend` | Untuk akhir pekan | 1 | judul bagian, label ("SANTAI"), judul, teks, 2 gambar, tombol, produk |
 | `arrival` | Baru masuk | 1 | judul bagian, judul, teks, 2 gambar, tombol |
 | `complement` | Pelengkap setelan | 2 | label, judul, gambar, produk |
-| `gallery` | Ide setelan | 3 | gambar, teks alternatif, produk |
+| `gallery` | Ide setelan (slider) | 6 | gambar, teks alternatif, produk |
 
 Aturan:
 - Tautan harus diawali `/` (bukan `//`) atau `https://`. Ini mencegah tautan berbahaya seperti `javascript:`.

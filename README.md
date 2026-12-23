@@ -62,7 +62,7 @@ make dev-store
 make dev-admin
 ```
 
-`make seed` aman diulang (idempotent): 4 kategori, 6 produk berharga varian berbeda dengan foto Unsplash, 3 voucher (`HEMAT10` dan lainnya), dan 16 banner store. Tiap paket data hanya diisi sekali per database (tercatat di tabel `seed_runs`), jadi data contoh yang dihapus admin tidak muncul lagi. Foto yang sudah diunggah admin tidak ditimpa. Kredit foto: [docs/KREDIT_FOTO.md](docs/KREDIT_FOTO.md).
+`make seed` aman diulang (idempotent): 4 kategori, 6 produk berharga varian berbeda dengan foto Unsplash, 3 voucher (`HEMAT10` dan lainnya), dan 18 banner store. Tiap paket data hanya diisi sekali per database (tercatat di tabel `seed_runs`), jadi data contoh yang dihapus admin tidak muncul lagi. Foto yang sudah diunggah admin tidak ditimpa. Kredit foto: [docs/KREDIT_FOTO.md](docs/KREDIT_FOTO.md).
 
 Data contoh juga bisa diisi otomatis saat API mulai, termasuk saat deploy, dengan `SEED_ON_START=true`. **Biarkan `false` di toko sungguhan**: produk dan voucher contoh bisa dibeli dan dipakai pelanggan.
 
@@ -99,7 +99,8 @@ Test backend memakai database terpisah (`TEST_DATABASE_URL`, nama harus berakhir
 
 ## Fitur
 
-- Katalog: kategori, produk, varian ukuran × warna dengan harga dan stok sendiri, gambar per warna (Cloudinary).
+- Beranda bercerita saat digulir (GSAP), isinya dari banner dan produk di database.
+- Katalog: kategori, produk, varian ukuran × warna dengan harga dan stok sendiri, gambar per warna dan galeri sampai 10 foto (Cloudinary), dengan kaca pembesar dan foto layar penuh di halaman detail.
 - Stok dengan buku besar `inventory_movements` dan penyesuaian manual admin; daftar stok menipis.
 - Voucher persen, nominal, dan gratis ongkir dengan kuota total dan per pengguna.
 - Checkout: alamat Indonesia, tarif ongkir, voucher, dan pembayaran; kedaluwarsa otomatis mengembalikan stok dan kuota voucher.

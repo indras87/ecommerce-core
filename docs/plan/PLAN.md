@@ -65,7 +65,7 @@ Dokumen ini adalah sumber kebenaran untuk membangun `ecommerce-core`. Setiap lan
 | D9 | `order_items.restocked_qty` melacak jumlah yang sudah di-restock (refund atau retur) dengan check `<= quantity` | Restock tepat sekali |
 | D10 | Kontrak provider refund: `error` berarti pasti tidak diterima (→ `failed`); hasil tidak pasti dikembalikan sebagai `pending` | Tidak ada refund ganda atau hilang |
 | D11 | Slug produk dibuat server dari nama (tambah `-2`, `-3` bila bentrok) | Admin tidak perlu mengisi slug |
-| D12 | Gambar produk disimpan di `products.images` JSONB `{warna: url}`, satu per warna | Sama dengan proyek lama |
+| D12 | Gambar produk disimpan di `products.images` JSONB `{warna: url}`, satu per warna. Galeri tambahan di `products.photos` (array URL, maksimal 10, urut tampil) | Sama dengan proyek lama |
 | D13 | Stok hanya berubah lewat `inventory.Apply` (checkout, cancel, refund, retur, adjust); `PUT` varian tidak menerima stok | Satu jalur, selalu tercatat |
 | D14 | Go test dijalankan `go test -p 1 ./...` | Semua package berbagi satu database test |
 | D15 | Pelanggan mendapat 404 (bukan 403) untuk order/retur milik orang lain | Tidak membocorkan keberadaan |
@@ -157,7 +157,7 @@ Satu file handler per domain di `httpapi`: `categories.go`, `products_admin.go`,
 - Ukuran: `xs s m l xl xxl 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48`.
 
 **Aturan validasi (ringkasan)**
-- Produk: `name` 1–120; `shortDescription` 1–60; `description` 1–5000; `weightGrams` 1–100000; minimal 1 varian; tiap warna terpakai punya gambar.
+- Produk: `name` 1–120; `shortDescription` 1–60; `description` 1–5000; `weightGrams` 1–100000; minimal 1 varian; tiap warna terpakai punya gambar; `photos` maksimal 10 URL `https` tanpa duplikat (di `PUT`, tidak dikirim berarti galeri lama tetap).
 - Varian: `sku` 1–64 `^[A-Za-z0-9._-]+$` unik; `price` 1–100000000; `stock` 0–100000.
 - Kategori: `name` 1–100; `slug` 1–100 `^[a-z0-9]+(-[a-z0-9]+)*$`.
 - Alamat: `recipientName` 2–100; `phone` digit saja 9–15 diawali `0` atau `62`; `address` 5–255; `district`, `city`, `province` 2–100; `postalCode` 5 digit; `areaId` opsional ≤100.
@@ -616,7 +616,7 @@ Route `/dummy/payments/*` dan `/api/admin/orders/{id}/shipment/simulate-next` ha
 **Produk (detail publik) `GET /api/products/1`**
 ```json
 {"id":1,"name":"Kaos Polos","slug":"kaos-polos","shortDescription":"Kaos katun nyaman","description":"...","categorySlug":"kaos",
- "weightGrams":200,"images":{"black":"https://res.cloudinary.com/demo/image/upload/a.jpg"},"minPrice":99000,"maxPrice":119000,
+ "weightGrams":200,"images":{"black":"https://res.cloudinary.com/demo/image/upload/a.jpg"},"photos":[],"minPrice":99000,"maxPrice":119000,
  "variants":[{"id":1,"sku":"KP-M-BLK","size":"m","color":"black","price":99000,"stock":20},
              {"id":2,"sku":"KP-XL-BLK","size":"xl","color":"black","price":119000,"stock":0}],"createdAt":"2025-01-01T00:00:00Z"}
 ```
@@ -1350,7 +1350,7 @@ Kerjakan berurutan. Centang `[x]` setelah verifikasi task lulus dan commit dibua
 
 - [x] T73 Dokumentasi akhir: README dan docs/INTEGRATIONS.md — [T73-docs-final.md](tasks/T73-docs-final.md)
 
-### Fase 18: Foto produk dan banner (7 task)
+### Fase 18: Foto produk dan banner (9 task)
 
 Rencana lengkap: [BANNER_FOTO.md](BANNER_FOTO.md).
 
@@ -1361,6 +1361,8 @@ Rencana lengkap: [BANNER_FOTO.md](BANNER_FOTO.md).
 - [x] T78 Kelola banner di admin
 - [x] T79 Store membaca banner dari API
 - [x] T80 Dokumentasi dan pemeriksaan akhir
+- [x] T81 Galeri 10 foto per produk, kaca pembesar, dan foto layar penuh
+- [x] T82 Beranda bercerita saat digulir (GSAP)
 
 ## 15. Definition of Done global
 
