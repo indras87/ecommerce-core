@@ -1,0 +1,15 @@
+---
+interface Props {
+  title: string;
+  text?: string;
+  href: string;
+  label: string;
+}
+const { title, text, href, label } = Astro.props;
+---
+
+<div class="panel-soft flex min-h-75 flex-col items-start justify-center gap-4 md:min-h-90 md:px-14">
+  <p class="font-display text-[1.75rem] leading-tight font-extrabold text-nila-900 md:text-[2.5rem]">{title}</p>
+  {text && <p class="max-w-prose">{text}</p>}
+  <a href={href} class="btn-primary mt-1">{label}</a>
+</div>

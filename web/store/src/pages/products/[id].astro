@@ -1,8 +1,11 @@
 ---
-import { ApiError, type ProductDetail } from "@core/shared";
+import { ApiError, type Page, type ProductDetail, type ProductSummary } from "@core/shared";
 import Layout from "../../layouts/Layout.astro";
 import ProductGallery from "../../components/ProductGallery.svelte";
+import Empty from "../../components/Empty.astro";
+import ProductGrid from "../../components/ProductGrid.astro";
 import { serverApi } from "../../lib/api";
+import { categoryHref, getCategories } from "../../lib/categories";
 
 const id = Astro.params.id ?? "";
 let product: ProductDetail | null = null;
@@ -18,19 +21,41 @@ if (/^\d{1,18}$/.test(id)) {
   Astro.response.status = 404;
 }
 if (error) Astro.response.status = 502;
+
+const category = product && (await getCategories(Astro.locals)).find((c) => c.slug === product.categorySlug);
+// Produk lain hanya pelengkap: gagal dimuat berarti bagian ini tidak tampil.
+const others = product
+  ? await serverApi<Page<ProductSummary>>(Astro.locals, "/api/products?limit=4&sort=newest").then(
+      (r) => r.items.filter((p) => p.id !== product.id).slice(0, 3),
+      () => [],
+    )
+  : [];
 ---
 
 <Layout title={product?.name ?? "Produk"}>
   {
     product ? (
-      <ProductGallery product={product} client:load />
+      <>
+        <nav class="mb-3 md:-mt-3" aria-label="Jejak halaman">
+          <ol class="flex flex-wrap items-center gap-x-2.5">
+            <li><a href="/products" class="link inline-flex min-h-11 items-center">Produk</a></li>
+            {category && <><li aria-hidden="true" class="text-mist">/</li><li><a href={categoryHref(category.slug)} class="link inline-flex min-h-11 items-center">{category.name}</a></li></>}
+            <li aria-hidden="true" class="text-mist">/</li>
+            <li aria-current="page" class="text-mist">{product.name}</li>
+          </ol>
+        </nav>
+        <ProductGallery product={product} client:load />
+        {others.length > 0 && (
+          <section class="mt-14 md:mt-24">
+            <h2 class="mb-5 text-[1.75rem] font-extrabold md:mb-7 md:text-[2.125rem]">Produk lain</h2>
+            <ProductGrid products={others} class="max-lg:[&>:nth-child(3)]:hidden" />
+          </section>
+        )}
+      </>
     ) : error ? (
       <p class="alert-error">{error}</p>
     ) : (
-      <div class="py-12 text-center">
-        <p class="text-lg">Produk tidak ditemukan</p>
-        <a href="/products" class="mt-4 inline-block text-sm underline">Kembali ke daftar produk</a>
-      </div>
+      <Empty title="Produk tidak ditemukan" href="/products" label="Semua produk" />
     )
   }
 </Layout>

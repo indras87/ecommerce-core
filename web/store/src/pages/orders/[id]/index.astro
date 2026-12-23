@@ -1,10 +1,11 @@
 ---
 import { ApiError, formatRupiah, type OrderView } from "@core/shared";
 import Layout from "../../../layouts/Layout.astro";
+import Empty from "../../../components/Empty.astro";
 import OrderTimeline from "../../../components/OrderTimeline.astro";
 import { serverApi } from "../../../lib/api";
 import { requireUser } from "../../../lib/auth";
-import { formatDateTime, orderStatusLabel, refundStatusLabel, returnStatusLabel, statusTone } from "../../../lib/labels";
+import { eventLabel, formatDateTime, orderStatusLabel, refundStatusLabel, returnStatusLabel, statusTone, variantLabel } from "../../../lib/labels";
 
 const denied = requireUser(Astro);
 if (denied) return denied;
@@ -26,96 +27,102 @@ if (/^\d{1,18}$/.test(id)) {
   Astro.response.status = 404;
 }
 const a = order?.address;
-const tone = statusTone;
 ---
 
 <Layout title={order ? `Pesanan #${order.id}` : "Pesanan"}>
   {
     order ? (
-      <div class="space-y-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-3xl font-extrabold">Pesanan #{order.id}</h1>
-          <span class={`badge ${tone(order.status)}`}>{orderStatusLabel(order.status)}</span>
-          <span class="text-sm text-mist">{formatDateTime(order.createdAt)}</span>
+      <>
+        <h1 class="page-title !mb-3">Pesanan #{order.id}</h1>
+        <div class="mb-7 flex flex-wrap items-center gap-3.5 md:mb-9">
+          <span class={`badge ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
+          <span class="text-mist">{formatDateTime(order.createdAt)}</span>
         </div>
 
-        <div class="flex flex-wrap gap-3">
-          {order.status === "pending_payment" && order.payment?.redirectUrl && (
-            <a href={order.payment.redirectUrl} class="btn-primary">Lanjutkan pembayaran</a>
-          )}
-          {order.returnEligible && (
-            <div>
-              <a href={`/orders/${order.id}/return`} class="btn-ghost">Ajukan retur</a>
-              {order.returnDeadline && <p class="mt-1 text-xs text-mist">Batas pengajuan: {formatDateTime(order.returnDeadline)}</p>}
-            </div>
-          )}
-        </div>
-
-        <ul class="panel divide-y divide-line">
-          {order.items.map((i) => (
-            <li class="flex items-center gap-4 p-4 text-sm">
-              {i.image && <img src={i.image} alt={i.name} width="56" height="70" class="aspect-[4/5] w-14 rounded-sm bg-nila-50 object-cover" />}
-              <div class="flex-1">
-                <p class="font-medium">{i.name}</p>
-                <p class="text-mist">{i.size.toUpperCase()} · {i.color} · {i.sku}</p>
+        <div class="grid items-start gap-8 lg:grid-cols-[1fr_27.5rem] lg:gap-15">
+          <div class="min-w-0 space-y-7">
+            {order.status === "pending_payment" && order.payment?.redirectUrl && (
+              <div class="flex flex-col items-start justify-between gap-4 bg-kunyit-400 p-6 md:flex-row md:items-center md:px-8">
+                <div>
+                  <h2 class="block-title md:text-[1.75rem]">Menunggu pembayaran</h2>
+                  <p class="mt-1">Bayar sebelum {formatDateTime(order.payment.expiresAt)}.</p>
+                </div>
+                <a href={order.payment.redirectUrl} class="btn-primary shrink-0 [--sapuan:#fff]">Lanjutkan pembayaran</a>
               </div>
-              <span class="tabular-nums">{i.quantity} × {formatRupiah(i.price)}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div class="grid gap-6 md:grid-cols-2">
-          <div class="panel space-y-1 p-5 text-sm">
-            <h2 class="mb-2 text-lg font-bold">Alamat pengiriman</h2>
-            <p>{a?.recipientName} · {a?.phone}</p>
-            <p>{a?.address}, {a?.district}, {a?.city}, {a?.province} {a?.postalCode}</p>
-            {order.shipment && (
-              <p class="pt-2">
-                {order.shipment.courier} {order.shipment.service} · Resi <span class="font-mono">{order.shipment.trackingNumber}</span>
-              </p>
             )}
+            {order.returnEligible && (
+              <div class="flex flex-col items-start justify-between gap-4 bg-kunyit-400 p-6 md:flex-row md:items-center md:px-8">
+                <div>
+                  <h2 class="block-title md:text-[1.75rem]">Ada yang tidak pas?</h2>
+                  {order.returnDeadline && <p class="mt-1">Ajukan retur sebelum {formatDateTime(order.returnDeadline)}.</p>}
+                </div>
+                <a href={`/orders/${order.id}/return`} class="btn-primary shrink-0 [--sapuan:#fff]">Ajukan retur</a>
+              </div>
+            )}
+
+            <ul>
+              {order.items.map((i) => (
+                <li class="flex items-center gap-4 border-b border-line py-4.5 md:gap-6">
+                  <div class="aspect-[4/5] w-18 shrink-0 bg-nila-50 md:w-24">{i.image && <img src={i.image} alt="" width="96" height="120" class="h-full w-full object-cover" />}</div>
+                  <div class="min-w-0">
+                    <p class="text-lg font-bold text-nila-900">{i.name}</p>
+                    <p class="text-mist">{variantLabel(i)}</p>
+                    <p class="text-sm break-all text-mist">{i.sku}</p>
+                    <p class="font-semibold tabular-nums">{i.quantity} × {formatRupiah(i.price)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {order.returns.length > 0 && (
+              <section>
+                <h2 class="block-title mb-3">Retur</h2>
+                <ul class="space-y-3">
+                  {order.returns.map((r) => <li class="flex flex-wrap items-center gap-3"><a href={`/returns/${r.id}`} class="link inline-flex min-h-11 items-center">Retur #{r.id}</a><span class={`badge ${statusTone(r.status)}`}>{returnStatusLabel(r.status)}</span></li>)}
+                </ul>
+              </section>
+            )}
+
+            {order.refunds.length > 0 && (
+              <section>
+                <h2 class="block-title mb-3">Refund</h2>
+                <ul class="space-y-2">
+                  {order.refunds.map((r) => <li><span class="font-semibold tabular-nums">{formatRupiah(r.amount)}</span>, {refundStatusLabel(r.status).toLowerCase()}, {formatDateTime(r.createdAt)}</li>)}
+                </ul>
+              </section>
+            )}
+
+            <section class="pt-3">
+              <h2 class="block-title mb-4">Riwayat</h2>
+              <OrderTimeline events={order.events.map((e) => ({ label: eventLabel(e.type), at: e.createdAt }))} />
+            </section>
           </div>
-          <div class="panel space-y-1.5 p-5 text-sm">
-            <h2 class="mb-2 text-lg font-bold">Rincian</h2>
-            <div class="flex justify-between"><span>Subtotal</span><span>{formatRupiah(order.subtotal)}</span></div>
-            {order.itemDiscount > 0 && <div class="flex justify-between text-ok"><span>Diskon barang{order.voucherCode ? ` (${order.voucherCode})` : ""}</span><span>-{formatRupiah(order.itemDiscount)}</span></div>}
-            <div class="flex justify-between"><span>Ongkir</span><span>{formatRupiah(order.shippingCost)}</span></div>
-            {order.shippingDiscount > 0 && <div class="flex justify-between text-ok"><span>Diskon ongkir{order.voucherCode ? ` (${order.voucherCode})` : ""}</span><span>-{formatRupiah(order.shippingDiscount)}</span></div>}
-            <div class="flex items-baseline justify-between border-t border-line pt-2"><span class="font-semibold">Total</span><span class="price text-lg">{formatRupiah(order.total)}</span></div>
-            {order.refundedAmount > 0 && <div class="flex justify-between"><span>Total refund</span><span>{formatRupiah(order.refundedAmount)}</span></div>}
+
+          <div class="space-y-4">
+            <section class="on-dark panel-dark">
+              <h2 class="block-title mb-4">Rincian</h2>
+              <dl class="space-y-3.5 tabular-nums">
+                <div class="flex justify-between gap-4"><dt>Subtotal</dt><dd class="font-semibold">{formatRupiah(order.subtotal)}</dd></div>
+                {order.itemDiscount > 0 && <div class="flex justify-between gap-4"><dt>Diskon barang{order.voucherCode ? ` (${order.voucherCode})` : ""}</dt><dd class="font-semibold">-{formatRupiah(order.itemDiscount)}</dd></div>}
+                <div class="flex justify-between gap-4"><dt>Ongkir</dt><dd class="font-semibold">{formatRupiah(order.shippingCost)}</dd></div>
+                {order.shippingDiscount > 0 && <div class="flex justify-between gap-4"><dt>Diskon ongkir{order.voucherCode ? ` (${order.voucherCode})` : ""}</dt><dd class="font-semibold">-{formatRupiah(order.shippingDiscount)}</dd></div>}
+                <div class="flex items-baseline justify-between gap-4 border-t border-nila-600 pt-3.5"><dt class="text-lg font-semibold">Total</dt><dd class="price text-3xl">{formatRupiah(order.total)}</dd></div>
+                {order.refundedAmount > 0 && <div class="flex justify-between gap-4"><dt>Total refund</dt><dd class="font-semibold">{formatRupiah(order.refundedAmount)}</dd></div>}
+              </dl>
+            </section>
+            <section class="panel-soft space-y-2.5">
+              <h2 class="block-title">Alamat pengiriman</h2>
+              <p class="font-semibold">{a?.recipientName}, {a?.phone}</p>
+              <p>{a?.address}, {a?.district}, {a?.city}, {a?.province} {a?.postalCode}</p>
+              {order.shipment && <p class="font-semibold break-words text-nila-900">{order.shipment.courier} {order.shipment.service}, resi {order.shipment.trackingNumber}</p>}
+            </section>
           </div>
         </div>
-
-        {order.refunds.length > 0 && (
-          <div class="panel p-5 text-sm">
-            <h2 class="mb-2 text-lg font-bold">Refund</h2>
-            <ul class="space-y-1">
-              {order.refunds.map((r) => <li>{formatRupiah(r.amount)} · {refundStatusLabel(r.status)} · {formatDateTime(r.createdAt)}</li>)}
-            </ul>
-          </div>
-        )}
-
-        {order.returns.length > 0 && (
-          <div class="panel p-5 text-sm">
-            <h2 class="mb-2 text-lg font-bold">Retur</h2>
-            <ul class="space-y-1">
-              {order.returns.map((r) => <li><a href={`/returns/${r.id}`} class="link">Retur #{r.id}</a> · {returnStatusLabel(r.status)}</li>)}
-            </ul>
-          </div>
-        )}
-
-        <div class="panel p-5">
-          <h2 class="mb-4 text-lg font-bold">Riwayat</h2>
-          <OrderTimeline events={order.events} />
-        </div>
-      </div>
+      </>
     ) : error ? (
       <p class="alert-error">{error}</p>
     ) : (
-      <div class="panel mx-auto max-w-md px-6 py-14 text-center">
-        <p class="font-display text-xl font-bold">Pesanan tidak ditemukan</p>
-        <a href="/orders" class="btn-ghost mt-6">Kembali ke pesanan saya</a>
-      </div>
+      <Empty title="Pesanan tidak ditemukan" href="/orders" label="Pesanan saya" />
     )
   }
 </Layout>

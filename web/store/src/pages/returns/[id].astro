@@ -1,10 +1,12 @@
 ---
 import { ApiError, RETURN_REASON_LABELS, type ReturnDetail } from "@core/shared";
 import Layout from "../../layouts/Layout.astro";
+import Empty from "../../components/Empty.astro";
+import OrderTimeline from "../../components/OrderTimeline.astro";
 import ReturnActions from "../../components/ReturnActions.svelte";
 import { serverApi } from "../../lib/api";
 import { requireUser } from "../../lib/auth";
-import { formatDateTime, returnStatusLabel, returnStatusMessage, returnTimestampLabel, statusTone } from "../../lib/labels";
+import { returnStatusLabel, returnStatusMessage, returnTimestampLabel, statusTone, variantLabel } from "../../lib/labels";
 
 const denied = requireUser(Astro);
 if (denied) return denied;
@@ -26,57 +28,88 @@ if (/^\d{1,18}$/.test(id)) {
   Astro.response.status = 404;
 }
 const times = ret ? Object.entries(ret.timestamps).filter(([, v]) => v) as [string, string][] : [];
+// Tahap hanya untuk retur yang berjalan; retur ditolak atau dibatalkan cukup label status.
+const steps = ["requested", "approved", "shipped_back", "received", "refunded"];
+const reached = ret ? steps.indexOf(ret.status) : -1;
 ---
 
 <Layout title={ret ? `Retur #${ret.id}` : "Retur"}>
   {
     ret ? (
-      <div class="max-w-2xl space-y-5">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-3xl font-extrabold">Retur #{ret.id}</h1>
+      <>
+        <h1 class="page-title !mb-3">Retur #{ret.id}</h1>
+        <div class="flex flex-wrap items-center gap-4">
           <span class={`badge ${statusTone(ret.status)}`}>{returnStatusLabel(ret.status)}</span>
-          <a href={`/orders/${ret.orderId}`} class="link text-sm">Pesanan #{ret.orderId}</a>
+          <a href={`/orders/${ret.orderId}`} class="link inline-flex min-h-11 items-center">Pesanan #{ret.orderId}</a>
         </div>
 
-        <p class="text-sm">{returnStatusMessage(ret.status)}</p>
-        {ret.adminNote && <p class="rounded border border-line bg-paper p-3 text-sm"><span class="font-medium">Catatan admin:</span> {ret.adminNote}</p>}
+        {reached >= 0 && (
+          <ol class="mt-5 grid gap-1 md:mt-7 md:grid-cols-5 md:gap-2.5" aria-label="Tahap retur">
+            {steps.map((s, i) => (
+              <li aria-current={i === reached ? "step" : undefined} class:list={["flex items-center gap-3.5 md:block", i <= reached ? "font-bold text-nila-900" : "text-mist"]}>
+                <span class:list={["h-9 w-2 md:mb-2.5 md:block md:h-2 md:w-full", i <= reached ? "bg-nila-900" : "bg-nila-100"]} />
+                {returnStatusLabel(s)}
+              </li>
+            ))}
+          </ol>
+        )}
+        <p class="mt-5 text-lg">{returnStatusMessage(ret.status)}</p>
 
-        <ReturnActions id={ret.id} status={ret.status} client:load />
+        <div class="mt-7 grid items-start gap-8 lg:grid-cols-[1fr_27.5rem] lg:gap-15">
+          <div class="min-w-0 space-y-9">
+            {["requested", "approved"].includes(ret.status) && <div><ReturnActions id={ret.id} status={ret.status} client:load /></div>}
 
-        <div class="space-y-1 text-sm">
-          <p><span class="font-medium">Alasan:</span> {RETURN_REASON_LABELS[ret.reason] ?? ret.reason}</p>
-          <p class="whitespace-pre-line">{ret.description}</p>
+            <section>
+              <h2 class="block-title mb-3">Alasan</h2>
+              <p class="text-lg font-semibold">{RETURN_REASON_LABELS[ret.reason] ?? ret.reason}</p>
+              <p class="mt-2 max-w-prose break-words whitespace-pre-line">{ret.description}</p>
+            </section>
+
+            <section>
+              <h2 class="block-title mb-3">Barang</h2>
+              <ul class="divide-y divide-line border-y border-line">
+                {ret.items.map((i) => <li class="py-3.5"><p class="text-lg font-bold text-nila-900">{i.name}</p><p class="text-mist">{variantLabel(i)}. {i.quantity} barang</p></li>)}
+              </ul>
+            </section>
+
+            {ret.photoUrls.length > 0 && (
+              <section>
+                <h2 class="block-title mb-3">Foto</h2>
+                <div class="flex flex-wrap gap-3">
+                  {ret.photoUrls.map((u, n) => (
+                    <a href={u} target="_blank" rel="noopener noreferrer">
+                      <img src={u} alt={`Foto retur ${n + 1}, buka ukuran penuh`} width="140" height="140" loading="lazy" class="h-35 w-35 object-cover" />
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <div class="space-y-4">
+            {ret.adminNote && (
+              <section class="on-dark panel-dark">
+                <h2 class="block-title mb-2.5">Catatan admin</h2>
+                <p class="break-words whitespace-pre-line">{ret.adminNote}</p>
+              </section>
+            )}
+            {ret.courier && (
+              <section class="panel-soft">
+                <h2 class="block-title mb-2.5">Pengiriman balik</h2>
+                <p class="font-semibold break-words">{ret.courier}, resi {ret.trackingNumber}</p>
+              </section>
+            )}
+            <section class="panel-soft">
+              <h2 class="block-title mb-4">Riwayat</h2>
+              <OrderTimeline events={times.map(([k, at]) => ({ label: returnTimestampLabel(k), at }))} />
+            </section>
+          </div>
         </div>
-
-        <ul class="divide-y rounded border text-sm">
-          {ret.items.map((i) => <li class="p-2">{i.name} · {i.size.toUpperCase()} · {i.color} × {i.quantity}</li>)}
-        </ul>
-
-        {
-          ret.photoUrls.length > 0 && (
-            <div class="flex flex-wrap gap-2">
-              {ret.photoUrls.map((u, n) => (
-                <a href={u} target="_blank" rel="noopener noreferrer">
-                  <img src={u} alt={`Foto retur ${n + 1}`} width="96" height="96" loading="lazy" class="h-24 w-24 rounded object-cover" />
-                </a>
-              ))}
-            </div>
-          )
-        }
-
-        {ret.courier && <p class="text-sm">Pengiriman balik: {ret.courier} · Resi <span class="font-mono">{ret.trackingNumber}</span></p>}
-
-        <ol class="space-y-1 border-l border-line pl-4 text-sm">
-          {times.map(([k, v]) => <li><span class="font-medium">{returnTimestampLabel(k)}</span> <span class="text-xs text-mist">{formatDateTime(v)}</span></li>)}
-        </ol>
-      </div>
+      </>
     ) : error ? (
       <p class="alert-error">{error}</p>
     ) : (
-      <div class="py-12 text-center">
-        <p class="text-lg">Retur tidak ditemukan</p>
-        <a href="/returns" class="mt-4 inline-block text-sm underline">Kembali ke retur saya</a>
-      </div>
+      <Empty title="Retur tidak ditemukan" href="/returns" label="Retur saya" />
     )
   }
 </Layout>

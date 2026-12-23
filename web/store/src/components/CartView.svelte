@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { ApiError, apiFetch, formatRupiah, type CartValidationItem } from "@core/shared";
-  import { cart, removeFromCart, subtotal, updateQuantity, type CartLine } from "../stores/cart";
+  import { variantLabel } from "../lib/labels";
+  import Stepper from "./Stepper.svelte";
+  import { cart, count, removeFromCart, subtotal, updateQuantity, type CartLine } from "../stores/cart";
 
   let lines = $state<CartLine[]>([]);
   let status = $state<Record<number, CartValidationItem>>({});
@@ -64,58 +66,52 @@
 </script>
 
 {#if lines.length === 0}
-  <div class="panel mx-auto max-w-md px-6 py-14 text-center">
-    <p class="font-display text-xl font-bold">Keranjang masih kosong</p>
-    <p class="mt-2 text-sm text-mist">Pilih produk dulu, lalu kembali ke sini untuk checkout.</p>
-    <a href="/products" class="btn-primary mt-6">Lihat produk</a>
+  <div class="panel-soft flex min-h-75 flex-col items-start justify-center gap-4 md:min-h-90 md:px-14">
+    <p class="font-display text-[1.75rem] leading-tight font-extrabold text-nila-900 md:text-[2.5rem]">Keranjang masih kosong</p>
+    <p>Tambahkan produk dulu sebelum checkout.</p>
+    <a href="/products" class="btn-primary mt-1">Lihat produk</a>
   </div>
 {:else}
   {#if error}
     <p class="mb-4 alert-error">{error}</p>
   {/if}
-  <div class="grid items-start gap-8 lg:grid-cols-[1fr_20rem]">
-    <ul class="panel divide-y divide-line">
+  <div class="grid items-start gap-8 lg:grid-cols-[1fr_27.5rem] lg:gap-15">
+    <ul class="divide-y divide-line border-b border-line">
       {#each lines as l (l.variantId)}
-        <li class="flex items-start gap-4 p-4 md:gap-5 md:p-5">
-          <div class="aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-sm bg-nila-50 md:w-24">
-            {#if l.image}<img src={l.image} alt={l.name} width="96" height="120" class="h-full w-full object-cover" />{/if}
+        <li class="flex items-start gap-3.5 py-4 md:gap-7 md:py-6 lg:items-center">
+          <div class="aspect-[4/5] w-24 shrink-0 bg-nila-50 md:w-33">
+            {#if l.image}<img src={l.image} alt="" width="132" height="165" class="h-full w-full object-cover" />{/if}
           </div>
-          <div class="min-w-0 flex-1">
-            <p class="font-semibold">{l.name}</p>
-            <p class="text-sm capitalize text-mist">{l.size.toUpperCase()} · {l.color}</p>
-            <p class="price mt-2">{formatRupiah(l.price)}</p>
-            <p class="mt-1 min-h-5 text-sm text-bad" role="alert">{warning(l)}</p>
-          </div>
-          <div class="flex flex-col items-end gap-3">
-            <label class="text-xs text-mist">
-              Jumlah
-              <input
-                type="number"
-                min="1"
-                max="20"
-                value={l.quantity}
-                aria-label={`Jumlah ${l.name}`}
-                class="field mt-0.5 block w-20 text-ink"
-                onchange={(e) => change(l, Number(e.currentTarget.value))}
-              />
-            </label>
-            <button class="text-sm font-medium text-bad hover:underline" onclick={() => remove(l)}>Hapus</button>
+          <div class="grid min-w-0 flex-1 gap-1.5 lg:grid-cols-[1fr_auto_9.5rem] lg:items-center lg:gap-7">
+            <div>
+              <p class="font-display text-[1.0625rem] font-bold text-nila-900 md:text-2xl md:font-extrabold">{l.name}</p>
+              <p class="text-mist">{variantLabel(l)}</p>
+              <p class="hidden lg:block">{formatRupiah(l.price)} per barang</p>
+              <p class="font-semibold text-bad" role="alert">{warning(l)}</p>
+              <button type="button" class="link hidden min-h-9 lg:inline-block" onclick={() => remove(l)}>Hapus<span class="sr-only"> {l.name}</span></button>
+            </div>
+            <p class="price text-[1.0625rem] text-nila-900 md:text-2xl lg:order-last lg:text-right">{formatRupiah(l.price * l.quantity)}</p>
+            <div class="flex items-center gap-4">
+              <Stepper value={l.quantity} label="jumlah {l.name}" onchange={(q) => change(l, q)} />
+              <button type="button" class="link min-h-11 lg:hidden" onclick={() => remove(l)}>Hapus<span class="sr-only"> {l.name}</span></button>
+            </div>
           </div>
         </li>
       {/each}
     </ul>
-    <aside class="panel p-5 lg:sticky lg:top-24">
-      <h2 class="text-lg font-bold">Ringkasan</h2>
-      <div class="mt-4 flex justify-between text-sm">
-        <span class="text-mist">Subtotal</span>
-        <span class="price">{formatRupiah(subtotal(lines))}</span>
+    <aside class="on-dark panel-dark flex flex-col gap-5 lg:sticky lg:top-30">
+      <h2 class="text-[1.75rem] font-extrabold">Ringkasan</h2>
+      <div class="flex justify-between gap-4">
+        <span>Subtotal, {count(lines)} barang</span>
+        <span class="font-semibold tabular-nums">{formatRupiah(subtotal(lines))}</span>
       </div>
-      <p class="mt-2 text-xs text-mist">Ongkir dan voucher dihitung saat checkout.</p>
+      <p>Ongkir dan voucher dihitung saat checkout.</p>
       {#if blocked}
-        <button disabled class="btn-primary mt-5 w-full">Checkout</button>
+        <button disabled class="btn-accent w-full">Checkout</button>
       {:else}
-        <a href="/checkout" class="btn-primary mt-5 w-full">Checkout</a>
+        <a href="/checkout" class="btn-accent w-full">Checkout</a>
       {/if}
+      <a href="/products" class="link self-start">Lanjut belanja</a>
     </aside>
   </div>
 {/if}

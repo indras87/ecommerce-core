@@ -2,6 +2,8 @@
   import { ApiError, RETURN_REASONS, RETURN_REASON_LABELS } from "@core/shared";
   import { clientApi } from "../lib/api";
   import { validateReturn } from "../lib/returnForm";
+  import { variantLabel } from "../lib/labels";
+  import Stepper from "./Stepper.svelte";
   import PhotoUploader from "./PhotoUploader.svelte";
 
   type Item = { id: number; name: string; size: string; color: string; quantity: number };
@@ -37,22 +39,27 @@
   }
 </script>
 
-<form class="panel max-w-2xl space-y-6 p-6" onsubmit={submit}>
-  <fieldset class="space-y-2">
-    <legend class="field-label">Barang yang diretur</legend>
-    {#each items as i (i.id)}
-      <div class="flex items-center gap-3 rounded-md border border-line p-3 text-sm">
-        <input type="checkbox" id="item-{i.id}" bind:checked={picked[i.id].on} />
-        <label for="item-{i.id}" class="flex-1">{i.name} · {i.size.toUpperCase()} · {i.color} (dibeli {i.quantity})</label>
-        <input type="number" min="1" max={i.quantity} bind:value={picked[i.id].qty} disabled={!picked[i.id].on} aria-label="Jumlah {i.name}" class="field w-16" />
-      </div>
-    {/each}
+<form class="min-w-0 space-y-7" onsubmit={submit}>
+  <fieldset>
+    <legend class="mb-2.5 text-[1.0625rem] font-bold text-nila-900">Barang yang diretur</legend>
+    <div class="space-y-2.5">
+      {#each items as i (i.id)}
+        <div class={["flex min-h-20 items-center gap-4 rounded-md border px-4 py-3 md:px-5", picked[i.id].on ? "border-nila-900 bg-nila-50 outline outline-nila-900" : "border-edge"]}>
+          <input type="checkbox" id="item-{i.id}" bind:checked={picked[i.id].on} class="h-6 w-6 shrink-0 accent-nila-900" />
+          <label for="item-{i.id}" class="min-w-0 flex-1 py-2">
+            <span class="block text-[1.0625rem] font-semibold text-nila-900">{i.name}</span>
+            <span class="text-mist">{variantLabel(i)}, <span class="whitespace-nowrap">dibeli {i.quantity}</span></span>
+          </label>
+          {#if picked[i.id].on}<Stepper value={picked[i.id].qty} max={i.quantity} label="jumlah {i.name}" onchange={(q) => (picked[i.id].qty = q)} />{/if}
+        </div>
+      {/each}
+    </div>
     {#if errors.items}<p class="field-error">{errors.items}</p>{/if}
   </fieldset>
 
   <div>
     <label for="reason" class="field-label">Alasan</label>
-    <select id="reason" bind:value={reason} class="field block w-full">
+    <select id="reason" bind:value={reason} aria-invalid={!!errors.reason} class="field block w-full">
       <option value="">Pilih alasan</option>
       {#each RETURN_REASONS as r (r)}<option value={r}>{RETURN_REASON_LABELS[r]}</option>{/each}
     </select>
@@ -61,16 +68,18 @@
 
   <div>
     <label for="description" class="field-label">Deskripsi</label>
-    <textarea id="description" rows="4" bind:value={description} class="field block w-full"></textarea>
-    <p class="text-xs text-mist">{description.trim().length}/1000 karakter (minimal 10)</p>
+    <textarea id="description" rows="4" bind:value={description} aria-invalid={!!errors.description} aria-describedby="description-hint" class="field block w-full"></textarea>
+    <p id="description-hint" class="mt-1.5 text-sm text-mist">{description.trim().length}/1000 karakter, minimal 10</p>
     {#if errors.description}<p class="field-error">{errors.description}</p>{/if}
   </div>
 
-  <PhotoUploader bind:urls={photoUrls} bind:uploading />
-  {#if errors.photoUrls}<p class="field-error">{errors.photoUrls}</p>{/if}
+  <div>
+    <PhotoUploader bind:urls={photoUrls} bind:uploading />
+    {#if errors.photoUrls}<p class="field-error">{errors.photoUrls}</p>{/if}
+  </div>
 
-  <button type="submit" disabled={loading || uploading} class="btn-primary">
+  <button type="submit" disabled={loading || uploading} class="btn-accent">
     {loading ? "Mengirim…" : "Kirim pengajuan"}
   </button>
-  {#if message}<p class="text-sm text-bad" role="alert">{message}</p>{/if}
+  {#if message}<p class="alert-error" role="alert">{message}</p>{/if}
 </form>

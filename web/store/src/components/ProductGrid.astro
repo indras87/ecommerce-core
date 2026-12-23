@@ -1,0 +1,10 @@
+---
+import type { ProductSummary } from "@core/shared";
+import ProductCard from "./ProductCard.astro";
+
+const { products, class: cls } = Astro.props as { products: ProductSummary[]; class?: string };
+---
+
+<div class:list={["grid grid-cols-2 gap-x-2 gap-y-10 lg:grid-cols-3", cls]}>
+  {products.map((p) => <ProductCard product={p} />)}
+</div>

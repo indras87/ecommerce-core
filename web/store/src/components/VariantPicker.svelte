@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { ProductDetail } from "@core/shared";
   import { addToCart } from "../stores/cart";
+  import { colorLabel } from "../lib/labels";
+  import Stepper from "./Stepper.svelte";
   import { colorsOf, findVariant, isSoldOut, priceLabel, sizesOf } from "../lib/variants";
 
   let { product, onColor }: { product: ProductDetail; onColor?: (color: string | null) => void } = $props();
@@ -50,78 +52,54 @@
   }
 </script>
 
+{#snippet option(kind: "size" | "color", value: string, text: string, on: boolean, off: boolean)}
+  <button
+    type="button"
+    disabled={off}
+    aria-pressed={on}
+    class={["min-h-12 min-w-14 rounded-md border px-5 font-semibold transition-colors", on ? "border-nila-900 bg-nila-900 text-white" : "border-edge bg-white text-nila-900 enabled:hover:border-nila-900 enabled:hover:bg-nila-100", "disabled:cursor-not-allowed disabled:border-line disabled:bg-white disabled:text-mist disabled:line-through"]}
+    onclick={() => pick(kind, value)}
+  >
+    {text}{#if off}<span class="sr-only">, habis</span>{/if}
+  </button>
+{/snippet}
+
 <div class="space-y-5">
-  <p class="price text-2xl">{priceLabel(product.variants, selected)}</p>
+  <p class="price text-3xl text-nila-900 md:text-4xl">{priceLabel(product.variants, selected)}</p>
 
-  <div>
-    <p class="field-label">Ukuran</p>
+  <fieldset>
+    <legend class="mb-2.5 font-semibold text-nila-900">Warna</legend>
     <div class="flex flex-wrap gap-2">
-      {#each sizes as s (s)}
-        <button
-          type="button"
-          disabled={sizeDisabled(s)}
-          aria-pressed={size === s}
-          class={["min-w-12 rounded-md border px-3.5 py-2 text-sm font-medium transition-colors", size === s ? "border-nila-900 bg-nila-900 text-white" : "border-line bg-white hover:border-nila-600", "disabled:cursor-not-allowed disabled:text-mist/60 disabled:line-through"]}
-          onclick={() => pick("size", s)}
-        >
-          {s.toUpperCase()}{sizeDisabled(s) ? " · Habis" : ""}
-        </button>
-      {/each}
+      {#each colors as c (c)}{@render option("color", c, colorLabel(c), color === c, colorDisabled(c))}{/each}
     </div>
-  </div>
+  </fieldset>
 
-  <div>
-    <p class="field-label">Warna</p>
+  <fieldset>
+    <legend class="mb-2.5 font-semibold text-nila-900">Ukuran</legend>
     <div class="flex flex-wrap gap-2">
-      {#each colors as c (c)}
-        <button
-          type="button"
-          disabled={colorDisabled(c)}
-          aria-pressed={color === c}
-          class={["inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-medium capitalize transition-colors", color === c ? "border-nila-900 bg-nila-900 text-white" : "border-line bg-white hover:border-nila-600", "disabled:cursor-not-allowed disabled:text-mist/60 disabled:line-through"]}
-          onclick={() => pick("color", c)}
-        >
-          <span class="h-3 w-3 rounded-full border border-white/60 ring-1 ring-line" style="background:{c}"></span>{c}{colorDisabled(c) ? " · Habis" : ""}
-        </button>
-      {/each}
+      {#each sizes as s (s)}{@render option("size", s, s.toUpperCase(), size === s, sizeDisabled(s))}{/each}
     </div>
-  </div>
+  </fieldset>
 
-  <div class="min-h-6 text-sm">
+  <p class="min-h-6 font-semibold" aria-live="polite">
     {#if selected}
       {#if isSoldOut(selected)}
         <span class="text-bad">Habis</span>
+      {:else if selected.stock <= 5}
+        <span class="badge badge-warn">Tinggal {selected.stock}</span>
       {:else}
-        <span class="text-mist">Stok {selected.stock}</span>
-        {#if selected.stock <= 5}<span class="badge badge-warn ml-2">Tinggal {selected.stock}</span>{/if}
+        <span class="text-ok">Stok {selected.stock}</span>
       {/if}
     {:else if size && color}
       <span class="text-bad">Kombinasi tidak tersedia</span>
     {:else}
-      <span class="text-mist">Pilih ukuran dan warna</span>
+      <span class="font-normal text-mist">Pilih warna dan ukuran</span>
     {/if}
-  </div>
+  </p>
 
-  <div class="flex items-end gap-3">
-    <label class="field-label mb-0">
-      Jumlah
-      <input
-        type="number"
-        min="1"
-        max={maxQty}
-        bind:value={quantity}
-        disabled={!selected || isSoldOut(selected)}
-        class="field mt-1 block w-20"
-      />
-    </label>
-    <button
-      type="button"
-      disabled={!selected || isSoldOut(selected)}
-      class="btn-primary"
-      onclick={add}
-    >
-      Tambah ke keranjang
-    </button>
-    {#if added}<span class="text-sm text-ok" role="status">Ditambahkan ke keranjang. <a href="/cart" class="link">Lihat keranjang</a></span>{/if}
+  <div class="flex flex-wrap items-center gap-3">
+    <Stepper value={quantity} max={maxQty} label="jumlah" disabled={!selected || isSoldOut(selected)} onchange={(q) => (quantity = q)} />
+    <button type="button" disabled={!selected || isSoldOut(selected)} class="btn-accent flex-1 whitespace-nowrap sm:flex-none" onclick={add}>Tambah ke keranjang</button>
   </div>
+  <p class="min-h-6" role="status">{#if added}<span class="font-semibold text-ok">Ditambahkan ke keranjang.</span> <a href="/cart" class="link">Lihat keranjang</a>{/if}</p>
 </div>

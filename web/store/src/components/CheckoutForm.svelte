@@ -3,11 +3,12 @@
   import { ApiError, formatRupiah, type CheckoutResponse, type ShippingRate, type VoucherPreview } from "@core/shared";
   import { cart, clearCart, subtotal, type CartLine } from "../stores/cart";
   import { clientApi } from "../lib/api";
+  import { colorLabel, variantLabel } from "../lib/labels";
   import { validateAddress, type AddressInput } from "../lib/address";
 
-  const fields: { key: keyof AddressInput; label: string; type?: string }[] = [
+  const fields: { key: keyof AddressInput; label: string; type?: string; hint?: string }[] = [
     { key: "recipientName", label: "Nama penerima" },
-    { key: "phone", label: "Telepon (08… atau 62…)", type: "tel" },
+    { key: "phone", label: "Telepon", type: "tel", hint: "08… atau 62…" },
     { key: "address", label: "Alamat" },
     { key: "district", label: "Kecamatan" },
     { key: "city", label: "Kota" },
@@ -110,7 +111,7 @@
         const list = (e.details as { items?: { variantId: number; available: number }[] } | undefined)?.items ?? [];
         shortages = list.map((s) => {
           const l = lines.find((x) => x.variantId === s.variantId);
-          return `${l ? `${l.name} (${l.size.toUpperCase()}, ${l.color})` : `Varian ${s.variantId}`}: tersedia ${s.available}`;
+          return `${l ? `${l.name} (${l.size.toUpperCase()}, ${colorLabel(l.color)})` : `Varian ${s.variantId}`}: tersedia ${s.available}`;
         });
         message = "Stok tidak mencukupi.";
       } else {
@@ -124,33 +125,37 @@
 {#if !ready}
   <p class="text-mist">Memuat…</p>
 {:else if lines.length === 0}
-  <div class="panel mx-auto max-w-md px-6 py-14 text-center">
-    <p class="font-display text-xl font-bold">Keranjang masih kosong</p>
-    <p class="mt-2 text-sm text-mist">Tambahkan produk dulu sebelum checkout.</p>
-    <a href="/cart" class="btn-primary mt-6">Ke keranjang</a>
+  <div class="panel-soft flex min-h-75 flex-col items-start justify-center gap-4 md:min-h-90 md:px-14">
+    <p class="font-display text-[1.75rem] leading-tight font-extrabold text-nila-900 md:text-[2.5rem]">Keranjang masih kosong</p>
+    <p>Tambahkan produk dulu sebelum checkout.</p>
+    <a href="/products" class="btn-primary mt-1">Lihat produk</a>
   </div>
 {:else}
-  <div class="grid items-start gap-8 lg:grid-cols-[1fr_21rem]">
-    <div class="space-y-6">
+  <div class="grid items-start gap-8 lg:grid-cols-[1fr_27.5rem] lg:gap-15">
+    <div class="space-y-12 md:space-y-16">
       <form
-        class="panel grid gap-4 p-5 sm:grid-cols-2"
+        class="grid gap-4 sm:grid-cols-2 sm:gap-5"
+        novalidate
         onsubmit={(e) => {
           e.preventDefault();
           loadRates();
         }}
       >
-        <h2 class="text-lg font-bold sm:col-span-2">Alamat pengiriman</h2>
+        <h2 class="text-[1.625rem] font-extrabold sm:col-span-2 md:text-3xl">Alamat pengiriman</h2>
         {#each fields as f (f.key)}
-          <label class={["field-label", f.key === "address" ? "sm:col-span-2" : ""]}>
-            {f.label}
+          <div class={f.key === "address" ? "sm:col-span-2" : ""}>
+            <label for={f.key} class="field-label">{f.label}</label>
             <input
+              id={f.key}
               type={f.type ?? "text"}
+              placeholder={f.hint}
               bind:value={address[f.key]}
               aria-invalid={!!errors[f.key]}
-              class="field mt-1 w-full font-normal"
+              aria-describedby={errors[f.key] ? `${f.key}-error` : undefined}
+              class="field w-full"
             />
-            {#if errors[f.key]}<span class="field-error block">{errors[f.key]}</span>{/if}
-          </label>
+            {#if errors[f.key]}<p id="{f.key}-error" class="field-error">{errors[f.key]}</p>{/if}
+          </div>
         {/each}
         <div class="sm:col-span-2">
           <button type="submit" disabled={loading} class="btn-ghost">Cek ongkir</button>
@@ -158,43 +163,65 @@
       </form>
 
       {#if rates.length}
-        <fieldset class="panel space-y-2 p-5">
-          <legend class="float-left mb-3 w-full text-lg font-bold">Pengiriman</legend>
+        <fieldset class="space-y-2.5">
+          <legend class="float-left mb-4 w-full font-display text-[1.625rem] font-extrabold tracking-[-0.02em] text-nila-900 md:text-3xl">Pengiriman</legend>
           {#each rates as r (r.courier + r.service)}
-            <label class={["flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm transition-colors", rateKey === `${r.courier}|${r.service}` ? "border-nila-900 bg-nila-50" : "border-line hover:border-nila-600"]}>
-              <input type="radio" name="rate" class="accent-nila-900" checked={rateKey === `${r.courier}|${r.service}`} onchange={() => pickRate(`${r.courier}|${r.service}`)} />
-              <span>{r.courier} {r.service} · {r.estimatedDays} hari</span>
-              <span class="price ml-auto">{formatRupiah(r.price)}</span>
+            <label class={["flex min-h-15 cursor-pointer items-center gap-3.5 rounded-md border px-5 py-3 font-semibold text-nila-900 transition-colors", rateKey === `${r.courier}|${r.service}` ? "border-nila-900 bg-nila-50 outline outline-nila-900" : "border-edge hover:border-nila-900"]}>
+              <input type="radio" name="rate" class="h-5 w-5 shrink-0 accent-nila-900" checked={rateKey === `${r.courier}|${r.service}`} onchange={() => pickRate(`${r.courier}|${r.service}`)} />
+              <span>{r.courier} {r.service}, {r.estimatedDays} hari</span>
+              <span class="ml-auto font-bold tabular-nums">{formatRupiah(r.price)}</span>
             </label>
           {/each}
         </fieldset>
 
-        <div class="panel p-5">
-          <label class="text-lg font-bold" for="voucher">Voucher</label>
-          <div class="mt-3 flex gap-2">
-            <input id="voucher" bind:value={voucherInput} disabled={!rate} placeholder={rate ? "Kode voucher" : "Pilih pengiriman dulu"} class="field w-48 uppercase" />
+        <div>
+          <h2 class="mb-4 text-[1.625rem] font-extrabold md:text-3xl">Voucher</h2>
+          <label class="field-label" for="voucher">Kode voucher</label>
+          <div class="flex gap-3">
+            <input id="voucher" bind:value={voucherInput} disabled={!rate} aria-invalid={!!voucherError} placeholder={rate ? "" : "Pilih pengiriman dulu"} class="field min-w-0 flex-1 uppercase placeholder:normal-case disabled:bg-nila-50 sm:max-w-80" />
             <button type="button" disabled={!rate || !voucherInput.trim()} onclick={applyVoucher} class="btn-ghost">Pakai</button>
           </div>
-          {#if voucherError}<p class="mt-1 text-sm text-bad">{voucherError}</p>{/if}
-          {#if preview}<p class="mt-1 text-sm text-ok">Voucher {preview.code} dipakai.</p>{/if}
+          <div class="mt-2 font-semibold" role="status">
+            {#if voucherError}<p class="text-bad">{voucherError}</p>{/if}
+            {#if preview}<p class="text-ok">Voucher {preview.code} dipakai.</p>{/if}
+          </div>
         </div>
       {/if}
     </div>
 
-    <aside class="panel space-y-2.5 p-5 text-sm lg:sticky lg:top-24">
-      <h2 class="mb-1 text-lg font-bold">Ringkasan</h2>
-      <div class="flex justify-between"><span class="text-mist">Subtotal</span><span class="tabular-nums">{formatRupiah(subtotal(lines))}</span></div>
-      {#if itemDiscount}<div class="flex justify-between text-ok"><span>Diskon barang</span><span>-{formatRupiah(itemDiscount)}</span></div>{/if}
-      <div class="flex justify-between"><span class="text-mist">Ongkir</span><span class="tabular-nums">{rate ? formatRupiah(rate.price) : "-"}</span></div>
-      {#if shippingDiscount}<div class="flex justify-between text-ok"><span>Diskon ongkir</span><span>-{formatRupiah(shippingDiscount)}</span></div>{/if}
-      <div class="flex items-baseline justify-between border-t border-line pt-3"><span class="font-semibold">Total</span><span class="price text-xl">{formatRupiah(total)}</span></div>
-      <button type="button" disabled={!rate || loading} onclick={pay} class="btn-accent mt-2 w-full py-3 text-base">
+    <aside class="on-dark panel-dark space-y-4 lg:sticky lg:top-30">
+      <h2 class="text-[1.75rem] font-extrabold">Ringkasan</h2>
+      <ul class="space-y-4">
+        {#each lines as l (l.variantId)}
+          <li class="flex items-center gap-3.5">
+            <div class="h-17.5 w-14 shrink-0 bg-nila-600">{#if l.image}<img src={l.image} alt="" width="56" height="70" class="h-full w-full object-cover" />{/if}</div>
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold">{l.name}</p>
+              <p class="text-sm">{variantLabel(l)}, {l.quantity} barang</p>
+            </div>
+            <span class="font-semibold tabular-nums">{formatRupiah(l.price * l.quantity)}</span>
+          </li>
+        {/each}
+      </ul>
+      <dl class="space-y-3 border-t border-nila-600 pt-4 tabular-nums">
+        <div class="flex justify-between"><dt>Subtotal</dt><dd class="font-semibold">{formatRupiah(subtotal(lines))}</dd></div>
+        {#if itemDiscount}<div class="flex justify-between"><dt>Diskon barang</dt><dd class="font-semibold">-{formatRupiah(itemDiscount)}</dd></div>{/if}
+        <div class="flex justify-between"><dt>Ongkir</dt><dd class="font-semibold">{rate ? formatRupiah(rate.price) : "-"}</dd></div>
+        {#if shippingDiscount}<div class="flex justify-between"><dt>Diskon ongkir</dt><dd class="font-semibold">-{formatRupiah(shippingDiscount)}</dd></div>{/if}
+        <div class="flex items-baseline justify-between border-t border-nila-600 pt-4"><dt class="text-lg font-semibold">Total</dt><dd class="price text-3xl">{formatRupiah(total)}</dd></div>
+      </dl>
+      <button type="button" disabled={!rate || loading} onclick={pay} class="btn-accent w-full">
         {loading ? "Memproses…" : "Bayar"}
       </button>
-      {#if message}<p class="text-bad" role="alert">{message}</p>{/if}
-      {#if shortages.length}
-        <ul class="list-disc pl-5 text-bad">{#each shortages as s (s)}<li>{s}</li>{/each}</ul>
-        <a href="/cart" class="underline">Kembali ke keranjang</a>
+      <p class="text-sm">{rate ? "Anda akan diarahkan ke halaman pembayaran." : "Isi alamat dan pilih pengiriman untuk membayar."}</p>
+      {#if message}
+        <div class="alert-error" role="alert">
+          <p class="font-semibold">{message}</p>
+          {#if shortages.length}
+            <ul class="mt-1 list-disc pl-5">{#each shortages as s (s)}<li>{s}</li>{/each}</ul>
+            <a href="/cart" class="mt-2 inline-block font-semibold underline underline-offset-4">Buka keranjang</a>
+          {/if}
+        </div>
       {/if}
     </aside>
   </div>

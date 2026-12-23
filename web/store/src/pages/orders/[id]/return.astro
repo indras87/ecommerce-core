@@ -1,6 +1,7 @@
 ---
 import { ApiError, type OrderView } from "@core/shared";
 import Layout from "../../../layouts/Layout.astro";
+import Empty from "../../../components/Empty.astro";
 import ReturnForm from "../../../components/ReturnForm.svelte";
 import { serverApi } from "../../../lib/api";
 import { requireUser } from "../../../lib/auth";
@@ -25,25 +26,41 @@ if (/^\d{1,18}$/.test(id)) {
   Astro.response.status = 404;
 }
 const items = order?.items.map(({ id, name, size, color, quantity }) => ({ id, name, size, color, quantity })) ?? [];
+const steps = [
+  { title: "Kirim pengajuan", text: "Pilih barang, alasan, dan foto." },
+  { title: "Tunggu tinjauan", text: "Admin menyetujui atau menolak pengajuan." },
+  { title: "Kirim barang", text: "Isi kurir dan nomor resi di halaman retur." },
+  { title: "Dana dikembalikan", text: "Diproses setelah barang diterima toko." },
+];
 ---
 
 <Layout title="Ajukan retur">
-  <h1 class="page-title">Ajukan retur</h1>
-  {
-    order?.returnEligible ? (
-      <ReturnForm orderId={order.id} items={items} client:load />
-    ) : order ? (
-      <div class="py-8">
-        <p>Pesanan ini tidak bisa diretur. Retur hanya untuk pesanan yang sudah diterima, dalam batas waktu, dan tanpa retur yang sedang diproses.</p>
-        <a href={`/orders/${order.id}`} class="mt-4 inline-block text-sm underline">Kembali ke pesanan</a>
-      </div>
-    ) : error ? (
-      <p class="alert-error">{error}</p>
-    ) : (
-      <div class="py-12 text-center">
-        <p class="text-lg">Pesanan tidak ditemukan</p>
-        <a href="/orders" class="mt-4 inline-block text-sm underline">Kembali ke pesanan saya</a>
-      </div>
-    )
-  }
+  <h1 class="page-title !mb-2">Ajukan retur</h1>
+  {order && <a href={`/orders/${order.id}`} class="link inline-flex min-h-11 items-center">Pesanan #{order.id}</a>}
+  <div class="mt-5 md:mt-7">
+    {
+      order?.returnEligible ? (
+        <div class="grid items-start gap-8 lg:grid-cols-[1fr_27.5rem] lg:gap-15">
+          <ReturnForm orderId={order.id} items={items} client:load />
+          <section class="on-dark panel-dark">
+            <h2 class="mb-6 text-[1.75rem] font-extrabold">Alur retur</h2>
+            <ol class="space-y-5">
+              {steps.map((s, i) => (
+                <li class="flex gap-4">
+                  <span aria-hidden="true" class="flex h-9 w-9 shrink-0 items-center justify-center bg-kunyit-400 text-lg font-bold text-ink">{i + 1}</span>
+                  <div><p class="text-[1.0625rem] font-bold">{s.title}</p><p>{s.text}</p></div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      ) : order ? (
+        <Empty title="Pesanan ini tidak bisa diretur" text="Retur hanya untuk pesanan yang sudah diterima, dalam batas waktu, dan tanpa retur yang sedang diproses." href={`/orders/${order.id}`} label="Kembali ke pesanan" />
+      ) : error ? (
+        <p class="alert-error">{error}</p>
+      ) : (
+        <Empty title="Pesanan tidak ditemukan" href="/orders" label="Pesanan saya" />
+      )
+    }
+  </div>
 </Layout>

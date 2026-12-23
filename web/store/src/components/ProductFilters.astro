@@ -14,16 +14,31 @@ const sorts = [
   { value: "price_asc", label: "Harga terendah" },
   { value: "price_desc", label: "Harga tertinggi" },
 ];
+// Pindah kategori mempertahankan pencarian dan urutan.
+const href = (slug: string) => {
+  const q = new URLSearchParams();
+  if (slug) q.set("category", slug);
+  if (search) q.set("search", search);
+  if (sort !== "newest") q.set("sort", sort);
+  return q.size ? `/products?${q}` : "/products";
+};
 ---
 
-<form method="get" class="mb-8 flex flex-wrap items-end gap-3">
-  <label class="min-w-48 flex-1"><span class="field-label">Cari produk</span><input type="search" name="search" value={search} placeholder="Nama produk" maxlength="100" class="field w-full" /></label>
-  <label><span class="field-label">Kategori</span><select name="category" class="field">
-    <option value="">Semua kategori</option>
-    {categories.map((c) => <option value={c.slug} selected={c.slug === category}>{c.name}</option>)}
-  </select></label>
-  <label><span class="field-label">Urutkan</span><select name="sort" class="field">
-    {sorts.map((s) => <option value={s.value} selected={s.value === sort}>{s.label}</option>)}
-  </select></label>
-  <button type="submit" class="btn-primary">Terapkan</button>
-</form>
+<div class="flex flex-col justify-between gap-5 py-6 md:py-8 lg:flex-row lg:items-end">
+  <nav class="flex flex-wrap gap-2 md:gap-3" aria-label="Kategori">
+    {[{ slug: "", name: "Semua" }, ...categories].map((c) => (
+      <a href={href(c.slug)} aria-current={c.slug === category ? "page" : undefined} class:list={["chip", c.slug === category && "chip-on"]}>{c.name}</a>
+    ))}
+  </nav>
+  <form method="get" class="flex shrink-0 items-end gap-2">
+    {category && <input type="hidden" name="category" value={category} />}
+    {search && <input type="hidden" name="search" value={search} />}
+    <label class="flex-1 lg:w-65">
+      <span class="field-label">Urutkan</span>
+      <select name="sort" class="field w-full" onchange="this.form.requestSubmit()">
+        {sorts.map((s) => <option value={s.value} selected={s.value === sort}>{s.label}</option>)}
+      </select>
+    </label>
+    <noscript><button type="submit" class="btn-ghost">Terapkan</button></noscript>
+  </form>
+</div>

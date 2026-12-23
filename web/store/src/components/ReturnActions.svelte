@@ -37,10 +37,13 @@
 {#if status === "requested"}
   <button type="button" disabled={loading} onclick={cancel} class="btn-danger">Batalkan pengajuan</button>
 {:else if status === "approved"}
-  <form class="flex flex-wrap items-end gap-3" onsubmit={shipBack}>
-    <label class="field-label">Kurir<input bind:value={courier} class="field mt-1 block w-40 font-normal" /></label>
-    <label class="field-label">Nomor resi<input bind:value={trackingNumber} class="field mt-1 block w-48 font-normal" /></label>
-    <button type="submit" disabled={loading} class="btn-primary">Kirim resi</button>
+  <form class="space-y-5 bg-kunyit-400 p-6 md:p-8" onsubmit={shipBack}>
+    <h2 class="text-[1.625rem] font-extrabold md:text-[2rem]">Kirim barang dan isi nomor resi</h2>
+    <div class="grid gap-4 md:grid-cols-2 md:gap-5">
+      <label class="field-label mb-0">Kurir<input bind:value={courier} placeholder="Nama kurir" class="field mt-1.5 block w-full" /></label>
+      <label class="field-label mb-0">Nomor resi<input bind:value={trackingNumber} placeholder="Huruf, angka, atau tanda hubung" class="field mt-1.5 block w-full" /></label>
+    </div>
+    <button type="submit" disabled={loading} class="btn-primary [--sapuan:#fff]">Kirim resi</button>
   </form>
 {/if}
-{#if message}<p class="mt-2 text-sm text-bad" role="alert">{message}</p>{/if}
+{#if message}<p class="alert-error mt-3" role="alert">{message}</p>{/if}

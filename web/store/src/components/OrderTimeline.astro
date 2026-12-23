@@ -1,18 +1,18 @@
 ---
-import type { OrderEvent } from "@core/shared";
-import { eventLabel, formatDateTime } from "../lib/labels";
+import { formatDateTime } from "../lib/labels";
 
-const { events } = Astro.props as { events: OrderEvent[] };
-const sorted = [...events].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+const { events } = Astro.props as { events: { label: string; at: string }[] };
+const sorted = [...events].sort((a, b) => a.at.localeCompare(b.at));
 ---
 
-<ol class="ml-1.5 space-y-4 border-l border-line pl-5 text-sm">
+<ol>
   {
     sorted.map((e, i) => (
-      <li class="relative">
-        <span class:list={["absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-white", i === sorted.length - 1 ? "bg-kunyit-400" : "bg-nila-600"]} />
-        <p class="font-medium">{eventLabel(e.type)}</p>
-        <p class="text-xs text-mist">{formatDateTime(e.createdAt)}</p>
+      <li class="relative pb-4 pl-7.5 last:pb-0">
+        {i < sorted.length - 1 && <span class="absolute top-6 bottom-0 left-1.5 w-0.5 bg-line" />}
+        <span class:list={["absolute top-1.5 left-0 h-3.5 w-3.5 rounded-full", i === sorted.length - 1 ? "bg-kunyit-400" : "bg-nila-700"]} />
+        <p class="text-[1.0625rem] leading-snug font-semibold text-nila-900">{e.label}</p>
+        <p class="text-sm text-mist">{formatDateTime(e.at)}</p>
       </li>
     ))
   }

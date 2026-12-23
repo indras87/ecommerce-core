@@ -1,0 +1,14 @@
+---
+const { title } = Astro.props as { title: "Pesanan saya" | "Retur saya" };
+const tabs = [
+  { href: "/orders", label: "Pesanan", on: title === "Pesanan saya" },
+  { href: "/returns", label: "Retur", on: title === "Retur saya" },
+];
+---
+
+<div class="mb-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 md:mb-4">
+  <h1 class="page-title !mb-0">{title}</h1>
+  <nav class="flex gap-2.5" aria-label="Akun">
+    {tabs.map((t) => <a href={t.href} aria-current={t.on ? "page" : undefined} class:list={["chip", t.on && "chip-on"]}>{t.label}</a>)}
+  </nav>
+</div>

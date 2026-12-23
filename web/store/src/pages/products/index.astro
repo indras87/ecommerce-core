@@ -1,10 +1,13 @@
 ---
-import { ApiError, type Category, type Page, type ProductSummary } from "@core/shared";
+import { ApiError, type Page, type ProductSummary } from "@core/shared";
 import Layout from "../../layouts/Layout.astro";
 import Pagination from "../../components/Pagination.astro";
-import ProductCard from "../../components/ProductCard.astro";
+import Empty from "../../components/Empty.astro";
+import ProductGrid from "../../components/ProductGrid.astro";
 import ProductFilters from "../../components/ProductFilters.astro";
 import { serverApi } from "../../lib/api";
+import { getCategories } from "../../lib/categories";
+import { MAIN_VOUCHER } from "../../lib/promo";
 
 const PAGE_SIZE = 12;
 const sorts = ["newest", "oldest", "price_asc", "price_desc"];
@@ -20,31 +23,38 @@ if (category) q.set("category", category);
 if (search) q.set("search", search);
 
 let products: Page<ProductSummary> = { items: [], total: 0 };
-let categories: Category[] = [];
 let error = "";
 try {
-  [products, { items: categories }] = await Promise.all([
-    serverApi<Page<ProductSummary>>(Astro.locals, `/api/products?${q}`),
-    serverApi<Page<Category>>(Astro.locals, "/api/categories"),
-  ]);
+  products = await serverApi<Page<ProductSummary>>(Astro.locals, `/api/products?${q}`);
 } catch (e) {
   error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
 }
+
+const categories = await getCategories(Astro.locals);
+const title = search ? `Hasil untuk “${search}”` : (categories.find((c) => c.slug === category)?.name ?? "Semua produk");
 
 const filterQuery = new URLSearchParams({ sort });
 if (category) filterQuery.set("category", category);
 if (search) filterQuery.set("search", search);
 ---
 
-<Layout title="Produk">
-  <h1 class="page-title">Produk</h1>
+<Layout title={title} flush>
+  <div class="grid lg:grid-cols-[3fr_1fr]">
+    <div class="on-dark flex min-h-49 flex-col justify-end gap-2.5 bg-nila-700 p-6 text-white md:min-h-65 md:p-9">
+      <h1 class="text-[2.75rem] font-extrabold break-words md:text-[5rem]">{title}</h1>
+      <p class="max-w-140 md:text-xl">{search ? `${products.total} produk ditemukan.` : "Kaos, celana, sepatu, dan aksesoris untuk dipakai berulang."}</p>
+    </div>
+    <div class="flex min-h-33 flex-col justify-end gap-1 bg-kunyit-400 p-6 md:p-8">
+      <p class="text-lg font-bold">{MAIN_VOUCHER.code}</p>
+      <p class="font-display text-[1.75rem] leading-tight font-extrabold text-nila-900 md:text-[2.5rem]">{MAIN_VOUCHER.title}</p>
+      <p class="first-letter:uppercase">{MAIN_VOUCHER.note}</p>
+    </div>
+  </div>
   <ProductFilters categories={categories} category={category} search={search} sort={sort} />
   {error && <p class="alert-error">{error}</p>}
-  {
-    !error && products.items.length === 0 && <p class="text-mist">Produk tidak ditemukan</p>
-  }
-  <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-    {products.items.map((p) => <ProductCard product={p} />)}
-  </div>
+  {!error && products.items.length === 0 && (
+    <Empty title="Produk tidak ditemukan" text="Coba kata kunci lain atau buka semua produk." href="/products" label="Semua produk" />
+  )}
+  <ProductGrid products={products.items} />
   <Pagination page={page} total={products.total} pageSize={PAGE_SIZE} path="/products" query={filterQuery} />
 </Layout>

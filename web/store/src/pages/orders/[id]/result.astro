@@ -1,5 +1,6 @@
 ---
 import Layout from "../../../layouts/Layout.astro";
+import Empty from "../../../components/Empty.astro";
 import PaymentStatus from "../../../components/PaymentStatus.svelte";
 import { requireUser } from "../../../lib/auth";
 
@@ -12,12 +13,12 @@ if (!valid) Astro.response.status = 404;
 ---
 
 <Layout title="Hasil pembayaran">
-  <h1 class="page-title">Hasil pembayaran</h1>
+  <h1 class="sr-only">Hasil pembayaran</h1>
   {
     valid ? (
       <PaymentStatus orderId={Number(id)} client:load />
     ) : (
-      <p>Pesanan tidak ditemukan</p>
+      <Empty title="Pesanan tidak ditemukan" href="/orders" label="Pesanan saya" />
     )
   }
 </Layout>

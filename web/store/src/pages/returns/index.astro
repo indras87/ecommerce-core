@@ -1,6 +1,8 @@
 ---
 import { ApiError, RETURN_REASON_LABELS, type Page, type ReturnSummary } from "@core/shared";
 import Layout from "../../layouts/Layout.astro";
+import AccountHead from "../../components/AccountHead.astro";
+import Empty from "../../components/Empty.astro";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { requireUser } from "../../lib/auth";
@@ -23,36 +25,24 @@ try {
 ---
 
 <Layout title="Retur saya">
-  <h1 class="page-title">Retur saya</h1>
+  <AccountHead title="Retur saya" />
   {error && <p class="alert-error">{error}</p>}
-  {
-    !error && returns.items.length === 0 ? (
-      <div class="panel mx-auto max-w-md px-6 py-14 text-center">
-        <p class="font-display text-xl font-bold">Belum ada retur</p>
-        <p class="mt-2 text-sm text-mist">Ajukan retur dari halaman detail pesanan yang sudah diterima.</p>
-        <a href="/orders" class="btn-ghost mt-6">Lihat pesanan</a>
-      </div>
-    ) : (
-      <div class="panel overflow-x-auto">
-      <table class="table-clean">
-        <thead>
-          <tr><th>Retur</th><th>Pesanan</th><th>Alasan</th><th>Status</th><th>Tanggal</th><th></th></tr>
-        </thead>
-        <tbody>
-          {returns.items.map((r) => (
-            <tr>
-              <td class="font-medium">#{r.id}</td>
-              <td><a href={`/orders/${r.orderId}`} class="link">#{r.orderId}</a></td>
-              <td>{RETURN_REASON_LABELS[r.reason] ?? r.reason}</td>
-              <td><span class={`badge ${statusTone(r.status)}`}>{returnStatusLabel(r.status)}</span></td>
-              <td>{formatDateTime(r.createdAt)}</td>
-              <td class="text-right"><a href={`/returns/${r.id}`} class="link">Detail</a></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
-    )
-  }
+  {!error && returns.items.length === 0 && (
+    <Empty title="Belum ada retur" text="Retur diajukan dari halaman detail pesanan yang sudah diterima." href="/orders" label="Lihat pesanan" />
+  )}
+  <ul>
+    {returns.items.map((r) => (
+      <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line py-5 lg:grid lg:grid-cols-[1.2fr_2fr_1.6fr_1.4fr_auto] lg:py-7">
+        <h2 class="text-2xl font-extrabold md:text-[1.75rem]">Retur #{r.id}</h2>
+        <div class="order-1 w-full lg:order-none lg:w-auto">
+          <p class="text-[1.0625rem] font-semibold">{RETURN_REASON_LABELS[r.reason] ?? r.reason}</p>
+          <a href={`/orders/${r.orderId}`} class="link inline-flex min-h-8 items-center text-[0.9375rem]">Pesanan #{r.orderId}</a>
+        </div>
+        <p><span class={`badge ${statusTone(r.status)}`}>{returnStatusLabel(r.status)}</span></p>
+        <p class="order-2 text-mist lg:order-none lg:text-[1.0625rem] lg:text-ink">{formatDateTime(r.createdAt)}</p>
+        <a href={`/returns/${r.id}`} class="link order-3 inline-flex min-h-8 items-center lg:order-none">Detail<span class="sr-only"> retur #{r.id}</span></a>
+      </li>
+    ))}
+  </ul>
   <Pagination page={page} total={returns.total} pageSize={PAGE_SIZE} path="/returns" query={new URLSearchParams()} />
 </Layout>

@@ -79,3 +79,11 @@ export function statusTone(status: string): string {
   if (["cancelled", "expired", "rejected", "payment_failed"].includes(status)) return "badge-bad";
   return "";
 }
+
+export const colorLabel = label({
+  blue: "Biru", green: "Hijau", red: "Merah", yellow: "Kuning", purple: "Ungu", orange: "Oranye",
+  pink: "Merah muda", brown: "Cokelat", gray: "Abu-abu", black: "Hitam", white: "Putih",
+});
+
+/** "L, Putih" untuk baris barang. */
+export const variantLabel = (v: { size: string; color: string }) => `${v.size.toUpperCase()}, ${colorLabel(v.color)}`;

@@ -1,2 +1,192 @@
 @import "tailwindcss";
 @import "../../../shared/src/theme.css";
+@import "@fontsource-variable/figtree";
+
+/*
+ * Tema Promo, khusus store (admin tetap memakai tema bersama).
+ * Tiga warna utama: putih 60%, nila 30%, kuning 10%. Ganti nilai di sini untuk mengubah seluruh store.
+ */
+@theme {
+  --font-display: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #ffffff;
+  --color-ink: #161a2f;
+  --color-mist: #5d6071;
+  --color-line: #e0e2ec;
+  --color-edge: #7f86af;
+
+  --color-nila-50: #f4f5f8;
+  --color-nila-100: #e9eaf1;
+  --color-nila-600: #313d7f;
+  --color-nila-700: #222e75;
+  --color-nila-900: #141c46;
+
+  --color-kunyit-300: #ffd76b;
+  --color-kunyit-400: #ffc93c;
+
+  --ease-tombol: cubic-bezier(0.61, 0.22, 0.23, 1);
+  --ease-foto: cubic-bezier(0, 0, 0.3, 1);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    color: var(--color-nila-900);
+  }
+  .on-dark :is(h1, h2, h3) {
+    color: inherit;
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[90rem] px-4 md:px-9;
+  }
+
+  /* Tombol: warna kedua menyapu dari kiri saat hover. */
+  .btn-primary,
+  .btn-accent,
+  .btn-light {
+    @apply btn min-h-13 px-6 py-3 text-base;
+    background-image: linear-gradient(var(--sapuan), var(--sapuan));
+    background-repeat: no-repeat;
+    background-size: 0 100%;
+    transition:
+      background-size 350ms var(--ease-tombol),
+      color 350ms var(--ease-tombol);
+  }
+  .btn-primary {
+    --sapuan: var(--color-kunyit-400);
+    @apply bg-nila-900 text-white hover:bg-nila-900;
+  }
+  .btn-accent {
+    --sapuan: var(--color-nila-900);
+    @apply bg-kunyit-400 text-ink hover:bg-kunyit-400;
+  }
+  .btn-light {
+    --sapuan: var(--color-kunyit-400);
+    @apply bg-white text-ink;
+  }
+  /* Di atas latar nila, sapuan nila tidak terlihat. */
+  .on-dark .btn-accent {
+    --sapuan: #fff;
+  }
+  @media (hover: hover) {
+    :is(.btn-primary, .btn-accent, .btn-light):not(:disabled):hover {
+      background-size: 100% 100%;
+    }
+    :is(.btn-primary, .btn-light):not(:disabled):hover,
+    .on-dark .btn-accent:not(:disabled):hover {
+      color: var(--color-ink);
+    }
+    .btn-accent:not(:disabled):hover {
+      color: #fff;
+    }
+  }
+  .btn-ghost {
+    @apply min-h-13 border-nila-900 px-5.5 py-3 text-base hover:bg-nila-100;
+  }
+  .btn-danger {
+    @apply min-h-13 px-5.5 py-3 text-base;
+  }
+  .btn-sm {
+    @apply min-h-11 px-4 py-2;
+  }
+
+  .field {
+    @apply min-h-12 px-3.5 text-base;
+  }
+  .field-label {
+    @apply mb-1.5 text-[0.9375rem] font-semibold text-nila-900;
+  }
+  .field-error {
+    @apply text-sm font-medium;
+  }
+  .field[aria-invalid="true"] {
+    @apply border-bad outline outline-bad;
+  }
+  .alert-error,
+  .alert-ok {
+    @apply p-4 text-base;
+  }
+
+  .chip {
+    @apply min-h-13 border-edge px-6 text-base font-medium text-nila-900 hover:border-nila-900 hover:bg-nila-100;
+  }
+  .chip-on {
+    @apply border-nila-900 bg-nila-900 text-white hover:bg-nila-900;
+  }
+  .badge {
+    @apply rounded-none bg-nila-100 px-3 py-1.5 text-sm font-bold text-nila-900;
+  }
+  .badge-warn {
+    @apply bg-kunyit-400 text-ink;
+  }
+  .badge-ok {
+    @apply bg-[#e8f2ed] text-ok;
+  }
+  .badge-bad {
+    @apply bg-[#f8eae9] text-bad;
+  }
+
+  .page-title {
+    @apply mb-6 text-[2.75rem] font-extrabold md:mb-9 md:text-6xl;
+  }
+  .section-title {
+    @apply mb-7 text-center text-[1.75rem] font-extrabold md:text-[2.125rem];
+  }
+  .block-title {
+    @apply text-2xl font-extrabold;
+  }
+  .panel-dark {
+    @apply bg-nila-900 p-6 text-white md:p-7;
+  }
+  .panel-soft {
+    @apply bg-nila-50 p-6 md:p-7;
+  }
+  .price {
+    @apply font-extrabold;
+  }
+  .link {
+    @apply font-semibold text-nila-900 decoration-nila-900;
+  }
+  .on-dark .link {
+    @apply text-white decoration-white;
+  }
+
+  /* Garis bawah menu tumbuh dari kiri. */
+  .menu-link {
+    @apply inline-flex min-h-11 items-center font-semibold whitespace-nowrap text-nila-900;
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + 0.85em) / 0 2px;
+    transition: background-size 200ms ease-out;
+  }
+  .menu-link:hover,
+  .menu-link[aria-current="page"] {
+    background-size: 100% 2px;
+  }
+
+  .icon-line {
+    @apply fill-none stroke-current stroke-2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* Kartu produk muncul saat digulir; browser tanpa dukungan langsung menampilkannya. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .muncul {
+      animation: muncul linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+@keyframes muncul {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}

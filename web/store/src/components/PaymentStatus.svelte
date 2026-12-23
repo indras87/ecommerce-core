@@ -2,6 +2,7 @@
   import { ApiError, type PaymentStatus } from "@core/shared";
   import { clientApi } from "../lib/api";
   import { paymentOutcome } from "../lib/paymentOutcome";
+  import foto from "../assets/promo/galeri-3.webp";
 
   let { orderId }: { orderId: number } = $props();
 
@@ -47,33 +48,35 @@
 </script>
 
 {#if notFound}
-  <p>Pesanan tidak ditemukan</p>
-{:else if !payment}
-  <p class="text-mist">{error || "Memeriksa pembayaran…"}</p>
+  <div class="panel-soft flex min-h-75 flex-col items-start justify-center gap-4 md:px-14">
+    <p class="font-display text-[1.75rem] leading-tight font-extrabold text-nila-900 md:text-[2.5rem]">Pesanan tidak ditemukan</p>
+    <a href="/orders" class="btn-primary mt-1">Pesanan saya</a>
+  </div>
+{:else if !payment || (paymentOutcome(payment.status) === "pending" && !done)}
+  <div class="panel-soft flex min-h-75 items-center md:px-14" role="status"><p class="text-lg">{error || "Memeriksa pembayaran…"}</p></div>
 {:else if paymentOutcome(payment.status) === "success"}
-  <div role="status" class="panel max-w-md p-6">
-    <p class="font-display text-2xl font-bold text-ok">Pembayaran berhasil</p>
-    <p class="mt-1 text-sm text-mist">Pesanan Anda sedang kami siapkan.</p>
-    <a href="/orders/{orderId}" class="btn-primary mt-5">Lihat pesanan</a>
+  <div role="status" class="on-dark grid bg-nila-700 text-white lg:grid-cols-2">
+    <div class="flex min-h-95 flex-col items-start justify-center gap-5 p-6 md:gap-7 md:p-14 lg:min-h-160">
+      <h2 class="text-[2.875rem] leading-none font-extrabold md:text-[5rem]">Pembayaran berhasil</h2>
+      <p class="max-w-130 text-[1.0625rem] md:text-xl">Pesanan #{orderId} sedang kami siapkan. Nomor resi muncul di halaman pesanan setelah paket dikirim.</p>
+      <div class="flex flex-wrap gap-2.5">
+        <a href="/orders/{orderId}" class="btn-accent">Lihat pesanan</a>
+        <a href="/products" class="btn-light">Belanja lagi</a>
+      </div>
+    </div>
+    <img src={foto.src} alt="" width={foto.width} height={foto.height} class="h-95 w-full object-cover lg:h-160" />
   </div>
 {:else if paymentOutcome(payment.status) === "pending"}
-  <div role="status" class="panel max-w-md p-6">
-    {#if done}
-      <p class="font-display text-2xl font-bold">Menunggu pembayaran</p>
-      <p class="mt-1 text-sm text-mist">Bayar sebelum {expiry(payment.expiresAt)}.</p>
-      {#if payment.redirectUrl}
-        <a href={payment.redirectUrl} class="btn-accent mt-5">Bayar sekarang</a>
-      {/if}
-    {:else}
-      <p class="text-mist">Memeriksa pembayaran…</p>
-    {/if}
+  <div role="status" class="flex min-h-75 flex-col items-start justify-center gap-4 bg-kunyit-400 p-6 text-ink md:min-h-90 md:px-14">
+    <h2 class="text-[1.75rem] font-extrabold md:text-[2.5rem]">Menunggu pembayaran</h2>
+    <p>Bayar sebelum {expiry(payment.expiresAt)}.</p>
+    <a href={payment.redirectUrl ?? `/orders/${orderId}`} class="btn-primary mt-1 [--sapuan:#fff]">{payment.redirectUrl ? "Bayar sekarang" : "Lihat pesanan"}</a>
   </div>
 {:else}
-  <div role="status" class="panel max-w-md p-6">
-    <p class="font-display text-2xl font-bold text-bad">
-      {paymentOutcome(payment.status) === "expired" ? "Pembayaran kedaluwarsa" : "Pembayaran gagal"}
-    </p>
-    <p class="mt-1 text-sm text-mist">Pesanan dibatalkan dan stok dikembalikan. Anda bisa memesan lagi dari keranjang.</p>
-    <a href="/cart" class="btn-primary mt-5">Ke keranjang</a>
+  <div role="status" class="flex min-h-75 flex-col items-start justify-center gap-4 border border-line p-6 md:min-h-90 md:px-14">
+    <span class="badge badge-bad">{paymentOutcome(payment.status) === "expired" ? "Kedaluwarsa" : "Gagal"}</span>
+    <h2 class="text-[1.75rem] font-extrabold md:text-[2.5rem]">{paymentOutcome(payment.status) === "expired" ? "Pembayaran kedaluwarsa" : "Pembayaran gagal"}</h2>
+    <p>Pesanan dibatalkan dan stok dikembalikan. Anda bisa memesan lagi dari halaman produk.</p>
+    <a href="/products" class="btn-primary mt-1">Lihat produk</a>
   </div>
 {/if}
