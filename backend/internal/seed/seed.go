@@ -18,7 +18,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool) error {
 	for _, p := range []struct {
 		name string
 		fn   func(context.Context, pgx.Tx) error
-	}{{"catalog-v1", catalog}, {"banners-v1", banners}} {
+	}{{"catalog-v1", catalog}, {"banners-v1", banners}, {"catalog-v2", catalogMore}} {
 		err := db.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			// Dua proses yang mulai bersamaan: yang kedua menunggu di sini lalu melewati paket ini.
 			tag, err := tx.Exec(ctx, `INSERT INTO seed_runs(name) VALUES ($1) ON CONFLICT DO NOTHING`, p.name)
@@ -52,7 +52,34 @@ func catalog(ctx context.Context, tx pgx.Tx) error {
 			return err
 		}
 	}
-	for _, p := range products() {
+	if err := insertProducts(ctx, tx, products()); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+			INSERT INTO vouchers(code, type, value, max_discount, min_subtotal, starts_at, ends_at) VALUES
+			('HEMAT10','percentage',10,50000,0,now()-interval '1 day',now()+interval '1 year'),
+			('POTONG25K','fixed',25000,NULL,100000,now()-interval '1 day',now()+interval '1 year'),
+			('ONGKIRGRATIS','free_shipping',0,20000,0,now()-interval '1 day',now()+interval '1 year')
+			ON CONFLICT (code) DO NOTHING`)
+	return err
+}
+
+// catalogMore menambah produk sampai 5 per kategori dan mengisi galeri yang masih kosong. Paket sendiri,
+// supaya database yang sudah menjalankan catalog-v1 juga mendapatkannya.
+func catalogMore(ctx context.Context, tx pgx.Tx) error {
+	if err := insertProducts(ctx, tx, moreProducts()); err != nil {
+		return err
+	}
+	for slug := range galleries {
+		if _, err := tx.Exec(ctx, `UPDATE products SET photos = $2, updated_at = now() WHERE slug = $1 AND photos = '[]'`, slug, galleryPhotos(slug)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func insertProducts(ctx context.Context, tx pgx.Tx, list []product) error {
+	for _, p := range list {
 		images := map[string]string{}
 		for _, v := range p.variants {
 			images[v.color] = productPhoto(p.slug, v.color)
@@ -96,11 +123,5 @@ func catalog(ctx context.Context, tx pgx.Tx) error {
 			}
 		}
 	}
-	_, err := tx.Exec(ctx, `
-			INSERT INTO vouchers(code, type, value, max_discount, min_subtotal, starts_at, ends_at) VALUES
-			('HEMAT10','percentage',10,50000,0,now()-interval '1 day',now()+interval '1 year'),
-			('POTONG25K','fixed',25000,NULL,100000,now()-interval '1 day',now()+interval '1 year'),
-			('ONGKIRGRATIS','free_shipping',0,20000,0,now()-interval '1 day',now()+interval '1 year')
-			ON CONFLICT (code) DO NOTHING`)
-	return err
+	return nil
 }

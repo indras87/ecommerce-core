@@ -2,12 +2,14 @@ package seed
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	catalogrules "ecommerce-core/backend/internal/catalog"
 	"ecommerce-core/backend/internal/testutil"
 )
 
@@ -43,7 +45,8 @@ func TestSeedIdempotent(t *testing.T) {
 		"SELECT count(*) FROM product_variants WHERE stock=0":                                                                       1,
 		"SELECT count(*) FROM product_variants WHERE stock=1":                                                                       1,
 		"SELECT count(*) FROM vouchers":                                                                                             3,
-		"SELECT count(*) FROM products":                                                                                             6,
+		"SELECT count(*) FROM products":                                                                                             20,
+		"SELECT count(*) FROM (SELECT 1 FROM products GROUP BY category_id HAVING count(*) = 5) x":                                  4,
 		"SELECT count(DISTINCT slot) FROM banners":                                                                                  10,
 		"SELECT count(*) FROM banners WHERE product_id > 0":                                                                         5,
 	} {
@@ -55,7 +58,20 @@ func TestSeedIdempotent(t *testing.T) {
 
 func TestSetiapWarnaPunyaFoto(t *testing.T) {
 	used := map[string]bool{}
-	for _, p := range products() {
+	for _, p := range append(products(), moreProducts()...) {
+		seen := map[string]bool{}
+		for _, u := range galleryPhotos(p.slug) {
+			seen[u] = true
+		}
+		for _, v := range p.variants {
+			seen[productPhoto(p.slug, v.color)] = true
+			if !slices.Contains(catalogrules.Sizes, v.size) || !slices.Contains(catalogrules.Colors, v.color) {
+				t.Errorf("%s: varian %s/%s tidak bisa disimpan lewat admin", p.slug, v.size, v.color)
+			}
+		}
+		if len(seen) != 5 {
+			t.Errorf("%s punya %d foto, harus 5", p.slug, len(seen))
+		}
 		for _, v := range p.variants {
 			key := p.slug + "/" + v.color
 			used[key] = true
@@ -96,6 +112,26 @@ func TestSeedMengisiFotoKosongSaja(t *testing.T) {
 	for _, k := range [][2]string{{"topi-baseball", "blue"}, {"kaos-polos", "white"}, {"kaos-polos", "black"}} {
 		if got := img(k[0], k[1]); got != productPhoto(k[0], k[1]) {
 			t.Errorf("%v tidak terisi: %s", k, got)
+		}
+	}
+}
+
+// Database yang sudah menjalankan paket pertama: produk baru masuk, galeri dari admin tetap.
+func TestSeedMelengkapiDatabaseLama(t *testing.T) {
+	pool := testutil.NewDB(t)
+	run(t, pool)
+	if _, err := pool.Exec(context.Background(), `DELETE FROM seed_runs WHERE name='catalog-v2'; DELETE FROM products WHERE slug='sepatu-lari';
+		UPDATE products SET photos='[]' WHERE slug='kaos-polos'; UPDATE products SET photos='["https://a.b/admin.jpg"]' WHERE slug='kaos-grafis'`); err != nil {
+		t.Fatal(err)
+	}
+	run(t, pool)
+	for q, want := range map[string]string{
+		"SELECT count(*)::text FROM products":                                           "20",
+		"SELECT jsonb_array_length(photos)::text FROM products WHERE slug='kaos-polos'": "3",
+		"SELECT photos->>0 FROM products WHERE slug='kaos-grafis'":                      "https://a.b/admin.jpg",
+	} {
+		if got := scan[string](t, pool, q); got != want {
+			t.Errorf("%s = %s, harus %s", q, got, want)
 		}
 	}
 }
