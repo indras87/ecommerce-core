@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { ApiError, type PaymentStatus } from "@core/shared";
+  import { ApiError, type OrderView, type PaymentStatus } from "@core/shared";
   import { clientApi } from "../lib/api";
   import { paymentOutcome } from "../lib/paymentOutcome";
-  import foto from "../assets/promo/galeri-3.webp";
+  import Receipt from "./Receipt.svelte";
 
   let { orderId }: { orderId: number } = $props();
 
@@ -13,6 +13,16 @@
   let notFound = $state(false);
   let error = $state("");
   let done = $state(false);
+  let order = $state<OrderView | null>(null);
+  let receiptError = $state("");
+
+  async function loadReceipt() {
+    try {
+      order = await clientApi<OrderView>(`/api/orders/${orderId}`);
+    } catch {
+      receiptError = "Struk belum bisa dimuat. Rinciannya tetap ada di halaman pesanan.";
+    }
+  }
 
   $effect(() => {
     let polls = 0;
@@ -24,6 +34,7 @@
       try {
         payment = await clientApi<PaymentStatus>(`/api/orders/${orderId}/payment`);
         error = "";
+        if (paymentOutcome(payment.status) === "success") void loadReceipt();
         if (payment.status !== "pending") return finish();
       } catch (e) {
         if (e instanceof ApiError && e.status === 404) {
@@ -55,16 +66,25 @@
 {:else if !payment || (paymentOutcome(payment.status) === "pending" && !done)}
   <div class="panel-soft flex min-h-75 items-center md:px-14" role="status"><p class="text-lg">{error || "Memeriksa pembayaran…"}</p></div>
 {:else if paymentOutcome(payment.status) === "success"}
-  <div role="status" class="on-dark grid bg-nila-700 text-white lg:grid-cols-2">
-    <div class="flex min-h-95 flex-col items-start justify-center gap-5 p-6 md:gap-7 md:p-14 lg:min-h-160">
-      <h2 class="text-[2.875rem] leading-none font-extrabold md:text-[5rem]">Pembayaran berhasil</h2>
-      <p class="max-w-130 text-[1.0625rem] md:text-xl">Pesanan #{orderId} sedang kami siapkan. Nomor resi muncul di halaman pesanan setelah paket dikirim.</p>
+  <div class="on-dark grid bg-nila-700 text-white lg:grid-cols-2">
+    <div class="flex flex-col items-start justify-center gap-5 p-6 md:gap-7 md:p-14 lg:sticky lg:top-(--kop) lg:max-h-[calc(100svh-var(--kop))] lg:min-h-160">
+      <div role="status">
+        <h2 class="text-[2.875rem] leading-none font-extrabold md:text-[5rem] lg:text-[clamp(3rem,5.2vw,5rem)]">Pembayaran berhasil</h2>
+        <p class="mt-5 max-w-130 text-[1.0625rem] md:mt-7 md:text-xl">Pesanan #{orderId} sedang kami siapkan. Nomor resi muncul di halaman pesanan setelah paket dikirim.</p>
+      </div>
       <div class="flex flex-wrap gap-2.5">
         <a href="/orders/{orderId}" class="btn-accent">Lihat pesanan</a>
+        <button type="button" class="btn-light" disabled={!order} onclick={() => print()}>Cetak struk</button>
         <a href="/products" class="btn-light">Belanja lagi</a>
       </div>
     </div>
-    <img src={foto.src} alt="" width={foto.width} height={foto.height} class="h-95 w-full object-cover lg:h-160" />
+    <div class="flex min-h-160 justify-center bg-nila-600 px-4 py-10 md:px-9 md:py-14">
+      {#if order}
+        <Receipt {order} />
+      {:else}
+        <p class="self-center text-center text-lg" role="status">{receiptError || "Mencetak struk…"}</p>
+      {/if}
+    </div>
   </div>
 {:else if paymentOutcome(payment.status) === "pending"}
   <div role="status" class="flex min-h-75 flex-col items-start justify-center gap-4 bg-kunyit-400 p-6 text-ink md:min-h-90 md:px-14">

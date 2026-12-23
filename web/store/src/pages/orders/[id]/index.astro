@@ -6,6 +6,7 @@ import OrderTimeline from "../../../components/OrderTimeline.astro";
 import { serverApi } from "../../../lib/api";
 import { sizedImage } from "../../../lib/image";
 import { requireUser } from "../../../lib/auth";
+import { paymentOutcome } from "../../../lib/paymentOutcome";
 import { eventLabel, formatDateTime, orderStatusLabel, refundStatusLabel, returnStatusLabel, statusTone, variantLabel } from "../../../lib/labels";
 
 const denied = requireUser(Astro);
@@ -38,6 +39,7 @@ const a = order?.address;
         <div class="mb-7 flex flex-wrap items-center gap-3.5 md:mb-9">
           <span class={`badge ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
           <span class="text-mist">{formatDateTime(order.createdAt)}</span>
+          {order.payment && paymentOutcome(order.payment.status) === "success" && <a href={`/orders/${order.id}/result`} class="link inline-flex min-h-11 items-center">Lihat struk</a>}
         </div>
 
         <div class="grid items-start gap-8 lg:grid-cols-[1fr_27.5rem] lg:gap-15">
