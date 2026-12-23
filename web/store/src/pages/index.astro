@@ -39,7 +39,7 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
   <div data-story>
   {hero ? (
     <section data-hero class="penuh on-dark bg-nila-700 text-white cerita:h-[165svh]">
-      <div data-stage class:list={["grid overflow-clip lg:h-155 cerita:sticky cerita:top-(--kop) cerita:h-[calc(100svh-var(--kop)-2.75rem)] cerita:grid-rows-[minmax(0,1fr)_auto] cerita:lg:grid-rows-1", hero.image2Url ? "lg:grid-cols-3" : "lg:grid-cols-2"]}>
+      <div data-stage class:list={["grid overflow-clip lg:h-155 cerita:sticky cerita:top-(--kop) cerita:h-[calc(100svh-var(--kop)-var(--dok)-2.75rem)] cerita:grid-rows-[minmax(0,1fr)_auto] cerita:lg:grid-rows-1", hero.image2Url ? "lg:grid-cols-3" : "lg:grid-cols-2"]}>
         <div data-photo class="h-75 overflow-clip sm:h-100 lg:h-full cerita:h-full"><img data-drift src={sizedImage(hero.imageUrl, 960)} alt="" fetchpriority="high" class="h-full w-full object-cover cerita:scale-107 object-top" /></div>
         <div data-text class="flex flex-col items-center justify-center px-6 py-10 text-center">
           <h1 class="max-w-xs text-[2.75rem] leading-none font-extrabold text-balance md:max-w-sm md:text-6xl xl:text-[4.5rem]">
@@ -65,7 +65,7 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
   {/* Tanpa animasi: daftar kategori biasa. Dengan animasi: foto menumpuk di tengah dulu, lalu menyebar ke posisi ini. */}
   {pieces.length > 0 && (
     <section data-outfit style={`--n:${pieces.length}`} class="penuh on-dark bg-nila-700 text-white cerita:h-[calc(var(--n)*70svh+190svh)]">
-      <div data-stage class="relative overflow-clip bg-nila-700 cerita:sticky cerita:top-(--kop) cerita:h-[calc(100svh-var(--kop))]">
+      <div data-stage class="relative overflow-clip bg-nila-700 cerita:sticky cerita:top-(--kop) cerita:h-[calc(100svh-var(--kop)-var(--dok))]">
         <div class="wrap flex h-full flex-col justify-center py-14 cerita:py-3">
           <div data-final class="mb-6 text-center md:mb-9">
             <h2 class="text-3xl font-extrabold md:text-5xl">Satu setelan lengkap</h2>
@@ -156,7 +156,7 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
 
   {discount && (
     <section data-discount class="penuh on-dark mt-4 bg-nila-600 text-white md:mt-9 cerita:lg:h-[190svh]">
-      <div class="relative overflow-clip lg:min-h-155 cerita:lg:sticky cerita:lg:top-(--kop) cerita:lg:h-[calc(100svh-var(--kop))] cerita:lg:min-h-0">
+      <div class="relative overflow-clip lg:min-h-155 cerita:lg:sticky cerita:lg:top-(--kop) cerita:lg:h-[calc(100svh-var(--kop)-var(--dok))] cerita:lg:min-h-0">
       {discount.imageUrl && <img data-photo src={sizedImage(discount.imageUrl, 1200)} alt="" loading="lazy" class="h-75 w-full object-cover [clip-path:polygon(0_0,100%_0,100%_60%,0_100%)] sm:h-100 lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[46%] lg:[clip-path:polygon(0_0,100%_0,62%_100%,0_100%)]" />}
       <div class:list={["px-8 pt-12 pb-13 lg:flex lg:min-h-155 lg:items-center lg:py-16 cerita:lg:h-full cerita:lg:min-h-0 cerita:lg:py-8", discount.imageUrl ? "lg:justify-end lg:pr-[6%]" : "lg:justify-center"]}>
         <div class="relative mx-auto flex max-w-130 flex-col items-center px-7.5 pt-9.5 pb-7.5 text-center md:px-8 md:pt-14 md:pb-12 lg:mx-0 lg:w-110 xl:w-130">

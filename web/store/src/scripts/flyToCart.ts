@@ -91,7 +91,9 @@ function splash(stage: HTMLElement, cart: HTMLElement, gained: number) {
   gsap.fromTo(cart.querySelector("[data-testid=cart-count]"), { scale: 1.9 }, { scale: 1, duration: 0.6, ease: "back.out(2.4)", overwrite: true, clearProps: "scale,transform" });
 
   const sparks = Array.from({ length: 10 }, (_, i) => element(`absolute h-1.5 w-1.5 rounded-full ${i % 3 ? "bg-kunyit-400" : "bg-nila-900"}`, center));
-  const plus = element("absolute -translate-x-1/2 rounded-full bg-nila-900 px-2.5 py-0.5 text-sm font-bold text-white", { left: center.left, top: `${box.bottom + 2}px` });
+  // Di ponsel keranjang ada di tepi bawah layar, jadi "+1" muncul di atasnya.
+  const plusTop = box.bottom + 40 > innerHeight ? box.top - 34 : box.bottom + 2;
+  const plus = element("absolute -translate-x-1/2 rounded-full bg-nila-900 px-2.5 py-0.5 text-sm font-bold text-white", { left: center.left, top: `${plusTop}px` });
   plus.textContent = `+${gained}`;
   stage.append(...sparks, plus);
   sparks.forEach((spark, i) => {

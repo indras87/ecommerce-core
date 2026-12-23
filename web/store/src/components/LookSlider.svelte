@@ -80,7 +80,7 @@
   role="group"
   aria-roledescription="slider foto"
   aria-label={label}
-  class="[--foto:clamp(14rem,100svh-var(--kop)-18rem,38rem)] lg:[--foto:clamp(14rem,100svh-var(--kop)-17rem,38rem)]"
+  class="[--foto:clamp(14rem,100svh-var(--kop)-var(--dok)-18rem,38rem)] lg:[--foto:clamp(14rem,100svh-var(--kop)-var(--dok)-17rem,38rem)]"
   onfocusin={(e) => (e.target as Element).matches(":focus-visible") && (held = true)}
   onfocusout={() => (held = false)}
 >

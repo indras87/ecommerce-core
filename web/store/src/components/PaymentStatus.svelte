@@ -67,7 +67,7 @@
   <div class="panel-soft flex min-h-75 items-center md:px-14" role="status"><p class="text-lg">{error || "Memeriksa pembayaran…"}</p></div>
 {:else if paymentOutcome(payment.status) === "success"}
   <div class="on-dark grid bg-nila-700 text-white lg:grid-cols-2">
-    <div class="flex flex-col items-start justify-center gap-5 p-6 md:gap-7 md:p-14 lg:sticky lg:top-(--kop) lg:max-h-[calc(100svh-var(--kop))] lg:min-h-160">
+    <div class="flex flex-col items-start justify-center gap-5 p-6 md:gap-7 md:p-14 lg:sticky lg:top-(--kop) lg:max-h-[calc(100svh-var(--kop)-var(--dok))] lg:min-h-160">
       <div role="status">
         <h2 class="text-[2.875rem] leading-none font-extrabold md:text-[5rem] lg:text-[clamp(3rem,5.2vw,5rem)]">Pembayaran berhasil</h2>
         <p class="mt-5 max-w-130 text-[1.0625rem] md:mt-7 md:text-xl">Pesanan #{orderId} sedang kami siapkan. Nomor resi muncul di halaman pesanan setelah paket dikirim.</p>

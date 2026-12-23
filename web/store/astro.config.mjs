@@ -35,4 +35,5 @@ export default defineConfig({
   integrations: [clerk({ localization, appearance }), svelte()],
   vite: { plugins: [tailwindcss()], ssr: { noExternal: ["@core/shared"] } },
   server: { port: 4321 },
+  devToolbar: { enabled: false }, // menutupi bar navigasi bawah saat mencoba tampilan ponsel
 });

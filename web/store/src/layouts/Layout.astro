@@ -4,6 +4,7 @@ import { Show, UserButton } from "@clerk/astro/components";
 import CartLink from "../components/CartLink.astro";
 import Footer from "../components/Footer.astro";
 import Logo from "../components/Logo.astro";
+import TabBar from "../components/TabBar.astro";
 import { categoryHref, getCategories } from "../lib/categories";
 import { bannerText, getBanners } from "../lib/banners";
 
@@ -22,17 +23,17 @@ const shop = [
   { href: "/products", label: "Semua produk", active: onProducts && !current },
   ...categories.slice(0, 5).map((c) => ({ href: categoryHref(c.slug), label: c.name, active: onProducts && current === c.slug })),
 ];
+const active = (href: string) => path === href || path.startsWith(`${href}/`);
 const account = [
   { href: "/orders", label: "Pesanan" },
   { href: "/returns", label: "Retur" },
-];
-const active = (href: string) => path === href || path.startsWith(`${href}/`);
+].map((l) => ({ ...l, active: active(l.href) }));
 ---
 
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title} · Toko</title>
   </head>
   <body class="flex min-h-screen flex-col">
@@ -41,24 +42,27 @@ const active = (href: string) => path === href || path.startsWith(`${href}/`);
         {announcement && <p>{announcement.linkUrl ? <a href={announcement.linkUrl} class="underline-offset-4 hover:underline">{bannerText(announcement.title)}</a> : bannerText(announcement.title)}</p>}
         <Show when="signed-in">
           <nav class="ml-auto hidden gap-8 lg:flex" aria-label="Akun">
-            {account.map((l) => <a href={l.href} aria-current={active(l.href) ? "page" : undefined} class="menu-link text-white">{l.label}</a>)}
+            {account.map((l) => <a href={l.href} aria-current={l.active ? "page" : undefined} class="menu-link text-white">{l.label}</a>)}
           </nav>
         </Show>
       </div>
     </div>
 
-    <header class="sticky top-0 z-20 border-b border-line bg-white">
-      <div class="wrap flex flex-wrap items-center gap-x-3 gap-y-2.5 py-2.5 lg:h-24 lg:flex-nowrap lg:gap-x-6 lg:py-0">
-        <button type="button" popovertarget="menu" class="min-h-12 min-w-12 text-left font-semibold text-nila-900 lg:hidden">Menu</button>
-        <div class="mx-auto text-nila-900 lg:mx-0"><Logo /></div>
+    {/* Ponsel mendatar terlalu pendek untuk header dan bar bawah sekaligus; header ikut tergulir. */}
+    <header class="sticky top-0 z-20 border-b border-line bg-white max-lg:[@media(max-height:28rem)]:static">
+      <div class="wrap flex items-center gap-x-4 py-2.5 lg:h-24 lg:gap-x-6 lg:py-0">
+        <div class="text-nila-900"><Logo /></div>
         <nav class="mx-auto hidden gap-5 lg:flex xl:gap-8" aria-label="Belanja">
           {shop.map((l) => <a href={l.href} aria-current={l.active ? "page" : undefined} class="menu-link">{l.label}</a>)}
         </nav>
-        <form action="/products" method="get" role="search" class="order-last flex h-12 w-full border border-nila-900 lg:order-none lg:w-56 xl:w-75">
+        <form action="/products" method="get" role="search" class="flex h-12 min-w-0 flex-1 border border-nila-900 lg:w-56 lg:flex-none xl:w-75">
           <input type="search" name="search" aria-label="Cari produk" placeholder="Cari produk" maxlength="100" value={onProducts ? (searchParams.get("search") ?? "") : ""} class="min-w-0 flex-1 px-4 placeholder:text-mist" />
-          <button type="submit" class="bg-nila-900 px-5 font-semibold text-white transition-colors hover:bg-nila-700">Cari</button>
+          <button type="submit" class="shrink-0 bg-nila-900 px-3 font-semibold text-white transition-colors hover:bg-nila-700 lg:px-5">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" class="icon-line lg:hidden"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+            <span class="max-lg:sr-only">Cari</span>
+          </button>
         </form>
-        <div class="flex items-center gap-2">
+        <div class="hidden items-center gap-2 lg:flex">
           <Show when="signed-in">
             <UserButton>
               <UserButton.MenuItems>
@@ -68,7 +72,7 @@ const active = (href: string) => path === href || path.startsWith(`${href}/`);
             </UserButton>
           </Show>
           <Show when="signed-out">
-            <a href="/sign-in" class="hidden min-h-12 items-center gap-2 rounded-md px-3 font-semibold text-nila-900 transition-colors hover:bg-nila-100 lg:inline-flex">
+            <a href="/sign-in" class="inline-flex min-h-12 items-center gap-2 rounded-md px-3 font-semibold text-nila-900 transition-colors hover:bg-nila-100">
               <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="icon-line"><circle cx="12" cy="7" r="4" /><path d="M4 21c0-4.2 3.4-6.5 8-6.5s8 2.3 8 6.5" /></svg>
               Masuk
             </a>
@@ -78,25 +82,11 @@ const active = (href: string) => path === href || path.startsWith(`${href}/`);
       </div>
     </header>
 
-    <div id="menu" popover class="on-dark inset-0 h-dvh max-h-none w-full max-w-none flex-col gap-7 bg-nila-900 px-4 py-2.5 text-white open:flex lg:hidden">
-      <div class="flex items-center gap-x-3">
-        <button type="button" popovertarget="menu" popovertargetaction="hide" class="min-h-12 min-w-12 text-left font-semibold">Tutup</button>
-        <div class="mx-auto"><Logo /></div>
-        <CartLink dark />
-      </div>
-      <nav class="flex flex-col gap-1 border-b border-nila-600 pb-7" aria-label="Belanja">
-        {shop.map((l) => <a href={l.href} aria-current={l.active ? "page" : undefined} class="py-2 text-[2rem] font-extrabold leading-tight tracking-[-0.02em]">{l.label}</a>)}
-      </nav>
-      <nav class="flex flex-col gap-1 text-[1.375rem] font-extrabold" aria-label="Akun">
-        <Show when="signed-in">{account.map((l) => <a href={l.href} class="flex min-h-11 items-center">{l.label}</a>)}</Show>
-        <Show when="signed-out"><a href="/sign-in" class="flex min-h-11 items-center">Masuk</a></Show>
-      </nav>
-    </div>
-
     <main class:list={["wrap flex-1 pb-16 md:pb-24", !flush && "pt-6 md:pt-10"]}>
       <slot />
     </main>
 
     <Footer shop={shop} account={account} tagline={banners.hero[0]?.title ?? ""} />
+    <TabBar categories={categories} current={onProducts ? current : undefined} account={account} />
   </body>
 </html>

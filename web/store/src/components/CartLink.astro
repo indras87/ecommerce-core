@@ -1,14 +1,11 @@
 ---
 import CartBadge from "./CartBadge.svelte";
-
-const { dark = false } = Astro.props as { dark?: boolean };
+import CartIcon from "./CartIcon.astro";
 ---
 
 {/* shrink-0: tanpa ini kotaknya terjepit menu header dan gambarnya mentok ke tepi. */}
-<a href="/cart" data-cart class:list={["group relative inline-flex size-12 shrink-0 items-center justify-center rounded-md transition-colors", dark ? "bg-nila-700 text-white hover:bg-nila-600" : "bg-nila-50 text-nila-900 hover:bg-nila-100"]}>
-  <span class="transition-transform duration-350 ease-tombol group-hover:translate-x-0.5 group-hover:-rotate-6">
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" class="icon-line"><path d="M2 3.5h2.7l3.1 12h10.4L21 7H5.6" /><g fill="currentColor" stroke="none"><circle cx="9.2" cy="19.8" r="1.7" /><circle cx="17" cy="19.8" r="1.7" /></g></svg>
-  </span>
+<a href="/cart" data-cart class="group relative inline-flex size-12 shrink-0 items-center justify-center rounded-md bg-nila-50 text-nila-900 transition-colors hover:bg-nila-100">
+  <span class="transition-transform duration-350 ease-tombol group-hover:translate-x-0.5 group-hover:-rotate-6"><CartIcon /></span>
   <span class="sr-only">Keranjang</span>
   <CartBadge client:load />
 </a>

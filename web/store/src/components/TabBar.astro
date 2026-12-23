@@ -1,0 +1,102 @@
+---
+// Navigasi ponsel dan tablet: empat tujuan utama selalu terlihat di dekat jempol, sisanya di laci.
+import type { Category } from "@core/shared";
+import { Show } from "@clerk/astro/components";
+import CartBadge from "./CartBadge.svelte";
+import CartIcon from "./CartIcon.astro";
+import Kawung from "./Kawung.astro";
+import { categoryHref } from "../lib/categories";
+
+interface Props {
+  categories: Category[];
+  /** Kategori yang sedang dibuka; undefined bila bukan di daftar produk. */
+  current?: string;
+  account: { href: string; label: string; active: boolean }[];
+}
+const { categories, current, account } = Astro.props;
+const { pathname } = Astro.url;
+const inAccount = account.some((l) => l.active) || /^\/sign-(in|up)/.test(pathname);
+const page = (on: boolean) => (on ? "page" : undefined);
+---
+
+<nav class="dok lg:hidden" aria-label="Utama">
+  <ul class="mx-auto flex h-16 max-w-lg">
+    <li>
+      <a href="/" class="tab" aria-current={page(pathname === "/")}>
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="icon-line"><path d="M3.5 10.5 12 3.5l8.5 7V20.500h-6v-6h-5v6h-6z" /></svg></span>Beranda
+      </a>
+    </li>
+    <li>
+      <button type="button" class="tab" popovertarget="laci-kategori" data-on={pathname.startsWith("/products") || undefined}>
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="icon-line"><path d="M4 4h6.500v6.500H4zM13.5 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.5 13.500H20V20h-6.500z" /></svg></span>Kategori
+      </button>
+    </li>
+    <li>
+      <a href="/cart" class="tab" aria-current={page(pathname === "/cart")}>
+        <span class="tab-icon relative" data-cart><CartIcon /><CartBadge client:load /></span>Keranjang
+      </a>
+    </li>
+    <li>
+      <Show when="signed-in">
+        <button type="button" class="tab" popovertarget="laci-akun" data-on={inAccount || undefined}>
+          <span class="tab-icon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="icon-line"><circle cx="12" cy="7.5" r="4" /><path d="M4 20.500c0-4 3.4-6 8-6s8 2 8 6" /></svg></span>Akun
+        </button>
+      </Show>
+      <Show when="signed-out">
+        <a href="/sign-in" class="tab" aria-current={page(inAccount)}>
+          <span class="tab-icon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="icon-line"><circle cx="12" cy="7.5" r="4" /><path d="M4 20.500c0-4 3.4-6 8-6s8 2 8 6" /></svg></span>Masuk
+        </a>
+      </Show>
+    </li>
+  </ul>
+</nav>
+
+<div id="laci-kategori" popover class="laci lg:hidden" role="dialog" aria-labelledby="judul-kategori">
+  <div class="laci-kepala">
+    <h2 id="judul-kategori" class="text-2xl font-extrabold">Kategori</h2>
+    <button type="button" class="laci-tutup" popovertarget="laci-kategori" popovertargetaction="hide"><span class="sr-only">Tutup</span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="icon-line"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+  </div>
+  <ul class="grid grid-cols-2 gap-2.5">
+    {categories.map((c, i) => (
+      <li class="laci-isi" style={`--i:${i}`}>
+        <a href={categoryHref(c.slug)} aria-current={page(current === c.slug)} class="ubin">
+          <Kawung class="absolute -right-5 -bottom-7 size-24 text-nila-100" />
+          <span class="relative">{c.name}</span>
+        </a>
+      </li>
+    ))}
+    <li class="laci-isi col-span-2" style={`--i:${categories.length}`}>
+      <a href="/products" aria-current={page(current === "")} class="ubin ubin-gelap">
+        <Kawung class="absolute -right-5 -bottom-7 size-24 text-nila-700" />
+        <span class="relative">Semua produk</span>
+      </a>
+    </li>
+  </ul>
+</div>
+
+<Show when="signed-in">
+  <div id="laci-akun" popover class="laci lg:hidden" role="dialog" aria-labelledby="judul-akun">
+    <div class="laci-kepala">
+      <h2 id="judul-akun" class="text-2xl font-extrabold">Akun</h2>
+      <button type="button" class="laci-tutup" popovertarget="laci-akun" popovertargetaction="hide"><span class="sr-only">Tutup</span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="icon-line"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+    </div>
+    <ul class="divide-y divide-line">
+      {account.map((l, i) => <li class="laci-isi" style={`--i:${i}`}><a href={l.href} aria-current={page(l.active)} class="laci-baris">{l.label}</a></li>)}
+      <li class="laci-isi" style={`--i:${account.length}`}><button type="button" data-akun="profil" class="laci-baris">Kelola akun</button></li>
+      <li class="laci-isi" style={`--i:${account.length + 1}`}><button type="button" data-akun="keluar" class="laci-baris text-bad">Keluar</button></li>
+    </ul>
+  </div>
+</Show>
+
+<script>
+  type Clerk = { openUserProfile: () => void; signOut: (o: { redirectUrl: string }) => Promise<void> };
+  document.querySelectorAll<HTMLButtonElement>("[data-akun]").forEach((button) =>
+    button.addEventListener("click", () => {
+      // Laci ada di lapisan teratas browser; tutup dulu supaya jendela Clerk tidak tertutup olehnya.
+      button.closest<HTMLElement>("[popover]")?.hidePopover();
+      const { Clerk } = window as unknown as { Clerk?: Clerk };
+      if (button.dataset.akun === "profil") Clerk?.openUserProfile();
+      else void Clerk?.signOut({ redirectUrl: "/" });
+    }),
+  );
+</script>
