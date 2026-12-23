@@ -6,6 +6,7 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
+import { alive, odometer } from "./alive";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -22,11 +23,12 @@ gsap.matchMedia().add({ story: STORY, wide: "(min-width: 64rem)" }, (context) =>
   const { story, wide } = context.conditions as { story: boolean; wide: boolean };
   if (!story) return;
   hero(wide);
-  const stops = [outfit(wide), info(), vouchers(), discount(wide)];
+  const stops: (undefined | (() => void))[] = [outfit(wide), info(), vouchers(), discount(wide)];
   highlight(wide);
   weekend(wide);
   arrival();
   reveals();
+  stops.push(alive());
   return () => stops.forEach((stop) => stop?.());
 });
 
@@ -103,39 +105,6 @@ function endOnFocus(root: HTMLElement, tl: gsap.core.Timeline) {
   return () => root.removeEventListener("focusin", onFocus);
 }
 
-/**
- * Ganti tiap angka dengan gulungan 0-9 seperti odometer. Lebar teks tetap, dan teks aslinya
- * tetap terbaca oleh pembaca layar. `restore` mengembalikan teks biasa.
- */
-function odometer(el: HTMLElement) {
-  const text = el.textContent ?? "";
-  const columns: HTMLElement[] = [];
-  const span = (className: string, content = "") => Object.assign(document.createElement("span"), { className, textContent: content });
-  const visual = span("");
-  visual.ariaHidden = "true";
-  // Tiap kata dibungkus nowrap, supaya baris tidak putus di antara gulungan ("Rp 25.000" memakai spasi tetap).
-  let word = visual.appendChild(span("whitespace-nowrap"));
-  for (const char of text) {
-    if (char === " ") {
-      visual.append(char);
-      word = visual.appendChild(span("whitespace-nowrap"));
-      continue;
-    }
-    if (!/\d/.test(char)) {
-      word.append(char);
-      continue;
-    }
-    const cell = span("relative inline-block overflow-clip");
-    const column = span("absolute inset-x-0 top-0");
-    for (let i = 1; i <= 10; i++) column.append(span("block", String((Number(char) + i) % 10)));
-    cell.append(span("invisible", char), column);
-    word.append(cell);
-    columns.push(column);
-  }
-  el.replaceChildren(span("sr-only", text), visual);
-  return { columns, restore: () => void (el.textContent = text) };
-}
-
 /** Gulungan berputar sampai angka sebenarnya; angka paling kanan berhenti terakhir. */
 function rollAll(root: ParentNode, tl: gsap.core.Timeline, at: (i: number) => number) {
   const rolls = all("[data-roll]", root).map(odometer);
@@ -153,13 +122,13 @@ function info() {
   const intro = gsap.timeline({ scrollTrigger: { trigger: root, start: "top 82%", once: true } });
   panels.forEach((panel, i) => {
     intro.from(panel, { clipPath: i % 2 ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)", duration: 0.9, ease: OUT }, 0);
-    intro.from(panel.children, { y: 28, opacity: 0, duration: 0.7, stagger: 0.08, ease: OUT }, 0.2 + i * 0.12);
+    intro.from(all("p", panel), { y: 28, opacity: 0, duration: 0.7, stagger: 0.08, ease: OUT }, 0.2 + i * 0.12);
   });
   const restore = rollAll(root, intro, (i) => 0.25 + i * 0.12);
 
   const delivery = find("[data-delivery]", root)!;
   const lane = find("[data-lane]", delivery)!;
-  const truck = find<SVGElement>("[data-truck]", lane)!;
+  const truck = find("[data-truck]", lane)!;
   const width = truck.clientWidth;
   const drive = gsap.timeline({ defaults: { ease: "none", duration: 1 }, scrollTrigger: { trigger: delivery, start: "top 92%", end: "top 48%", scrub: 0.8, invalidateOnRefresh: true } });
   drive.fromTo(truck, { x: -width }, { x: () => lane.clientWidth - width - 16 }, 0);

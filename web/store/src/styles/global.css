@@ -197,6 +197,36 @@
     background-size: 100% 2px;
   }
 
+  /* Tautan footer bergeser dan garis kuning tumbuh di kirinya. */
+  .footer-links a {
+    position: relative;
+    transition:
+      translate 250ms var(--ease-foto),
+      color 250ms;
+  }
+  .footer-links a::before {
+    content: "";
+    position: absolute;
+    left: -1.25rem;
+    width: 0.875rem;
+    height: 2px;
+    background: var(--color-kunyit-400);
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 250ms var(--ease-foto);
+  }
+  .footer-links a:is(:hover, :focus-visible) {
+    color: var(--color-kunyit-400);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .footer-links a:hover {
+      translate: 1.25rem;
+    }
+    .footer-links a:hover::before {
+      scale: 1;
+    }
+  }
+
   .icon-line {
     @apply fill-none stroke-current stroke-2;
     stroke-linecap: round;
@@ -230,5 +260,240 @@
 @keyframes naik {
   from {
     transform: translateY(115%);
+  }
+}
+
+/* Garis putus-putus kode voucher berjalan mengelilingi kotaknya. */
+.kupon {
+  @variant cerita {
+    --garis: var(--color-nila-900) 50%, transparent 0;
+    border-color: transparent;
+    background:
+      linear-gradient(90deg, var(--garis)) 0 0 / 10px 1px repeat-x border-box,
+      linear-gradient(90deg, var(--garis)) 0 100% / 10px 1px repeat-x border-box,
+      linear-gradient(var(--garis)) 0 0 / 1px 10px repeat-y border-box,
+      linear-gradient(var(--garis)) 100% 0 / 1px 10px repeat-y border-box;
+    animation: kupon 1.2s linear infinite;
+  }
+}
+@keyframes kupon {
+  to {
+    background-position: 10px 0, -10px 100%, 0 -10px, 100% 10px;
+  }
+}
+
+/*
+ * Formulir Clerk di halaman Masuk dan Daftar. Kelas .cl-* adalah nama resmi yang stabil dari Clerk.
+ * Di luar @layer supaya menang atas gaya bawaan Clerk.
+ */
+.auth {
+  .cl-card {
+    gap: 1.75rem;
+    padding: 0;
+  }
+  .cl-headerTitle {
+    font-size: 2.75rem;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    text-align: left;
+    color: var(--color-nila-900);
+  }
+  .cl-headerSubtitle {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--color-mist);
+  }
+  .cl-formFieldLabel {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-nila-900);
+  }
+  .cl-formFieldInput,
+  .cl-otpCodeFieldInput {
+    min-height: 3.25rem;
+    border: 1px solid var(--color-edge);
+    box-shadow: none;
+    font-size: 1rem;
+    transition:
+      border-color 200ms,
+      box-shadow 200ms;
+  }
+  .cl-formFieldInput {
+    padding-inline: 1rem;
+  }
+  :is(.cl-formFieldInput, .cl-otpCodeFieldInput):focus {
+    border-color: var(--color-nila-900);
+    box-shadow: 0 0 0 3px var(--color-kunyit-400);
+  }
+  .cl-socialButtonsIconButton,
+  .cl-socialButtonsBlockButton {
+    min-height: 3.25rem;
+    border: 1px solid var(--color-edge);
+    box-shadow: none;
+    transition:
+      border-color 200ms,
+      background-color 200ms,
+      translate 250ms var(--ease-foto);
+  }
+  :is(.cl-socialButtonsIconButton, .cl-socialButtonsBlockButton):hover {
+    border-color: var(--color-nila-900);
+    background-color: var(--color-nila-50);
+  }
+  .cl-socialButtonsBlockButtonText,
+  .cl-dividerText,
+  .cl-footerActionText,
+  .cl-footerActionLink {
+    font-size: 1rem;
+  }
+  .cl-footerActionLink {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  /* Tombol utama sama dengan .btn-primary: kuning menyapu dari kiri. */
+  .cl-formButtonPrimary {
+    min-height: 3.25rem;
+    border: 0;
+    box-shadow: none;
+    background: linear-gradient(var(--color-kunyit-400), var(--color-kunyit-400)) no-repeat 0 / 0 100% var(--color-nila-900);
+    font-size: 1rem;
+    font-weight: 600;
+    transition:
+      background-size 350ms var(--ease-tombol),
+      color 350ms var(--ease-tombol);
+  }
+  .cl-formButtonPrimary::after {
+    content: none;
+  }
+  @media (hover: hover) {
+    .cl-formButtonPrimary:hover {
+      background-size: 100% 100%;
+      color: var(--color-ink);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.cl-header, .cl-main, .cl-footer) {
+      animation: muncul-form 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+    .cl-main {
+      animation-delay: 90ms;
+    }
+    .cl-footer {
+      animation-delay: 180ms;
+    }
+    :is(.cl-socialButtonsIconButton, .cl-socialButtonsBlockButton):hover {
+      translate: 0 -3px;
+    }
+  }
+}
+@keyframes muncul-form {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+}
+
+/*
+ * Struk belanja: kertas keluar dari celah printer, lalu dicap lunas.
+ * Celahnya memotong kertas yang belum keluar; tepi bawah kertas bergerigi lewat mask.
+ */
+.struk-celah {
+  position: relative;
+  width: 100%;
+  max-width: 25rem;
+  align-self: flex-start;
+  padding-inline: 0.75rem;
+  overflow: clip;
+  overflow-clip-margin: 0;
+}
+.struk-celah::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 0.875rem;
+  border-radius: 999px;
+  background: var(--color-nila-900);
+}
+.struk {
+  margin-top: 0.4375rem;
+  padding: 2rem 1.5rem 2.25rem;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 0.5rem) no-repeat,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) bottom / 1rem 0.5rem repeat-x;
+}
+.struk-bagian {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--color-edge);
+}
+.struk-cap {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0.125rem 0.75rem;
+  border: 3px solid var(--color-ok);
+  border-radius: 0.375rem;
+  color: var(--color-ok);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  rotate: -9deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .struk {
+    /* Tersendat seperti printer struk: maju per baris, bukan meluncur. */
+    animation: struk-keluar 1.9s steps(22, end) 200ms both;
+  }
+  .struk-cap {
+    animation: struk-cap 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 2.3s both;
+  }
+}
+@keyframes struk-keluar {
+  from {
+    transform: translateY(calc(-100% - 1rem));
+  }
+}
+@keyframes struk-cap {
+  from {
+    opacity: 0;
+    scale: 2.2;
+    rotate: -24deg;
+  }
+}
+
+/* Cetak: hanya struknya, tanpa header, footer, dan warna latar. */
+@media print {
+  body:has(.struk) :not(:has(.struk), .struk, .struk *) {
+    display: none !important;
+  }
+  body:has(.struk) :has(.struk) {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  .struk-celah {
+    max-width: 80mm;
+    margin-inline: auto !important;
+    overflow: visible;
+  }
+  .struk-celah::before {
+    display: none;
+  }
+  .struk,
+  .struk-cap {
+    animation: none;
+    mask: none;
   }
 }

@@ -1,0 +1,58 @@
+---
+import Kawung from "./Kawung.astro";
+import { getBanners } from "../lib/banners";
+import { sizedImage } from "../lib/image";
+import { RETURN_DAYS } from "../lib/promo";
+
+interface Props {
+  heading: string;
+  /** Foto cadangan bila galeri di database kosong. */
+  fallback: ImageMetadata;
+}
+const { heading, fallback } = Astro.props;
+const { gallery } = await getBanners(Astro.locals);
+const looks = gallery.length ? gallery.map((g) => sizedImage(g.imageUrl, 640)) : [fallback.src];
+const perks = [
+  { text: "Lacak resi pesanan", icon: "M2 6h11v9H2zM13 9h4l3 3v3h-7M6.5 18a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6M16.5 18a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6", at: "top-[36%] left-[5%]" },
+  { text: `Retur sampai ${RETURN_DAYS} hari`, icon: "M9 5 4.5 9.5 9 14M4.5 9.5h9a5 5 0 0 1 0 10H11", at: "top-[52%] right-[4%]" },
+  { text: "Riwayat pesanan tersimpan", icon: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9.5 8h5M9.5 12h5", at: "bottom-[9%] left-[9%]" },
+];
+---
+
+<div data-auth class="penuh auth -mb-16 grid md:-mb-24 lg:grid-cols-[1.1fr_1fr]">
+  <div data-scene class="on-dark overflow-clip bg-nila-700 text-white">
+    {/* Setinggi layar dan menempel, jadi tidak bergeser saat form memanjang. */}
+    <div class="relative flex items-center justify-between gap-4 px-4 py-7 md:px-9 lg:sticky lg:top-(--kop) lg:block lg:h-[max(42rem,calc(100svh-var(--kop)-2.75rem))] lg:p-0">
+    <p class="relative z-10 max-w-52 font-display text-3xl leading-[1.05] font-extrabold tracking-[-0.03em] text-balance sm:max-w-sm sm:text-5xl lg:absolute lg:top-12 lg:left-12 lg:max-w-md xl:text-6xl">{heading}</p>
+
+    <span aria-hidden="true" class="absolute -right-[7%] -bottom-[7%] hidden w-[24%] text-nila-600 lg:block"><Kawung class="block w-full" /></span>
+    <div aria-hidden="true" class="relative mr-3 w-28 shrink-0 sm:mr-10 sm:w-36 lg:absolute lg:top-[61%] lg:left-1/2 lg:mr-0 lg:w-[min(17rem,30svh)] lg:-translate-1/2">
+      <span data-disc class="absolute inset-0 m-auto aspect-square h-[104%] -translate-x-[10.5%] rounded-full bg-kunyit-400"></span>
+      <svg data-orbit viewBox="0 0 100 100" class="absolute top-1/2 left-1/2 hidden w-[170%] -translate-1/2 lg:block"><circle cx="50" cy="50" r="49" fill="none" stroke-width="0.4" stroke-dasharray="1.6 2.25" class="stroke-white" /><circle cx="50" cy="1.6" r="1.5" class="fill-kunyit-400" /></svg>
+      <div data-deck class="relative aspect-[4/5] [perspective:900px]">
+        {looks.map((src, i) => (
+          <div data-card class="absolute inset-0 [transform-style:preserve-3d]" style={`z-index:${looks.length - i};transform:rotate(${[-3, 5, -8, 9, -5, 7][i]}deg)`}>
+            <img src={src} alt="" class="h-full w-full border-4 border-white bg-nila-50 object-cover [backface-visibility:hidden] lg:border-8" />
+            <span class="absolute inset-0 grid [transform:rotateY(180deg)] grid-cols-3 content-center gap-[6%] border-4 border-white bg-nila-900 p-[10%] text-kunyit-400 [backface-visibility:hidden] lg:border-8">
+              {Array.from({ length: 12 }, () => <Kawung class="w-full" />)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <ul class="hidden lg:block" aria-label="Manfaat akun">
+      {perks.map((p) => (
+        <li data-perk class:list={["absolute z-10 flex items-center gap-2.5 rounded-md bg-white py-2.5 pr-4 pl-3 font-semibold text-nila-900 shadow-lg shadow-nila-900/30", p.at]}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="icon-line"><path d={p.icon} /></svg>{p.text}
+        </li>
+      ))}
+    </ul>
+    </div>
+  </div>
+  <div class="flex min-h-130 items-center justify-center px-4 py-10 md:px-9 lg:py-14"><div class="w-full max-w-104"><slot /></div></div>
+</div>
+
+<script>
+  import "../scripts/auth";
+</script>

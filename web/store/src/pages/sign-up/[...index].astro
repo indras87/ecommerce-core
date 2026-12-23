@@ -1,12 +1,10 @@
 ---
 import { SignUp } from "@clerk/astro/components";
+import AuthScene from "../../components/AuthScene.astro";
 import Layout from "../../layouts/Layout.astro";
 import foto from "../../assets/promo/galeri-1.webp";
 ---
 
 <Layout title="Daftar" flush>
-  <div class="mt-4 grid grid-cols-1 bg-nila-50 lg:mt-0 lg:grid-cols-2">
-    <img src={foto.src} alt="" width={foto.width} height={foto.height} class="h-75 w-full object-cover object-top lg:h-full lg:max-h-190" />
-    <div class="flex min-h-120 items-center justify-center py-6 lg:min-h-170"><SignUp /></div>
-  </div>
+  <AuthScene heading="Satu akun untuk semua pesanan." fallback={foto}><SignUp /></AuthScene>
 </Layout>

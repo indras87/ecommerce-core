@@ -40,15 +40,22 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
   {hero ? (
     <section data-hero class="penuh on-dark bg-nila-700 text-white cerita:h-[165svh]">
       <div data-stage class:list={["grid overflow-clip lg:h-155 cerita:sticky cerita:top-(--kop) cerita:h-[calc(100svh-var(--kop)-2.75rem)] cerita:grid-rows-[minmax(0,1fr)_auto] cerita:lg:grid-rows-1", hero.image2Url ? "lg:grid-cols-3" : "lg:grid-cols-2"]}>
-        <img data-photo src={sizedImage(hero.imageUrl, 960)} alt="" fetchpriority="high" class="h-75 w-full object-cover object-top sm:h-100 lg:h-full cerita:h-full" />
+        <div data-photo class="h-75 overflow-clip sm:h-100 lg:h-full cerita:h-full"><img data-drift src={sizedImage(hero.imageUrl, 960)} alt="" fetchpriority="high" class="h-full w-full object-cover cerita:scale-107 object-top" /></div>
         <div data-text class="flex flex-col items-center justify-center px-6 py-10 text-center">
           <h1 class="max-w-xs text-[2.75rem] leading-none font-extrabold text-balance md:max-w-sm md:text-6xl xl:text-[4.5rem]">
-            {hero.title.split(/\s+/).map((w, i) => <><span class="-my-[0.15em] inline-block overflow-clip py-[0.15em]"><span class="naik inline-block" style={`--i:${i}`}>{w}</span></span>{" "}</>)}
+            {hero.title.split(/\s+/).map((w, i, words) => (
+              <>
+                <span data-hop class="relative inline-block">
+                  <span class="-my-[0.15em] inline-block overflow-clip py-[0.15em]"><span class="naik inline-block" style={`--i:${i}`}>{w}</span></span>
+                  {i === words.length - 1 && <svg data-scribble viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true" class="absolute -bottom-[0.17em] left-0 hidden h-[0.17em] w-full overflow-visible cerita:block"><path d="M3 9C40 1 70 14 110 7s60-3 87 1" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" fill="none" stroke-width="6" stroke-linecap="round" class="stroke-kunyit-400" /></svg>}
+                </span>{" "}
+              </>
+            ))}
           </h1>
           {hero.body && <p class="mt-6 max-w-76 text-lg">{bannerText(hero.body)}</p>}
           {heroLinks.length > 0 && <div class="mt-7 flex flex-wrap justify-center gap-2">{heroLinks.map((l) => <a href={l.href} class="btn-light">{l.label}</a>)}</div>}
         </div>
-        {hero.image2Url && <img data-photo src={sizedImage(hero.image2Url, 960)} alt="" class="hidden w-full object-cover lg:block lg:h-full lg:min-h-0" />}
+        {hero.image2Url && <div data-photo class="hidden min-h-0 overflow-clip lg:block lg:h-full"><img data-drift src={sizedImage(hero.image2Url, 960)} alt="" class="h-full w-full object-cover cerita:scale-107" /></div>}
       </div>
     </section>
   ) : (
@@ -92,9 +99,10 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
 
   <section data-info class="mt-4 grid overflow-clip text-center md:mt-9 text-ink md:grid-cols-2" aria-label="Info toko">
     {info.map((b, i) => (
-      <div data-panel class:list={["px-6 py-5 md:py-7", i === 0 ? "bg-kunyit-400" : "bg-nila-50", info.length === 1 && "md:col-span-2"]}>
-        <p data-roll class="font-display text-[1.375rem] font-extrabold text-nila-900 md:text-2xl lg:text-[1.75rem]">{bannerText(b.title)}</p>
-        {b.body && <p>{bannerText(b.body)}</p>}
+      <div data-panel class:list={["relative overflow-clip px-6 py-5 md:py-7", i === 0 ? "bg-kunyit-400" : "bg-nila-50", info.length === 1 && "md:col-span-2"]}>
+        {i === 0 && <span data-bands aria-hidden="true" class="absolute inset-y-0 -left-32 right-0 hidden bg-[repeating-linear-gradient(115deg,transparent_0_48px,var(--color-kunyit-300)_48px_96px)] cerita:block"></span>}
+        <p data-roll class="relative font-display text-[1.375rem] font-extrabold text-nila-900 md:text-2xl lg:text-[1.75rem]">{bannerText(b.title)}</p>
+        {b.body && <p class="relative">{bannerText(b.body)}</p>}
       </div>
     ))}
     <div data-delivery class="overflow-clip bg-nila-100 pb-5 font-semibold text-nila-900 md:col-span-2 md:text-lg cerita:pt-5">
@@ -120,7 +128,7 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
             <p data-roll class="font-display text-[1.375rem] leading-tight font-extrabold text-nila-900 md:text-2xl lg:text-xl xl:text-[1.75rem]">{bannerText(v.title)}</p>
             <p class="text-mist">{bannerText(v.body)}</p>
           </div>
-          <span data-code class="border border-dashed border-nila-900 px-3 py-2 text-[0.9375rem] font-bold text-nila-900">{v.label}</span>
+          <span data-code class="kupon border border-dashed border-nila-900 px-3 py-2 text-[0.9375rem] font-bold text-nila-900">{v.label}</span>
         </li>
       ))}
     </ul>
@@ -131,14 +139,16 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
       {highlight.heading && <h2 class="section-title">{highlight.heading}</h2>}
       <div data-highlight class="grid items-center gap-10 overflow-hidden bg-kunyit-400 px-4 pt-7 pb-8 md:grid-cols-2 md:gap-6 md:px-14 md:py-14">
         <div data-circle class="relative mx-auto flex aspect-square w-full max-w-125 flex-col items-center justify-center rounded-full bg-white px-8 text-center">
-          <Kawung data-kawung class="absolute top-0 -left-1 w-[23%] text-nila-900" />
-          <Kawung data-kawung class="absolute -right-1 bottom-0 w-[23%] text-nila-900" />
+          <span aria-hidden="true" data-ring class="absolute inset-0 rounded-full border-4 border-white opacity-0"></span>
+          <span data-kawung class="absolute top-0 -left-1 w-[23%] text-nila-900"><Kawung class="block w-full" /></span>
+          <span data-kawung class="absolute -right-1 bottom-0 w-[23%] text-nila-900"><Kawung class="block w-full" /></span>
           <h3 class="relative text-[2.625rem] font-extrabold text-balance md:text-4xl lg:text-5xl xl:text-[4.125rem]">{highlight.title}</h3>
           <p class="mt-3 md:text-lg">{bannerText(highlight.body, highlight.product)}</p>
           {highlight.buttonLabel && bannerHref(highlight) && <a href={bannerHref(highlight)} class="btn-primary mt-4">{highlight.buttonLabel}</a>}
         </div>
-        <div data-photo class="mr-5 mb-5 ml-2.5 shadow-[1.25rem_1.25rem_0_var(--color-nila-900)] md:mr-0 md:mb-0 md:ml-8 md:shadow-[-2rem_1.75rem_0_var(--color-nila-900)]">
-          <img src={sizedImage(highlight.imageUrl, 1000)} alt={highlight.imageAlt} loading="lazy" class="aspect-[6/5] w-full bg-nila-50 object-cover" />
+        <div data-photo class="relative mr-5 mb-5 ml-2.5 md:mr-0 md:mb-0 md:ml-8">
+          <span data-shadow aria-hidden="true" class="absolute top-5 -right-5 -bottom-5 left-5 bg-nila-900 md:top-7 md:right-8 md:-bottom-7 md:-left-8"></span>
+          <img data-float src={sizedImage(highlight.imageUrl, 1000)} alt={highlight.imageAlt} loading="lazy" class="relative aspect-[6/5] w-full bg-nila-50 object-cover" />
         </div>
       </div>
     </section>
@@ -166,12 +176,14 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
     <section class="mt-16 md:mt-22">
       {weekend.heading && <h2 class="section-title">{weekend.heading}</h2>}
       <div data-weekend class:list={["on-dark grid overflow-hidden bg-nila-900 text-white lg:h-150", weekend.label ? "lg:grid-cols-[27.5rem_8.75rem_1fr_1fr]" : "lg:grid-cols-[27.5rem_1fr_1fr]"]}>
-        <div data-card class="m-16 mr-12 hidden flex-col bg-white shadow-[2rem_-1.75rem_0_var(--color-kunyit-400)] lg:flex">
-          <img src={sizedImage(weekend.imageUrl, 700)} alt="" loading="lazy" class="min-h-0 flex-1 object-contain" />
+        <div data-card class="m-16 mr-12 hidden lg:flex">
+          <div data-sway class="flex min-h-0 flex-1 flex-col bg-white shadow-[2rem_-1.75rem_0_var(--color-kunyit-400)]">
+            <img src={sizedImage(weekend.imageUrl, 700)} alt="" loading="lazy" class="min-h-0 flex-1 object-contain" />
+          </div>
         </div>
         {/* Kata besar menyesuaikan panjangnya: 6 huruf memenuhi tinggi banner. */}
         {weekend.label && <p data-word aria-hidden="true" style={`--n:${Math.max(6, weekend.label.length)}`} class="overflow-hidden px-3 pt-4 text-[calc(138vw/var(--n))] leading-[0.85] font-extrabold whitespace-nowrap text-kunyit-400 sm:text-[calc(54rem/var(--n))] lg:rotate-180 lg:self-center lg:p-0 lg:text-center lg:text-[calc(52.5rem/var(--n))] lg:leading-none lg:[writing-mode:vertical-rl]">{weekend.label}</p>}
-        <img data-photo src={sizedImage(weekend.image2Url, 1000)} alt="" loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-150" />
+        <div data-photo class="h-75 overflow-clip sm:h-100 lg:h-150"><img data-drift src={sizedImage(weekend.image2Url, 1000)} alt="" loading="lazy" class="h-full w-full object-cover cerita:scale-107" /></div>
         <div class="flex flex-col items-start justify-center px-5 py-6 lg:px-10">
           <h3 class="text-[2.375rem] font-extrabold lg:text-5xl">{weekend.title}</h3>
           <p class="mt-3 lg:text-lg">{bannerText(weekend.body, weekend.product)}</p>
@@ -185,14 +197,16 @@ const heroLinks = hero ? [{ label: hero.buttonLabel, href: bannerHref(hero) }, {
     <h2 class="section-title">{arrival?.heading || "Produk terbaru"}</h2>
     {arrival && (
       <div data-arrival class="relative grid grid-cols-2 overflow-hidden bg-kunyit-400 lg:h-145 lg:grid-cols-[1fr_30.5rem_1fr] lg:bg-nila-900">
-        <img data-photo src={sizedImage(arrival.imageUrl, 900)} alt="" loading="lazy" class="h-75 w-full object-cover object-top sm:h-100 lg:h-145" />
+        <div data-photo class="h-75 overflow-clip sm:h-100 lg:h-145"><img data-drift src={sizedImage(arrival.imageUrl, 900)} alt="" loading="lazy" class="h-full w-full object-cover cerita:scale-107 object-top" /></div>
         <div class="relative order-last col-span-2 flex flex-col items-center px-4 pb-9 lg:order-none lg:col-span-1 lg:justify-center lg:pb-0">
-          <span data-circle aria-hidden="true" class="absolute inset-0 m-auto hidden h-125 w-125 rounded-full bg-kunyit-400 lg:block"></span>
-          <p data-title class:list={["relative -mt-5 max-w-full bg-white px-3 py-1.5 text-center font-display text-[2.75rem] leading-tight font-extrabold text-nila-900 lg:mt-0 lg:px-5", arrival.title.length <= 11 ? "whitespace-nowrap lg:text-[5rem]" : "lg:text-6xl"]}>{arrival.title}</p>
+          <span data-circle aria-hidden="true" class="absolute inset-0 m-auto hidden h-125 w-125 rounded-full bg-kunyit-400 lg:block">
+            <svg data-orbit viewBox="0 0 100 100" class="absolute inset-3 hidden cerita:block"><circle cx="50" cy="50" r="48.5" fill="none" stroke-width="0.5" stroke-dasharray="2.2 2.88" class="stroke-nila-900" /><circle cx="50" cy="1.5" r="1.5" class="fill-nila-900" /></svg>
+          </span>
+          <p data-title class:list={["relative -mt-5 max-w-full bg-white px-3 py-1.5 text-center font-display text-[2.75rem] leading-tight font-extrabold text-nila-900 lg:mt-0 lg:px-5", arrival.title.length <= 11 ? "whitespace-nowrap lg:text-[4.5rem]" : "lg:text-6xl"]}>{arrival.title}</p>
           {arrival.body && <p class="relative mt-4 hidden text-center text-xl lg:block">{bannerText(arrival.body)}</p>}
           {arrival.buttonLabel && <a href={bannerHref(arrival)} class="btn-primary relative mt-4">{arrival.buttonLabel}</a>}
         </div>
-        <img data-photo src={sizedImage(arrival.image2Url, 900)} alt="" loading="lazy" class="h-75 w-full object-cover sm:h-100 lg:h-145" />
+        <div data-photo class="h-75 overflow-clip sm:h-100 lg:h-145"><img data-drift src={sizedImage(arrival.image2Url, 900)} alt="" loading="lazy" class="h-full w-full object-cover cerita:scale-107" /></div>
       </div>
     )}
     {categories.length > 0 && (
