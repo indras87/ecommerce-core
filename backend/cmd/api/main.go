@@ -25,6 +25,7 @@ import (
 	paydummy "ecommerce-core/backend/internal/payment/dummy"
 	"ecommerce-core/backend/internal/refund"
 	"ecommerce-core/backend/internal/returns"
+	"ecommerce-core/backend/internal/seed"
 	"ecommerce-core/backend/internal/shipping"
 	shipdummy "ecommerce-core/backend/internal/shipping/dummy"
 )
@@ -65,6 +66,12 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+	if cfg.SeedOnStart {
+		if err := seed.Run(ctx, pool); err != nil {
+			return err
+		}
+		slog.Info("data contoh siap")
+	}
 
 	verifier := auth.NewClerkVerifier(cfg.ClerkSecretKey, cfg.CORSAllowedOrigins)
 	clerkHook, err := svix.NewWebhook(cfg.ClerkWebhookSecret)

@@ -20,6 +20,8 @@ type Config struct {
 	StoreOriginCity, StoreOriginPostalCode                           string
 	LowStockThreshold, ReturnWindowDays                              int
 	CloudinaryCloudName                                              string
+	// SeedOnStart mengisi data contoh saat API mulai. Jangan nyalakan di toko sungguhan.
+	SeedOnStart bool
 }
 
 func str(key, def string) string {
@@ -90,6 +92,13 @@ func Load() (Config, error) {
 		PaymentTTL:            dur("PAYMENT_TTL", 30*time.Minute, &invalid),
 		LowStockThreshold:     intv("LOW_STOCK_THRESHOLD", 5, &invalid),
 		ReturnWindowDays:      intv("RETURN_WINDOW_DAYS", 7, &invalid),
+	}
+	switch v := str("SEED_ON_START", "false"); v {
+	case "true":
+		c.SeedOnStart = true
+	case "false":
+	default:
+		invalid = append(invalid, "SEED_ON_START harus true atau false")
 	}
 
 	if c.PaymentProvider == "dummy" {
