@@ -27,6 +27,7 @@ const links: { href: string; label: string; icon: IconName; count?: number; note
   { href: "/vouchers", label: "Voucher", icon: "voucher" },
   { href: "/banners", label: "Banner", icon: "banner" },
   { href: "/users", label: "User", icon: "user" },
+  { href: "/audit", label: "Catatan", icon: "catatan" },
 ];
 const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 const page = (href: string) => (active(href) ? "page" : undefined);

@@ -1,0 +1,53 @@
+---
+import { ApiError, type AdminAudit, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { formatDateTime } from "../../lib/labels";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 20;
+const rawPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+let entries: Page<AdminAudit> = { items: [], total: 0 };
+let error = "";
+try {
+  entries = await serverApi<Page<AdminAudit>>(Astro.locals, `/api/admin/audit?limit=${PAGE_SIZE}&offset=${(page - 1) * PAGE_SIZE}`);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat catatan. Coba lagi nanti.";
+}
+---
+
+<AdminLayout title="Catatan">
+  {error && <p class="alert-error">{error}</p>}
+  {
+    !error && (
+      <section class="panel isi">
+        {entries.items.length === 0 ? <p class="muted py-12 text-center">Belum ada perubahan.</p> : (
+          <table class="table-clean">
+            <thead><tr><th>Waktu</th><th>Admin</th><th>Tindakan</th><th>Isi</th></tr></thead>
+            <tbody>
+              {entries.items.map((a) => (
+                <tr>
+                  <td class="kiri redup whitespace-nowrap">{formatDateTime(a.createdAt)}</td>
+                  <td class="kiri [overflow-wrap:anywhere]">{a.adminEmail}</td>
+                  <td class="kiri font-semibold">{a.label}{a.target && ` #${a.target}`}</td>
+                  <td class="penuh max-md:text-left!">
+                    {Object.keys(a.payload).length > 0 && (
+                      <details><summary class="link">Lihat</summary><pre class="mt-2 max-w-xl overflow-x-auto text-xs">{JSON.stringify(a.payload, null, 2)}</pre></details>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Pagination page={page} total={entries.total} pageSize={PAGE_SIZE} path="/audit" query={new URLSearchParams()} />
+      </section>
+    )
+  }
+</AdminLayout>

@@ -434,3 +434,12 @@ export interface AdminUser {
   createdAt: string;
   admin: boolean;
 }
+
+export interface AdminAudit {
+  id: number;
+  adminEmail: string;
+  label: string;
+  target: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}

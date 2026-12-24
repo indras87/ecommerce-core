@@ -52,6 +52,8 @@ type Deps struct {
 	Clock func() time.Time
 	// RateLimit menyalakan pembatas permintaan berulang.
 	RateLimit bool
+	// Audit mencatat perubahan oleh admin.
+	Audit bool
 	// TrustedProxies adalah jumlah proxy di depan API; 0 berarti alamat pengunjung tidak dibaca.
 	TrustedProxies int
 }
@@ -153,6 +155,10 @@ func NewRouter(deps Deps) http.Handler {
 		r.With(RequireUser(deps.Verifier), sends).Post("/returns/{id}/ship-back", userReturns.shipBack)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
+			if deps.Audit {
+				r.Use(audit(gen.New(deps.Pool)))
+			}
+			r.Get("/audit", listAudit(gen.New(deps.Pool)))
 			r.Post("/categories", categories.create)
 			r.Put("/categories/{id}", categories.update)
 			r.Delete("/categories/{id}", categories.delete)

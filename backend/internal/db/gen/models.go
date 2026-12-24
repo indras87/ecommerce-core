@@ -8,6 +8,16 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AdminAudit struct {
+	ID         int64
+	AdminID    string
+	AdminEmail string
+	Action     string
+	Target     string
+	Payload    []byte
+	CreatedAt  pgtype.Timestamptz
+}
+
 type Banner struct {
 	ID           int64
 	Slot         string

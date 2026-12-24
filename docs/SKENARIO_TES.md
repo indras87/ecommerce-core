@@ -260,6 +260,13 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | Checkout | Harga satuan promo, voucher dari harga promo, harga berubah ditolak tanpa mengubah stok atau kuota | `TestCheckoutSalePriceAndVoucher`, `TestCheckoutPriceChanged` |
 | Toko dan admin | Total baru dan bayar ulang; formulir promo | `store/src/components/checkout.test.ts`, `admin/src/components/catalog.test.ts` |
 
+## 19. Catatan perubahan admin
+
+| Bagian | Skenario | Tes |
+| --- | --- | --- |
+| Pencatatan | Sukses dicatat dengan email, gagal tidak; kata sandi tidak tersimpan; semua rute admin punya label | `TestAuditRecords`, `TestAuditLabelsCoverAllRoutes` |
+| | Gagal mencatat tidak menggagalkan perubahan | `TestAuditFailureDoesNotBlock` |
+
 ## Belum dijangkau tes otomatis
 
 Bagian ini masih diperiksa manual lewat [MANUAL_CHECKS.md](plan/MANUAL_CHECKS.md):
