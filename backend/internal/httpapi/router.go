@@ -48,8 +48,12 @@ type Deps struct {
 	// ClerkWebhook memverifikasi webhook Clerk; nil berarti rute /webhooks/clerk tidak dipasang.
 	ClerkWebhook *svix.Webhook
 	Mailer       mail.Mailer
-	// Clock dipakai statistik; nil berarti time.Now.
+	// Clock dipakai statistik dan pembatas permintaan; nil berarti time.Now.
 	Clock func() time.Time
+	// RateLimit menyalakan pembatas permintaan berulang.
+	RateLimit bool
+	// TrustedProxies adalah jumlah proxy di depan API; 0 berarti alamat pengunjung tidak dibaca.
+	TrustedProxies int
 }
 
 func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, context.CancelFunc) {
@@ -58,7 +62,10 @@ func contextWithTimeout(r *http.Request, d time.Duration) (context.Context, cont
 
 func NewRouter(deps Deps) http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.RealIP, requestLogger, recoverer)
+	r.Use(middleware.RequestID, requestLogger, recoverer)
+	if deps.TrustedProxies > 0 {
+		r.Use(middleware.ClientIPFromXFFTrustedProxies(deps.TrustedProxies))
+	}
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins: deps.CORSOrigins,
 		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
@@ -107,25 +114,33 @@ func NewRouter(deps Deps) http.Handler {
 	if deps.ClerkWebhook != nil {
 		r.Post("/webhooks/clerk", clerkWebhook(gen.New(deps.Pool), deps.ClerkWebhook, deps.Mailer))
 	}
+	// Pembatas per rute; nil (RateLimit mati) meneruskan semua permintaan.
+	perMinute := func(n int) *limiter {
+		if !deps.RateLimit {
+			return nil
+		}
+		return newLimiter(n, time.Minute, clock)
+	}
+	sends := limitBy(perMinute(20), byUser) // retur, ulasan, dan resi balik dihitung bersama
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
 		r.Get("/products/{id}", publicProducts.get)
-		r.Get("/products/{id}/reviews", reviews.list)
+		r.With(limitBy(perMinute(120), byIP)).Get("/products/{id}/reviews", reviews.list)
 		r.Get("/banners", banners.list(true))
-		r.Post("/cart/validate", cart.validate)
-		r.With(RequireUser(deps.Verifier)).Post("/vouchers/check", vouchers.check)
-		r.With(RequireUser(deps.Verifier)).Post("/shipping/rates", shippingRates.rates)
-		r.With(RequireUser(deps.Verifier)).Post("/checkout", checkout.checkout)
+		r.With(limitBy(perMinute(120), byIP)).Post("/cart/validate", cart.validate)
+		r.With(RequireUser(deps.Verifier), limitBy(perMinute(10), byUser), limitBy(perMinute(30), byIP)).Post("/vouchers/check", vouchers.check)
+		r.With(RequireUser(deps.Verifier), limitBy(perMinute(30), byUser)).Post("/shipping/rates", shippingRates.rates)
+		r.With(RequireUser(deps.Verifier), limitBy(perMinute(10), byUser)).Post("/checkout", checkout.checkout)
 		r.With(RequireUser(deps.Verifier)).Get("/orders", userOrders.list)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}", userOrders.get)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}/payment", userOrders.payment)
-		r.With(RequireUser(deps.Verifier)).Post("/orders/{id}/returns", userReturns.submit)
-		r.With(RequireUser(deps.Verifier)).Put("/orders/{id}/reviews", reviews.submit)
+		r.With(RequireUser(deps.Verifier), sends).Post("/orders/{id}/returns", userReturns.submit)
+		r.With(RequireUser(deps.Verifier), sends).Put("/orders/{id}/reviews", reviews.submit)
 		r.With(RequireUser(deps.Verifier)).Get("/returns", userReturns.list)
 		r.With(RequireUser(deps.Verifier)).Get("/returns/{id}", userReturns.get)
 		r.With(RequireUser(deps.Verifier)).Post("/returns/{id}/cancel", userReturns.cancel)
-		r.With(RequireUser(deps.Verifier)).Post("/returns/{id}/ship-back", userReturns.shipBack)
+		r.With(RequireUser(deps.Verifier), sends).Post("/returns/{id}/ship-back", userReturns.shipBack)
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(RequireAdmin(deps.Verifier))
 			r.Post("/categories", categories.create)

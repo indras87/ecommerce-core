@@ -1,0 +1,15 @@
+---
+import Layout from "./Layout.astro";
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<Layout title={title}>
+  <article class="max-w-3xl [&_h2]:mt-9 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-extrabold [&_li]:mb-1.5 [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5">
+    <h1 class="page-title">{title}</h1>
+    <slot />
+  </article>
+</Layout>

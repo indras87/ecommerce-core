@@ -33,7 +33,7 @@ func TestLoadOK(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.HTTPAddr != ":8080" || c.LowStockThreshold != 5 || c.ReturnWindowDays != 7 || c.PaymentTTL.Minutes() != 30 {
+	if c.HTTPAddr != ":8080" || c.LowStockThreshold != 5 || c.ReturnWindowDays != 7 || c.TrustedProxies != 0 || c.PaymentTTL.Minutes() != 30 {
 		t.Fatalf("default salah: %+v", c)
 	}
 }
@@ -131,6 +131,7 @@ func TestLoadRejectsBadNumbers(t *testing.T) {
 		"PAYMENT_TTL":         {"30", "abc", "0s", "-5m"},
 		"LOW_STOCK_THRESHOLD": {"abc", "0", "-1", "1.5"},
 		"RETURN_WINDOW_DAYS":  {"abc", "0"},
+		"TRUSTED_PROXIES":     {"abc", "-1", "1.5"},
 		"SEED_ON_START":       {"ya"},
 		"SHIPPING_PROVIDER":   {"jne"},
 	} {

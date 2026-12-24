@@ -1,0 +1,34 @@
+---
+import { SHOP } from "@core/shared";
+import Legal from "../layouts/Legal.astro";
+---
+
+<Legal title="Kebijakan privasi">
+  <p>Halaman ini menjelaskan data apa yang {SHOP.legalName || SHOP.name} simpan saat Anda berbelanja dan untuk apa data itu dipakai.</p>
+
+  <h2>Data yang kami simpan</h2>
+  <ul>
+    <li>Akun: nama dan alamat email.</li>
+    <li>Pesanan: nama penerima, nomor telepon, alamat pengiriman, barang, dan status pembayaran.</li>
+    <li>Ulasan dan retur: tulisan dan foto yang Anda kirim.</li>
+    <li>Isi keranjang disimpan di browser Anda, bukan di server.</li>
+  </ul>
+  <p>Kami tidak menyimpan nomor kartu; data pembayaran diproses oleh penyedia pembayaran.</p>
+
+  <h2>Pihak lain yang menerima data</h2>
+  <ul>
+    <li>Clerk, untuk login dan akun.</li>
+    <li>Midtrans, untuk memproses pembayaran.</li>
+    <li>Kurir pengiriman, untuk mengantar pesanan.</li>
+    <li>Cloudinary, untuk menyimpan foto ulasan dan retur.</li>
+  </ul>
+
+  <h2>Tujuan pemakaian</h2>
+  <p>Memproses dan mengirim pesanan, mengirim email tentang pesanan, menangani retur dan refund, serta menampilkan ulasan. Nama pada ulasan ditampilkan dalam bentuk singkat.</p>
+
+  <h2>Cookie</h2>
+  <p>Cookie dipakai agar Anda tetap masuk ke akun.</p>
+
+  <h2>Salinan dan penghapusan data</h2>
+  <p>Anda bisa meminta salinan atau penghapusan data Anda lewat halaman <a href="/kontak" class="link underline">kontak</a>. Catatan transaksi yang wajib disimpan menurut aturan tidak bisa dihapus.</p>
+</Legal>

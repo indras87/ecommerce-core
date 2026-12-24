@@ -226,6 +226,7 @@
         {loading ? "Memproses…" : "Bayar"}
       </button>
       <p class="text-sm">{rate ? "Anda akan diarahkan ke halaman pembayaran." : "Isi alamat dan pilih pengiriman untuk membayar."}</p>
+      <p class="text-sm">Dengan membayar, Anda menyetujui <a href="/syarat" class="link underline">syarat</a> dan <a href="/kebijakan-privasi" class="link underline">kebijakan privasi</a> kami.</p>
       {#if message}
         <div class="alert-error" role="alert">
           <p class="font-semibold">{message}</p>

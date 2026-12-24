@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { SHOP } from "@core/shared";
 import { Show, UserButton } from "@clerk/astro/components";
 import CartLink from "../components/CartLink.astro";
 import Footer from "../components/Footer.astro";
@@ -7,13 +8,21 @@ import Logo from "../components/Logo.astro";
 import TabBar from "../components/TabBar.astro";
 import { categoryHref, getCategories } from "../lib/categories";
 import { bannerText, getBanners } from "../lib/banners";
+import { canonical, isPrivatePage } from "../lib/seo";
 
 interface Props {
   title: string;
   /** Isi menempel ke header, untuk halaman yang diawali banner. */
   flush?: boolean;
+  /** Untuk mesin pencari dan tautan yang dibagikan. */
+  description?: string;
+  image?: string;
 }
-const { title, flush = false } = Astro.props;
+const { title, flush = false, description = "Pakaian dan sepatu, dikirim ke seluruh Indonesia.", image = "/og.png" } = Astro.props;
+const site: string = import.meta.env.PUBLIC_SITE_URL ?? "";
+const url = canonical(site, Astro.url);
+const imageUrl = new URL(image, site || Astro.url.origin).href;
+const noindex = isPrivatePage(Astro.url) || (Astro.response.status ?? 200) >= 400;
 const { pathname: path, searchParams } = Astro.url;
 const [categories, banners] = await Promise.all([getCategories(Astro.locals), getBanners(Astro.locals)]);
 const [announcement] = banners.announcement;
@@ -34,7 +43,17 @@ const account = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{title} · Toko</title>
+    <title>{title} · {SHOP.name}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {url && <link rel="canonical" href={url} />}
+    {url && <meta property="og:url" content={url} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="flex min-h-screen flex-col">
     <div class="on-dark bg-nila-900 text-white">

@@ -39,7 +39,7 @@ if (category) filterQuery.set("category", category);
 if (search) filterQuery.set("search", search);
 ---
 
-<Layout title={title} flush>
+<Layout title={title} description={`${title}: pakaian dan sepatu, dikirim ke seluruh Indonesia.`} flush>
   <div class:list={["grid", voucher && "lg:grid-cols-[3fr_1fr]"]}>
     <div class="on-dark flex min-h-49 flex-col justify-end gap-2.5 bg-nila-700 p-6 text-white md:min-h-65 md:p-9">
       <h1 class="text-[2.75rem] font-extrabold break-words md:text-[5rem]">{title}</h1>

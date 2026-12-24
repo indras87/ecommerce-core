@@ -1,0 +1,26 @@
+---
+import { RETURN_REASON_LABELS, SHOP } from "@core/shared";
+import Legal from "../layouts/Legal.astro";
+---
+
+<Legal title="Retur dan refund">
+  <p>Retur bisa diajukan sampai {SHOP.returnDays} hari sejak barang diterima.</p>
+
+  <h2>Alasan retur</h2>
+  <ul>{Object.values(RETURN_REASON_LABELS).map((r) => <li>{r}</li>)}</ul>
+
+  <h2>Cara mengajukan</h2>
+  <ul>
+    <li>Buka <a href="/orders" class="link underline">Pesanan</a>, pilih pesanan, lalu klik "Ajukan retur".</li>
+    <li>Pilih barang, alasan, dan tulis penjelasan. Foto boleh dilampirkan.</li>
+    <li>Tunggu persetujuan toko lewat email.</li>
+    <li>Setelah disetujui, kirim barang lalu isi nama kurir dan nomor resi di halaman retur.</li>
+    <li>Refund diproses setelah barang kami terima.</li>
+  </ul>
+
+  <h2>Ongkir kirim balik</h2>
+  <p>Ketentuan ongkir kirim balik disampaikan pada persetujuan retur.</p>
+
+  <h2>Refund</h2>
+  <p>Dana dikembalikan lewat metode pembayaran semula bila metode itu mendukung. Pembayaran lewat virtual account atau gerai tidak bisa direfund otomatis, jadi kami transfer manual.</p>
+</Legal>

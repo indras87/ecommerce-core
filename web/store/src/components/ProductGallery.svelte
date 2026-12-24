@@ -3,9 +3,8 @@
   import VariantPicker from "./VariantPicker.svelte";
   import PhotoZoom from "./PhotoZoom.svelte";
   import { productPhotos } from "../lib/gallery";
-  import { formatRating, sizedImage } from "@core/shared";
+  import { formatRating, SHOP, sizedImage } from "@core/shared";
   import Stars from "./Stars.svelte";
-  import { RETURN_DAYS } from "../lib/promo";
 
   let { product }: { product: ProductDetail } = $props();
   const photos = productPhotos(product);
@@ -18,7 +17,7 @@
   const notes = [
     { title: "Deskripsi", text: product.description },
     { title: "Pengiriman", text: "Dikirim ke seluruh Indonesia. Ongkir dihitung dari alamat Anda saat checkout." },
-    { title: "Retur", text: `Bisa diajukan sampai ${RETURN_DAYS} hari setelah barang diterima.` },
+    { title: "Retur", text: `Bisa diajukan sampai ${SHOP.returnDays} hari setelah barang diterima.` },
   ].filter((n) => n.text);
 </script>
 

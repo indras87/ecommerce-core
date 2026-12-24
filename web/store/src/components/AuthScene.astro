@@ -1,8 +1,7 @@
 ---
 import Kawung from "./Kawung.astro";
 import { getBanners } from "../lib/banners";
-import { sizedImage } from "@core/shared";
-import { RETURN_DAYS } from "../lib/promo";
+import { SHOP, sizedImage } from "@core/shared";
 
 interface Props {
   heading: string;
@@ -14,7 +13,7 @@ const { gallery } = await getBanners(Astro.locals);
 const looks = gallery.length ? gallery.map((g) => sizedImage(g.imageUrl, 640)) : [fallback.src];
 const perks = [
   { text: "Lacak resi pesanan", icon: "M2 6h11v9H2zM13 9h4l3 3v3h-7M6.5 18a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6M16.5 18a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6", at: "top-[36%] left-[5%]" },
-  { text: `Retur sampai ${RETURN_DAYS} hari`, icon: "M9 5 4.5 9.5 9 14M4.5 9.5h9a5 5 0 0 1 0 10H11", at: "top-[52%] right-[4%]" },
+  { text: `Retur sampai ${SHOP.returnDays} hari`, icon: "M9 5 4.5 9.5 9 14M4.5 9.5h9a5 5 0 0 1 0 10H11", at: "top-[52%] right-[4%]" },
   { text: "Riwayat pesanan tersimpan", icon: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9.5 8h5M9.5 12h5", at: "bottom-[9%] left-[9%]" },
 ];
 ---

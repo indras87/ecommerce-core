@@ -21,7 +21,9 @@ type Config struct {
 	PaymentTTL                                                       time.Duration
 	StoreOriginCity, StoreOriginPostalCode                           string
 	LowStockThreshold, ReturnWindowDays                              int
-	CloudinaryCloudName                                              string
+	// TrustedProxies: jumlah proxy di depan API (1 di belakang Caddy). 0 = batas per alamat IP mati.
+	TrustedProxies      int
+	CloudinaryCloudName string
 	// SeedOnStart mengisi data contoh saat API mulai. Jangan nyalakan di toko sungguhan.
 	SeedOnStart bool
 }
@@ -103,6 +105,9 @@ func Load() (Config, error) {
 		return v == "true"
 	}
 	c.SeedOnStart = boolv("SEED_ON_START")
+	if v := str("TRUSTED_PROXIES", "0"); v != "0" {
+		c.TrustedProxies = intv("TRUSTED_PROXIES", 0, &invalid)
+	}
 
 	switch c.PaymentProvider {
 	case "dummy":

@@ -1,5 +1,5 @@
 ---
-import { ApiError, type Page, type ProductDetail, type ProductReview, type ProductSummary } from "@core/shared";
+import { ApiError, sizedImage, type Page, type ProductDetail, type ProductReview, type ProductSummary } from "@core/shared";
 import Layout from "../../layouts/Layout.astro";
 import ProductGallery from "../../components/ProductGallery.svelte";
 import Empty from "../../components/Empty.astro";
@@ -7,6 +7,7 @@ import ProductReviews from "../../components/ProductReviews.svelte";
 import ProductGrid from "../../components/ProductGrid.astro";
 import { serverApi } from "../../lib/api";
 import { categoryHref, getCategories } from "../../lib/categories";
+import { clip, productJsonLd } from "../../lib/seo";
 
 const id = Astro.params.id ?? "";
 let product: ProductDetail | null = null;
@@ -35,7 +36,12 @@ const others = product
   : [];
 ---
 
-<Layout title={product?.name ?? "Produk"}>
+<Layout
+  title={product?.name ?? "Produk"}
+  description={product ? clip(`${product.shortDescription}. ${product.description}`) : undefined}
+  image={product && Object.values(product.images)[0] ? sizedImage(Object.values(product.images)[0], 1200) : undefined}
+>
+  {product && <script is:inline type="application/ld+json" set:html={productJsonLd(product, import.meta.env.PUBLIC_SITE_URL ?? "")} />}
   {
     product ? (
       <>

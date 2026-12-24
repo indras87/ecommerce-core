@@ -32,6 +32,13 @@ describe("CheckoutForm", () => {
     expect(s.link("Lihat produk").getAttribute("href")).toBe("/products");
   });
 
+  it("ringkasan menautkan syarat dan kebijakan privasi", async () => {
+    const { s } = open({});
+    await settle();
+    expect(s.link("syarat").getAttribute("href")).toBe("/syarat");
+    expect(s.link("kebijakan privasi").getAttribute("href")).toBe("/kebijakan-privasi");
+  });
+
   it("alamat tidak valid: pesan di tiap kolom, API tidak dipanggil", async () => {
     const { s, net } = open({});
     await click(s.button("Cek ongkir"));

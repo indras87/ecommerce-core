@@ -10,6 +10,12 @@ interface Props {
   tagline: string;
 }
 const { shop, account, tagline } = Astro.props;
+const help = [
+  { href: "/retur-dan-refund", label: "Retur dan refund" },
+  { href: "/syarat", label: "Syarat" },
+  { href: "/kebijakan-privasi", label: "Privasi" },
+  { href: "/kontak", label: "Kontak" },
+];
 const words = tagline.replace(/[.\s]+$/, "").split(/\s+/);
 ---
 
@@ -23,8 +29,8 @@ const words = tagline.replace(/[.\s]+$/, "").split(/\s+/);
       <div data-field aria-hidden="true" class="hidden shrink-0 grid-cols-6 content-start gap-3 text-nila-700 xl:grid">
         {Array.from({ length: 18 }, () => <span data-cell class="block h-14 w-14"><Kawung class="block h-full w-full" /></span>)}
       </div>
-      <div class="footer-links flex gap-18 lg:gap-20">
-        <nav class="lg:w-50" aria-labelledby="footer-belanja">
+      <div class="footer-links flex flex-wrap gap-x-12 gap-y-8 lg:flex-nowrap lg:gap-14">
+        <nav class="lg:w-44" aria-labelledby="footer-belanja">
           <p id="footer-belanja" class="mb-2 text-lg font-bold">Belanja</p>
           <ul>{shop.map((l) => <li><a href={l.href} class="inline-flex min-h-11 items-center lg:min-h-9">{l.label}</a></li>)}</ul>
         </nav>
@@ -35,6 +41,10 @@ const words = tagline.replace(/[.\s]+$/, "").split(/\s+/);
             <li><a href="/cart" class="inline-flex min-h-11 items-center lg:min-h-9">Keranjang</a></li>
             <Show when="signed-out"><li><a href="/sign-in" class="inline-flex min-h-11 items-center lg:min-h-9">Masuk</a></li></Show>
           </ul>
+        </nav>
+        <nav class="lg:w-44" aria-labelledby="footer-bantuan">
+          <p id="footer-bantuan" class="mb-2 text-lg font-bold">Bantuan</p>
+          <ul>{help.map((l) => <li><a href={l.href} class="inline-flex min-h-11 items-center lg:min-h-9">{l.label}</a></li>)}</ul>
         </nav>
       </div>
     </div>

@@ -216,6 +216,15 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | Store: halaman produk | Belum ada ulasan, saringan, muat lagi, gagal lalu coba lagi, jawaban terlambat, foto diperbesar | `store/src/components/review.test.ts` |
 | Admin | Balas, ubah, hapus balasan; sembunyikan dengan konfirmasi; tampilkan lagi; gagal | `admin/src/components/review.test.ts` |
 
+## 14. Kebijakan, SEO, dan pembatas permintaan
+
+| Bagian | Skenario | Tes |
+| --- | --- | --- |
+| Identitas toko | Kolom kosong terdeteksi; batas retur 7 hari | `shared/src/shop.test.ts` |
+| Checkout | Tautan syarat dan privasi ada di ringkasan | `store/src/components/checkout.test.ts` |
+| SEO | Potong deskripsi, canonical, JSON-LD aman, stok dan rating, robots, sitemap, halaman pribadi tidak diindeks | `store/src/lib/seo.test.ts` |
+| Pembatas | Voucher ke-11 ditolak 429 dengan `Retry-After`; pengguna lain tidak terdampak; header IP palsu tidak lolos; panggilan server toko tidak dibatasi; aman bersamaan | `TestRateLimitVoucher`, `TestRateLimitIgnoresSpoofedIP`, `TestRateLimitSkipsServerSideCalls`, `TestLimiterConcurrent` |
+
 ## Belum dijangkau tes otomatis
 
 Bagian ini masih diperiksa manual lewat [MANUAL_CHECKS.md](plan/MANUAL_CHECKS.md):

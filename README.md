@@ -158,6 +158,7 @@ Semua nilai contoh ada di `.env.example` masing-masing folder.
 | `STORE_ORIGIN_POSTAL_CODE` | wajib | `40111` | kode pos asal |
 | `LOW_STOCK_THRESHOLD` | opsional | `5` | batas stok menipis |
 | `RETURN_WINDOW_DAYS` | opsional | `7` | batas hari pengajuan retur |
+| `TRUSTED_PROXIES` | opsional | `0` | jumlah proxy di depan API; dipakai pembatas permintaan per alamat IP |
 | `SEED_ON_START` | opsional | `false` | isi data contoh sekali saat API mulai; jangan `true` di toko sungguhan |
 | `CLOUDINARY_CLOUD_NAME` | wajib | `demo` | validasi URL foto retur dan ulasan |
 
@@ -174,6 +175,7 @@ Semua nilai contoh ada di `.env.example` masing-masing folder.
 | `PUBLIC_CLOUDINARY_CLOUD_NAME` | wajib | `demo` | unggah foto retur dan ulasan |
 | `PUBLIC_CLOUDINARY_UPLOAD_PRESET` | wajib | `ecommerce_unsigned` | preset unsigned |
 | `PUBLIC_CLOUDINARY_API_HOST` | opsional | `api-ap.cloudinary.com` | alamat unggah wilayah lain; kosong = `api.cloudinary.com` |
+| `PUBLIC_SITE_URL` | wajib di server resmi | `https://toko.id` | alamat publik untuk canonical, gambar berbagi, sitemap, dan robots; kosong = tidak diindeks |
 
 ### Admin (`web/admin/.env`)
 

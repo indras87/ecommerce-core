@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_CLOUDINARY_CLOUD_NAME: string;
   readonly PUBLIC_CLOUDINARY_UPLOAD_PRESET: string;
   readonly PUBLIC_CLOUDINARY_API_HOST?: string;
+  /** Alamat publik toko (https). Kosong: tidak diindeks mesin pencari. */
+  readonly PUBLIC_SITE_URL?: string;
 }
 
 declare namespace App {

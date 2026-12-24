@@ -1,0 +1,29 @@
+---
+import { SHOP } from "@core/shared";
+import Legal from "../layouts/Legal.astro";
+
+const rows = [
+  { label: "Email", value: SHOP.email, href: `mailto:${SHOP.email}` },
+  { label: "Telepon", value: SHOP.phone, href: `tel:${SHOP.phone}` },
+  { label: "WhatsApp", value: SHOP.whatsapp, href: `tel:${SHOP.whatsapp}` },
+  { label: "Alamat", value: [SHOP.address, SHOP.city].filter(Boolean).join(", ") },
+  { label: "Jam layanan", value: SHOP.hours },
+].filter((r) => r.value);
+---
+
+<Legal title="Kontak">
+  {
+    rows.length ? (
+      <dl class="space-y-4">
+        {rows.map((r) => (
+          <div>
+            <dt class="font-bold">{r.label}</dt>
+            <dd>{r.href ? <a href={r.href} class="link underline">{r.value}</a> : r.value}</dd>
+          </div>
+        ))}
+      </dl>
+    ) : (
+      <p>Kontak toko belum diisi.</p>
+    )
+  }
+</Legal>
