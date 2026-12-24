@@ -38,6 +38,9 @@
 
   const items = $derived(lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })));
   const rate = $derived(rates.find((r) => `${r.courier}|${r.service}` === rateKey));
+  // Naik setiap kali alamat atau keranjang berubah dan setiap permintaan baru; jawaban server untuk nomor lama diabaikan.
+  let request = 0;
+
   // Ubah alamat atau isi keranjang: tarif dan voucher lama tidak berlaku lagi.
   $effect(() => {
     JSON.stringify(address);
@@ -45,6 +48,7 @@
     rates = [];
     rateKey = "";
     preview = null;
+    request++;
   });
 
   const itemDiscount = $derived(preview?.itemDiscount ?? 0);
@@ -59,10 +63,12 @@
     message = "";
     if (Object.keys(errors).length) return;
     loading = true;
+    const mine = ++request;
     try {
       const res = await clientApi<{ rates: ShippingRate[] }>("/api/shipping/rates", { body: { address: { ...address, areaId: "" }, items } });
-      rates = res.rates;
-      if (rates.length === 0) message = "Tidak ada layanan pengiriman untuk alamat ini.";
+      if (mine === request) rates = res.rates;
+      if (mine !== request) message = "Alamat atau keranjang berubah. Cek ongkir lagi.";
+      else if (rates.length === 0) message = "Tidak ada layanan pengiriman untuk alamat ini.";
     } catch (e) {
       message = errText(e, "Gagal mengambil ongkir. Coba lagi nanti.");
     }
@@ -72,9 +78,15 @@
   async function applyVoucher() {
     voucherError = "";
     if (!rate || !voucherInput.trim()) return;
+    const mine = ++request;
+    const shippingCost = rate.price;
     try {
-      preview = await clientApi<VoucherPreview>("/api/vouchers/check", { body: { code: voucherInput.trim(), items, shippingCost: rate.price } });
+      const res = await clientApi<VoucherPreview>("/api/vouchers/check", { body: { code: voucherInput.trim(), items, shippingCost } });
+      if (mine !== request) return;
+      if (rate?.price !== shippingCost) return applyVoucher(); // kurir diganti selagi menunggu
+      preview = res;
     } catch (e) {
+      if (mine !== request) return;
       preview = null;
       voucherError = errText(e, "Gagal memeriksa voucher.");
     }

@@ -90,8 +90,9 @@ func TestFakeConcurrent(t *testing.T) {
 	}
 }
 
-// smtpServer adalah server SMTP palsu: menyimpan data pesan pertama yang diterima.
-func smtpServer(t *testing.T) (port string, data <-chan string) {
+// smtpServer adalah server SMTP palsu: menyimpan data pesan pertama yang diterima. replies mengganti
+// jawaban untuk perintah tertentu, misalnya {"RCPT": "550 ditolak"}.
+func smtpServer(t *testing.T, replies map[string]string) (port string, data <-chan string) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -113,7 +114,12 @@ func smtpServer(t *testing.T) (port string, data <-chan string) {
 			if err != nil {
 				return
 			}
-			switch cmd := strings.ToUpper(line); {
+			cmd := strings.ToUpper(line)
+			if r, ok := replies[strings.Fields(cmd + " -")[0]]; ok {
+				say(r)
+				continue
+			}
+			switch {
 			case strings.HasPrefix(cmd, "EHLO"), strings.HasPrefix(cmd, "HELO"):
 				say("250 fake")
 			case strings.HasPrefix(cmd, "DATA"):
@@ -141,7 +147,7 @@ func smtpServer(t *testing.T) (port string, data <-chan string) {
 }
 
 func TestSMTPSendHeaders(t *testing.T) {
-	port, data := smtpServer(t)
+	port, data := smtpServer(t, nil)
 	m := NewSMTP("127.0.0.1", port, "", "", "Toko <no-reply@toko.local>")
 	err := m.Send(context.Background(), Message{To: "budi@x.id", Subject: "Pembayaran berhasil — terima kasih", HTML: "<p>Halo é</p>"})
 	if err != nil {
@@ -227,5 +233,52 @@ func TestSMTPSilentServerTimesOutWithoutLeak(t *testing.T) {
 	case <-closed:
 	case <-time.After(time.Second):
 		t.Fatal("koneksi tidak ditutup setelah timeout")
+	}
+}
+
+func TestSMTPAuth(t *testing.T) {
+	msg := Message{To: "budi@x.id", Subject: "Halo", HTML: "<p>Halo</p>"}
+	ehlo := "250-fake\r\n250 AUTH PLAIN"
+	port, data := smtpServer(t, map[string]string{"EHLO": ehlo, "AUTH": "235 ok"})
+	if err := NewSMTP("127.0.0.1", port, "toko", "rahasia", "no-reply@toko.local").Send(context.Background(), msg); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(<-data, "Halo") {
+		t.Error("pesan tidak sampai")
+	}
+	port, _ = smtpServer(t, map[string]string{"EHLO": ehlo, "AUTH": "535 kata sandi salah"})
+	if err := NewSMTP("127.0.0.1", port, "toko", "salah", "no-reply@toko.local").Send(context.Background(), msg); err == nil {
+		t.Error("login SMTP ditolak harus menghasilkan error")
+	}
+}
+
+// Penolakan pada tahap mana pun harus sampai ke pemanggil; webhook Clerk memakainya untuk mencoba ulang.
+func TestSMTPRejectedAtEachStep(t *testing.T) {
+	for name, replies := range map[string]map[string]string{
+		"salam":    {"EHLO": "500 tidak", "HELO": "500 tidak"},
+		"starttls": {"EHLO": "250-fake\r\n250 STARTTLS", "STARTTLS": "454 tidak tersedia"},
+		"pengirim": {"MAIL": "550 pengirim ditolak"},
+		"penerima": {"RCPT": "550 penerima ditolak"},
+		"isi":      {"DATA": "554 ditolak"},
+	} {
+		port, data := smtpServer(t, replies)
+		err := NewSMTP("127.0.0.1", port, "", "", "no-reply@toko.local").Send(context.Background(), Message{To: "budi@x.id", HTML: "x"})
+		if err == nil {
+			t.Errorf("%s: harus error", name)
+		}
+		select {
+		case <-data:
+			t.Errorf("%s: pesan tidak boleh terkirim", name)
+		default:
+		}
+	}
+	if err := NewSMTP("127.0.0.1", "1", "", "", "no-reply@toko.local").Send(context.Background(), Message{To: "budi@x.id"}); err == nil {
+		t.Error("server mati harus error")
+	}
+}
+
+func TestWelcomeWithoutName(t *testing.T) {
+	if m := Welcome("a@x.id", ""); !strings.Contains(m.HTML, "Halo Pelanggan") {
+		t.Errorf("sapaan bawaan tidak ada: %s", m.HTML)
 	}
 }

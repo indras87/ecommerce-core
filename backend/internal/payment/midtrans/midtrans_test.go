@@ -129,6 +129,8 @@ func TestMetodeUntukStruk(t *testing.T) {
 		`,"payment_type":"bank_transfer","permata_va_number":"1"`:                       "Permata Virtual Account",
 		`,"payment_type":"echannel"`:                                                    "Mandiri Virtual Account",
 		`,"payment_type":"cstore","store":"alfamart"`:                                   "Alfamart",
+		`,"payment_type":"bank_transfer"`:                                               "Virtual Account",
+		`,"payment_type":"cstore"`:                                                      "Gerai",
 		`,"payment_type":"metode_baru"`:                                                 "metode baru",
 		"":                                                                              "",
 	} {
@@ -217,5 +219,65 @@ func TestLingkungan(t *testing.T) {
 	}
 	if p := New(key, false); !strings.Contains(p.SnapURL, "sandbox") || !strings.Contains(p.APIURL, "sandbox") {
 		t.Fatal("default harus sandbox")
+	}
+}
+
+type brokenBody struct{}
+
+func (brokenBody) Read([]byte) (int, error) { return 0, errors.New("koneksi putus") }
+
+func TestParseNotificationUnreadable(t *testing.T) {
+	p, _ := setup(t)
+	if p.Name() != "midtrans" {
+		t.Errorf("nama %q", p.Name())
+	}
+	signed := func(order, amount string) string {
+		sig := p.signature(transaction{OrderID: order, StatusCode: "200", GrossAmount: amount})
+		return fmt.Sprintf(`{"order_id":%q,"status_code":"200","gross_amount":%q,"signature_key":%q,"transaction_status":"settlement"}`, order, amount, sig)
+	}
+	for name, body := range map[string]string{
+		"bukan JSON":     `<html>`,
+		"tanpa order_id": signed("", "1000.00"),
+		"jumlah huruf":   signed("PAY-1", "abc"),
+		"jumlah minus":   signed("PAY-1", "-5"),
+		"ada sen":        signed("PAY-1", "1000.50"),
+		"refund rusak":   notification(p, "refund", "", `,"refunds":[{"refund_key":"r","refund_amount":"x"}]`),
+	} {
+		if n, err := parse(p, body); err == nil {
+			t.Errorf("%s harus ditolak: %+v", name, n)
+		}
+	}
+	if _, err := p.ParseNotification(httptest.NewRequest("POST", "/", brokenBody{})); err == nil {
+		t.Error("body terputus harus error")
+	}
+}
+
+func TestCheckStatusUnusual(t *testing.T) {
+	p, f := setup(t)
+	f.reply = `{"order_id":"PAY-1","status_code":"200","gross_amount":"1000.00","transaction_status":"partial_refund"}`
+	if n, err := p.CheckStatus(context.Background(), "PAY-1"); err != nil || n.Status != "paid" || n.Kind != payment.KindPayment {
+		t.Errorf("order yang sudah direfund tetap terhitung lunas: %+v %v", n, err)
+	}
+	for name, reply := range map[string]string{"gangguan": `{"status_code":"500","status_message":"error"}`, "bukan JSON": `<html>`, "bentuk lain": `[]`} {
+		f.reply = reply
+		if n, err := p.CheckStatus(context.Background(), "PAY-1"); err == nil {
+			t.Errorf("%s harus error: %+v", name, n)
+		}
+	}
+	p.APIURL = "http://127.0.0.1:1"
+	if _, err := p.CheckStatus(context.Background(), "PAY-1"); err == nil {
+		t.Error("Midtrans tidak terjangkau harus error")
+	}
+	// Tidak jelas apakah permintaan sampai: refund tidak boleh dianggap gagal, nanti uang kembali dua kali.
+	if res, err := p.Refund(context.Background(), payment.RefundRequest{Reference: "PAY-1", RefundKey: "refund-1"}); err != nil || res.Status != "pending" {
+		t.Errorf("refund saat jaringan putus: %+v %v", res, err)
+	}
+}
+
+func TestRefundWithoutStatusCode(t *testing.T) {
+	p, f := setup(t)
+	f.reply = `{}` // kode HTTP dipakai bila body tidak menyebut status_code
+	if res, err := p.Refund(context.Background(), payment.RefundRequest{Reference: "PAY-1", RefundKey: "refund-1"}); err != nil || res.Status != "succeeded" {
+		t.Errorf("%+v %v", res, err)
 	}
 }

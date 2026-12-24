@@ -31,7 +31,12 @@ func NewDB(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("TEST_DATABASE_URL harus menunjuk database berakhiran _test: %q", dsn)
 	}
 	ctx := context.Background()
-	pool, err := db.NewPool(ctx, dsn)
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.Tracer = &fault{} // dipakai EveryQueryFails; tanpa itu tidak berpengaruh
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatalf("koneksi database test: %v", err)
 	}

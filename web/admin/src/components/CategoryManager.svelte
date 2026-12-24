@@ -97,8 +97,8 @@
                 <td class="kiri text-mist max-md:text-sm">{c.slug}</td>
                 <td class="kanan row-span-2">
                   <div class="flex justify-end gap-4">
-                    <button type="button" onclick={() => startEdit(c)} class="btn-ubah">Ubah<span class="sr-only"> {c.name}</span></button>
-                    <button type="button" disabled={loading} onclick={() => remove(c)} class="btn-hapus">Hapus<span class="sr-only"> {c.name}</span></button>
+                    <button type="button" onclick={() => startEdit(c)} class="btn-ubah">Ubah <span class="sr-only">{c.name}</span></button>
+                    <button type="button" disabled={loading} onclick={() => remove(c)} class="btn-hapus">Hapus <span class="sr-only">{c.name}</span></button>
                   </div>
                 </td>
               {/if}

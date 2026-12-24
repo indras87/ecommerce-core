@@ -201,3 +201,40 @@ func TestDummyRefundSucceeded(t *testing.T) {
 		t.Fatalf("%+v %v", res, err)
 	}
 }
+
+func TestDummyNotifyFailures(t *testing.T) {
+	p := New(secret, "http://x", "http://localhost:4321", "http://127.0.0.1:1")
+	if p.Name() != "dummy" {
+		t.Errorf("nama %q", p.Name())
+	}
+	ok := url.Values{"status": {"paid"}, "amount": {"1"}}
+	if rec := postNotify(p, ok); rec.Code != http.StatusBadGateway {
+		t.Errorf("webhook tidak terjangkau: %d, want 502", rec.Code)
+	}
+	req := httptest.NewRequest("POST", "/PAY-abc/notify", strings.NewReader("%zz"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	p.Handler().ServeHTTP(rec, req)
+	if rec.Code != 400 {
+		t.Errorf("form rusak: %d, want 400", rec.Code)
+	}
+	p.PostURL = ":"
+	if rec := postNotify(p, ok); rec.Code != 500 {
+		t.Errorf("alamat webhook salah: %d, want 500", rec.Code)
+	}
+}
+
+func TestDummySignedButInvalidBody(t *testing.T) {
+	p := New(secret, "http://x", "", "")
+	for _, body := range []string{`bukan json`, `{"reference":"","status":"paid","amount":1}`, `{"reference":"A","status":"refunded","amount":1}`, `{"reference":"A","status":"paid","amount":-1}`} {
+		if n, err := p.ParseNotification(notifyReq(t, body, p.sign([]byte(body)))); err == nil {
+			t.Errorf("%s harus ditolak: %+v", body, n)
+		}
+	}
+	if dest, ok := p.safeReturn("http://localhost:4321/"); ok {
+		t.Errorf("tanpa StoreURL tidak boleh ada pengalihan: %s", dest)
+	}
+	if s := formatRupiah(-1500); s != "-Rp1.500" {
+		t.Errorf("rupiah negatif: %q", s)
+	}
+}

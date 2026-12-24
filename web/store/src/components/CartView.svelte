@@ -14,7 +14,11 @@
   let loaded = $state(false);
   let error = $state("");
 
+  // Hanya jawaban untuk isi keranjang terakhir yang dipakai; yang terlambat akan mengembalikan jumlah atau barang lama.
+  let check = 0;
+
   async function validate(current: CartLine[]) {
+    const mine = ++check;
     if (current.length === 0) {
       status = {};
       loaded = true;
@@ -25,6 +29,7 @@
         method: "POST",
         body: { items: current.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) },
       });
+      if (mine !== check) return;
       status = Object.fromEntries(res.items.map((i) => [i.variantId, i]));
       error = "";
       // Perbarui harga dan nama dari server; harga di keranjang hanya untuk tampilan.
@@ -34,6 +39,7 @@
       });
       if (JSON.stringify(fresh) !== JSON.stringify(current)) cart.set(fresh);
     } catch (e) {
+      if (mine !== check) return;
       error = e instanceof ApiError ? e.message : "Gagal memeriksa stok. Coba lagi nanti.";
     }
     loaded = true;
@@ -91,12 +97,12 @@
               <p class="text-mist">{variantLabel(l)}</p>
               <p class="hidden lg:block">{formatRupiah(l.price)} per barang</p>
               <p class="font-semibold text-bad" role="alert">{warning(l)}</p>
-              <button type="button" class="link hidden min-h-9 lg:inline-block" onclick={() => remove(l)}>Hapus<span class="sr-only"> {l.name}</span></button>
+              <button type="button" class="link hidden min-h-9 lg:inline-block" onclick={() => remove(l)}>Hapus <span class="sr-only">{l.name}</span></button>
             </div>
             <p class="price text-[1.0625rem] text-nila-900 md:text-2xl lg:order-last lg:text-right">{formatRupiah(l.price * l.quantity)}</p>
             <div class="flex items-center gap-4">
               <Stepper value={l.quantity} label="jumlah {l.name}" onchange={(q) => change(l, q)} />
-              <button type="button" class="link min-h-11 lg:hidden" onclick={() => remove(l)}>Hapus<span class="sr-only"> {l.name}</span></button>
+              <button type="button" class="link min-h-11 lg:hidden" onclick={() => remove(l)}>Hapus <span class="sr-only">{l.name}</span></button>
             </div>
           </div>
         </li>

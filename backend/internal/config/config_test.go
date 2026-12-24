@@ -125,3 +125,29 @@ func TestLoadTrimsTrailingSlashFromURLs(t *testing.T) {
 		t.Fatalf("CORS default harus dari URL yang sudah dipangkas: %v", c.CORSAllowedOrigins)
 	}
 }
+
+func TestLoadRejectsBadNumbers(t *testing.T) {
+	for key, bad := range map[string][]string{
+		"PAYMENT_TTL":         {"30", "abc", "0s", "-5m"},
+		"LOW_STOCK_THRESHOLD": {"abc", "0", "-1", "1.5"},
+		"RETURN_WINDOW_DAYS":  {"abc", "0"},
+		"SEED_ON_START":       {"ya"},
+		"SHIPPING_PROVIDER":   {"jne"},
+	} {
+		for _, v := range bad {
+			t.Run(key+"="+v, func(t *testing.T) {
+				setup(t)
+				t.Setenv(key, v)
+				if _, err := Load(); err == nil || !strings.Contains(err.Error(), key) {
+					t.Errorf("harus ditolak dan menyebut %s: %v", key, err)
+				}
+			})
+		}
+	}
+	setup(t)
+	t.Setenv("PAYMENT_TTL", "45m")
+	t.Setenv("LOW_STOCK_THRESHOLD", "9")
+	if c, err := Load(); err != nil || c.PaymentTTL.Minutes() != 45 || c.LowStockThreshold != 9 {
+		t.Errorf("%+v %v", c, err)
+	}
+}

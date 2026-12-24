@@ -311,3 +311,20 @@ func TestApplyPaymentPaidVsFailedRace(t *testing.T) {
 		}
 	}
 }
+
+// Metode bayar dari provider disimpan di event karena struk pelanggan membacanya dari sana.
+func TestApplyPaymentStoresMethod(t *testing.T) {
+	pool := testutil.NewDB(t)
+	svc, _ := paySvc(pool)
+	id, _, _ := pendingOrder(t, pool)
+	ref, amount := payRef(t, pool, id)
+	n := notif(ref, amount, payment.StatusPaid)
+	n.Method, n.Raw = "BCA Virtual Account", []byte("bukan json")
+	provider := scan[string](t, pool, `SELECT provider FROM payments WHERE order_id=$1`, id)
+	if _, err := svc.ApplyPayment(ctx, provider, n); err != nil {
+		t.Fatal(err)
+	}
+	if m := scan[string](t, pool, `SELECT data->>'method' FROM order_events WHERE order_id=$1 AND event_type='payment_paid'`, id); m != n.Method {
+		t.Errorf("metode %q", m)
+	}
+}

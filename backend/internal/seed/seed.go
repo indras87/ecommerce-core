@@ -88,11 +88,11 @@ func insertProducts(ctx context.Context, tx pgx.Tx, list []product) error {
 		var pid int64
 		err := tx.QueryRow(ctx, `
 				INSERT INTO products(name, slug, short_description, description, category_id, weight_grams, images)
-				VALUES ($1,$2,$3,$4,(SELECT id FROM categories WHERE slug=$5),$6,$7)
+				SELECT $1,$2,$3,$4,id,$6,$7 FROM categories WHERE slug=$5
 				ON CONFLICT (slug) DO NOTHING RETURNING id`,
 			p.name, p.slug, p.short, p.desc, p.category, p.weight, imgJSON).Scan(&pid)
 		if err == pgx.ErrNoRows {
-			// Produk sudah ada: isi hanya foto yang kosong atau masih gambar sementara, foto dari admin tetap.
+			// Kategorinya sudah dihapus admin (tidak ada yang diisi), atau produk sudah ada: isi hanya foto yang kosong atau masih gambar sementara, foto dari admin tetap.
 			if err := fillPhotos(ctx, tx, p.slug, images); err != nil {
 				return err
 			}

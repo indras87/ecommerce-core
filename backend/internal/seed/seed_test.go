@@ -165,3 +165,57 @@ func TestSeedBersamaan(t *testing.T) {
 		t.Fatalf("banner %d, harus 18", n)
 	}
 }
+
+// Kategori contoh yang sudah dihapus admin tidak boleh menggagalkan seed; produknya dilewati.
+func TestSeedKategoriDihapusAdmin(t *testing.T) {
+	pool := testutil.NewDB(t)
+	if _, err := pool.Exec(context.Background(), `INSERT INTO seed_runs(name) VALUES ('catalog-v1'), ('banners-v1')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(), `INSERT INTO categories(name, slug) VALUES ('Kaos','kaos'), ('Celana','celana'), ('Sepatu','sepatu')`); err != nil {
+		t.Fatal(err)
+	}
+	run(t, pool)
+	if n := scan[int](t, pool, `SELECT count(*) FROM products`); n == 0 {
+		t.Error("produk kategori lain harus tetap dibuat")
+	}
+	if n := scan[int](t, pool, `SELECT count(*) FROM categories`); n != 3 {
+		t.Errorf("kategori yang dihapus muncul lagi: %d", n)
+	}
+}
+
+// Admin menghapus produk contoh sebelum paket banner jalan: banner tetap dibuat dan menuju katalog.
+func TestSeedBannerTanpaProduk(t *testing.T) {
+	pool := testutil.NewDB(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `INSERT INTO seed_runs(name) VALUES ('catalog-v1')`); err != nil {
+		t.Fatal(err)
+	}
+	run(t, pool)
+	if n := scan[int](t, pool, `SELECT count(*) FROM banners WHERE slot='gallery' AND link_url='/products' AND product_id IS NULL`); n == 0 {
+		t.Fatal("banner galeri tanpa produk harus menuju /products")
+	}
+}
+
+func TestSeedGagalTidakSetengahJalan(t *testing.T) {
+	pool := testutil.NewDB(t)
+	total := func() int {
+		return scan[int](t, pool, `SELECT (SELECT count(*) FROM products)+(SELECT count(*) FROM banners)+(SELECT count(*) FROM seed_runs)`)
+	}
+	if _, err := pool.Exec(context.Background(), `ALTER TABLE vouchers ADD CONSTRAINT uji_gagal CHECK (false)`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `ALTER TABLE vouchers DROP CONSTRAINT IF EXISTS uji_gagal`)
+	})
+	if err := Run(context.Background(), pool); err == nil || total() != 0 {
+		t.Fatalf("seed gagal harus error tanpa sisa data: %v, sisa %d", err, total())
+	}
+	if _, err := pool.Exec(context.Background(), `ALTER TABLE vouchers DROP CONSTRAINT uji_gagal`); err != nil {
+		t.Fatal(err)
+	}
+	run(t, pool)
+	if total() == 0 {
+		t.Fatal("seed harus bisa diulang")
+	}
+}

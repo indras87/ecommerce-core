@@ -139,3 +139,24 @@ func TestFakeDirectory(t *testing.T) {
 		t.Errorf("hapus ulang: %v", err)
 	}
 }
+
+func TestClerkDirectoryWithoutPrimaryEmail(t *testing.T) {
+	fakeClerkAPI(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"object":"user","id":"user_1","email_addresses":[{"id":"idn_1","email_address":"satu@example.com"}]}`))
+	})
+	u, err := auth.NewClerkDirectory().Get(context.Background(), "user_1")
+	if err != nil || u.Email != "satu@example.com" || u.Admin {
+		t.Fatalf("%+v %v", u, err)
+	}
+}
+
+func TestClerkDirectoryListError(t *testing.T) {
+	fakeClerkAPI(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(422)
+		_, _ = w.Write([]byte(`{"errors":[{"code":"x"}]}`)) // tanpa pesan sama sekali
+	})
+	var rejected *auth.RejectedError
+	if _, _, err := auth.NewClerkDirectory().List(context.Background(), 10, 0); !errors.As(err, &rejected) || rejected.Error() == "" {
+		t.Fatalf("%v", err)
+	}
+}

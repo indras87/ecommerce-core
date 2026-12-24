@@ -136,3 +136,12 @@ func TestSimulateNext(t *testing.T) {
 		t.Error("balasan non-2xx harus error")
 	}
 }
+
+func TestSimulateNextFailures(t *testing.T) {
+	for name, postURL := range map[string]string{"alamat rusak": ":", "webhook tidak hidup": "http://127.0.0.1:1"} {
+		p := New("rahasia-uji", postURL)
+		if _, err := p.SimulateNext(context.Background(), "TRK1", shipping.StatusShipped); err == nil {
+			t.Errorf("%s: harus error", name)
+		}
+	}
+}

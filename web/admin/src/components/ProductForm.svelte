@@ -9,7 +9,7 @@
 
   let { categories, product }: { categories: Category[]; product?: ProductDetail } = $props();
 
-  const original = product?.variants ?? [];
+  const original = (product?.variants ?? []).map((v) => ({ ...v }));
   let name = $state(product?.name ?? "");
   let shortDescription = $state(product?.shortDescription ?? "");
   let description = $state(product?.description ?? "");
@@ -111,9 +111,14 @@
         for (const r of rows) {
           const old = original.find((o) => o.id === r.id);
           if (r.id !== undefined) {
-            if (old && (old.sku !== r.sku || old.price !== r.price)) await clientApi(`/api/admin/variants/${r.id}`, { method: "PUT", body: { sku: r.sku, price: r.price } });
+            if (!old || (old.sku === r.sku && old.price === r.price)) continue;
+            await clientApi(`/api/admin/variants/${r.id}`, { method: "PUT", body: { sku: r.sku, price: r.price } });
+            Object.assign(old, { sku: r.sku, price: r.price });
           } else {
-            await clientApi(`/api/admin/products/${product.id}/variants`, { body: { sku: r.sku, size: r.size, color: r.color, price: r.price, stock: r.stock } });
+            // Dicatat sebagai tersimpan, supaya simpan ulang setelah gagal di tengah tidak mengirimnya dua kali.
+            const saved = await clientApi<ProductDetail["variants"][number]>(`/api/admin/products/${product.id}/variants`, { body: { sku: r.sku, size: r.size, color: r.color, price: r.price, stock: r.stock } });
+            r.id = saved.id;
+            original.push({ ...saved });
           }
         }
       }
@@ -189,7 +194,7 @@
           <div>
             <p class="mb-2 text-sm font-semibold">{colorLabel(c)}</p>
             {#if images[c]}<img src={sizedImage(images[c], 400)} alt="Foto {colorLabel(c)}" width="168" height="168" class="aspect-square w-full rounded-[0.875rem] bg-nila-100 object-cover" />{:else}<div class="aspect-square w-full rounded-[0.875rem] bg-nila-100"></div>{/if}
-            <label class="btn-ghost mt-2.5 min-h-11 w-full px-3 text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nila-600 has-disabled:opacity-60">{uploading[c] ? "Mengunggah…" : images[c] ? "Ganti foto" : "Unggah foto"}<span class="sr-only"> {colorLabel(c)}</span>
+            <label class="btn-ghost mt-2.5 min-h-11 w-full px-3 text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nila-600 has-disabled:opacity-60">{uploading[c] ? "Mengunggah…" : images[c] ? "Ganti foto" : "Unggah foto"} <span class="sr-only">{colorLabel(c)}</span>
               <input type="file" accept="image/*" disabled={uploading[c]} onchange={(e) => upload(c, e)} class="sr-only" />
             </label>
             {#if fe(`image:${c}`)}<p class="field-error">{fe(`image:${c}`)}</p>{/if}
@@ -227,7 +232,7 @@
                   <input type="number" min="0" bind:value={r.stock} aria-label="Stok {nama}" class="field w-24" />{#if fe(k + "stock")}<p class="field-error">{fe(k + "stock")}</p>{/if}
                 {/if}
               </td>
-              <td class="kanan text-right">{#if r.id !== undefined}<button type="button" onclick={() => removeVariant(r)} class="btn-hapus">Hapus<span class="sr-only"> {nama}</span></button>{/if}</td>
+              <td class="kanan text-right">{#if r.id !== undefined}<button type="button" onclick={() => removeVariant(r)} class="btn-hapus">Hapus <span class="sr-only">{nama}</span></button>{/if}</td>
             </tr>
           {/each}
         </tbody>

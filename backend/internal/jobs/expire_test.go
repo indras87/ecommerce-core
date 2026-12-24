@@ -3,6 +3,7 @@ package jobs_test
 import (
 	"context"
 	"fmt"
+	"maps"
 	"sync"
 	"testing"
 	"time"
@@ -245,5 +246,27 @@ func TestStartStopsOnCancelAndRuns(t *testing.T) {
 	}
 	if stock(t, pool, v) != 10 {
 		t.Errorf("stok %d", stock(t, pool, v))
+	}
+}
+
+// Database gagal di titik mana pun: order yang belum selesai diproses tetap utuh dan putaran berikutnya menyelesaikannya.
+func TestExpireEveryQueryFails(t *testing.T) {
+	pool, _, exp := setup(t)
+	id, v := newOrder(t, pool, 10, 2, "")
+	if _, err := pool.Exec(context.Background(), `UPDATE payments SET expires_at = '2000-01-01' WHERE order_id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	before := testutil.Snapshot(t, pool)
+	var err error
+	testutil.EveryQueryFails(t, pool, func() { _, err = exp.RunOnce(context.Background()) }, func(n int) {
+		if err == nil {
+			t.Errorf("query ke-%d gagal tetapi job melapor sukses", n)
+		}
+		if !maps.Equal(before, testutil.Snapshot(t, pool)) {
+			t.Fatalf("query ke-%d gagal tetapi database berubah", n)
+		}
+	})
+	if err != nil || stock(t, pool, v) != 10 {
+		t.Fatalf("setelah pulih: %v stok=%d", err, stock(t, pool, v))
 	}
 }

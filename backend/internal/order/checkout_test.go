@@ -414,3 +414,60 @@ func TestCheckoutAndCancelLockOrderNoDeadlock(t *testing.T) {
 		t.Errorf("order pending %d, want %d", c, n)
 	}
 }
+
+func TestCheckoutInputErrorCodes(t *testing.T) {
+	pool := testutil.NewDB(t)
+	v := testutil.MakeVariant(t, pool, testutil.VariantOpts{Stock: 5})
+	svc := checkoutSvc(pool, time.Now())
+	item := order.Item{VariantID: v, Quantity: 1}
+	for name, c := range map[string]struct {
+		change func(*order.CheckoutInput)
+		code   string
+	}{
+		"tanpa email":         {func(in *order.CheckoutInput) { in.Email = " " }, "email_required"},
+		"tanpa item":          {func(in *order.CheckoutInput) { in.Items = nil }, "validation_error"},
+		"lebih dari 50 item":  {func(in *order.CheckoutInput) { in.Items = make([]order.Item, 51) }, "validation_error"},
+		"varian nol":          {func(in *order.CheckoutInput) { in.Items = []order.Item{{VariantID: 0, Quantity: 1}} }, "validation_error"},
+		"jumlah nol":          {func(in *order.CheckoutInput) { in.Items = []order.Item{{VariantID: v}} }, "validation_error"},
+		"jumlah 21":           {func(in *order.CheckoutInput) { in.Items = []order.Item{{VariantID: v, Quantity: 21}} }, "validation_error"},
+		"varian dua kali":     {func(in *order.CheckoutInput) { in.Items = []order.Item{item, item} }, "duplicate_variant"},
+		"varian tidak ada":    {func(in *order.CheckoutInput) { in.Items = []order.Item{{VariantID: 9999, Quantity: 1}} }, "variant_not_found"},
+		"tanpa kurir":         {func(in *order.CheckoutInput) { in.Courier = "" }, "validation_error"},
+		"tanpa layanan":       {func(in *order.CheckoutInput) { in.Service = "" }, "validation_error"},
+		"kode pos salah":      {func(in *order.CheckoutInput) { in.Address.PostalCode = "12" }, "validation_error"},
+		"telepon terlalu dek": {func(in *order.CheckoutInput) { in.Address.Phone = "08" }, "validation_error"},
+	} {
+		in := input("u1", "", item)
+		c.change(&in)
+		_, err := svc.Checkout(ctx, in)
+		var ie *order.InputError
+		if !errors.As(err, &ie) || ie.Code != c.code || !strings.Contains(ie.Error(), c.code) {
+			t.Errorf("%s: %v, want %s", name, err, c.code)
+		}
+	}
+	in := input("u1", "", item)
+	in.PaymentProvider = ""
+	if _, err := svc.Checkout(ctx, in); err == nil {
+		t.Error("provider pembayaran kosong harus error")
+	}
+	if n := count(t, pool, `SELECT count(*) FROM orders`); n != 0 {
+		t.Errorf("order tersimpan: %d", n)
+	}
+}
+
+// Total nol tidak bisa dibayar lewat provider, jadi order tidak dibuat dan voucher tidak terpakai.
+func TestCheckoutTotalZeroRejected(t *testing.T) {
+	pool := testutil.NewDB(t)
+	v := testutil.MakeVariant(t, pool, testutil.VariantOpts{Stock: 5, Price: 10000})
+	testutil.MakeVoucher(t, pool, testutil.VoucherOpts{Code: "GRATIS", Type: "fixed", Value: 10000})
+	svc := checkoutSvc(pool, time.Now())
+	svc.Shipping = &shipping.Fake{RatesOut: []shipping.Rate{{Courier: "FAKE", Service: "REG", Price: 0}}}
+	_, err := svc.Checkout(ctx, input("u1", "GRATIS", order.Item{VariantID: v, Quantity: 1}))
+	var ie *order.InputError
+	if !errors.As(err, &ie) || ie.Code != "total_not_payable" {
+		t.Fatalf("%v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM voucher_redemptions`); n != 0 {
+		t.Errorf("voucher terpakai: %d", n)
+	}
+}

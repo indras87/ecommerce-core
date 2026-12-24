@@ -231,3 +231,29 @@ func TestCreateShipmentOnlyOnceAcrossInstances(t *testing.T) {
 		}
 	}
 }
+
+type answerProv struct {
+	shipping.Fake
+	res shipping.Shipment
+}
+
+func (p *answerProv) CreateShipment(context.Context, shipping.ShipmentRequest) (shipping.Shipment, error) {
+	return p.res, nil
+}
+
+// Jawaban provider tanpa resi atau dengan status asing tidak boleh membuat order terkirim.
+func TestCreateShipmentRejectsUnusableAnswer(t *testing.T) {
+	pool := testutil.NewDB(t)
+	id, _ := paidOrder(t, pool, "paid")
+	for name, res := range map[string]shipping.Shipment{
+		"tanpa resi":   {Status: shipping.StatusShipped},
+		"status asing": {TrackingNumber: "TRK1", Status: "aneh"},
+	} {
+		if _, err := newSvc(pool).CreateShipment(ctx, id, &answerProv{res: res}, shipOrigin, "a1"); !errors.Is(err, order.ErrShippingProvider) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if s := scan[string](t, pool, `SELECT status FROM orders WHERE id=$1`, id); s != "paid" || shipmentCount(t, pool, id) != 0 {
+		t.Errorf("order %s, pengiriman %d", s, shipmentCount(t, pool, id))
+	}
+}
