@@ -150,7 +150,7 @@ func (s *Service) adminTransition(ctx context.Context, id int64, to, event, admi
 
 // Approve menyetujui retur requested; catatan opsional (maks 500 karakter).
 func (s *Service) Approve(ctx context.Context, id int64, note, adminID string) error {
-	note, err := cleanText("note", note, 0, 500)
+	note, err := order.CleanText("note", note, 0, 500)
 	if err != nil {
 		return err
 	}
@@ -163,7 +163,7 @@ func (s *Service) Approve(ctx context.Context, id int64, note, adminID string) e
 
 // Reject menolak retur requested; catatan wajib (3–500 karakter).
 func (s *Service) Reject(ctx context.Context, id int64, note, adminID string) error {
-	note, err := cleanText("note", note, 3, 500)
+	note, err := order.CleanText("note", note, 3, 500)
 	if err != nil {
 		return err
 	}

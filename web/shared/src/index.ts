@@ -5,3 +5,4 @@ export * from "./cloudinary";
 export * from "./banners";
 export * from "./labels";
 export * from "./image";
+export * from "./rating";

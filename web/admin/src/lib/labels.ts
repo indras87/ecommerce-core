@@ -72,6 +72,12 @@ export function voucherSummary(v: Pick<VoucherAdmin, "type" | "value" | "maxDisc
   return v.maxDiscount ? `${base}, maksimal ${formatRupiah(v.maxDiscount)}` : base;
 }
 
+/** Saringan daftar ulasan; sama dengan adminFilters di backend/internal/review. */
+export const reviewFilterLabel = label({ unreplied: "Belum dibalas", low: "Bintang 1–2", hidden: "Disembunyikan" });
+
+export const reviewStatus = (r: { hidden: boolean; replied: boolean }): { label: string; tone: string } =>
+  r.hidden ? { label: "Disembunyikan", tone: "badge-bad" } : r.replied ? { label: "Dibalas", tone: "badge-ok" } : { label: "Belum dibalas", tone: "badge-warn" };
+
 export const returnStatusMessage = label({
   requested: "Pengajuan sedang ditinjau admin.",
   approved: "Silakan kirim barang dan isi nomor resi.",

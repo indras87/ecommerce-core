@@ -1,0 +1,15 @@
+---
+import { STAR_PATH } from "@core/shared";
+
+interface Props {
+  rating: number;
+  size?: number;
+}
+const { rating, size = 20 } = Astro.props;
+---
+
+<span class="inline-flex gap-0.5 text-nila-900" role="img" aria-label={`${rating} dari 5 bintang`}>
+  {[1, 2, 3, 4, 5].map((n) => (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" class={n <= rating ? "fill-kunyit-400" : "fill-white"} stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d={STAR_PATH} /></svg>
+  ))}
+</span>

@@ -1,0 +1,77 @@
+---
+import { ApiError, variantLabel, type AdminReviewItem, type Page } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import StatusTabs from "../../components/StatusTabs.astro";
+import Stars from "../../components/Stars.astro";
+import Thumb from "../../components/Thumb.astro";
+import Pagination from "../../components/Pagination.astro";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { formatDate, reviewFilterLabel, reviewStatus } from "../../lib/labels";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 20;
+const statuses = ["unreplied", "low", "hidden"];
+const params = Astro.url.searchParams;
+const status = statuses.includes(params.get("status") ?? "") ? (params.get("status") as string) : "";
+const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE) });
+if (status) q.set("filter", status);
+
+let reviews: Page<AdminReviewItem> = { items: [], total: 0 };
+let error = "";
+try {
+  reviews = await serverApi<Page<AdminReviewItem>>(Astro.locals, `/api/admin/reviews?${q}`);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat ulasan. Coba lagi nanti.";
+}
+
+const filterQuery = new URLSearchParams();
+if (status) filterQuery.set("status", status);
+---
+
+<AdminLayout title="Ulasan">
+  <div class="kaca flex rounded-3xl p-3 xl:rounded-[2.1rem] xl:p-2.5">
+    <StatusTabs path="/reviews" statuses={statuses} current={status} label={reviewFilterLabel} />
+  </div>
+
+  {error && <p class="alert-error">{error}</p>}
+  {
+    !error && (
+      <section class="panel isi">
+        {reviews.items.length === 0 ? <p class="muted py-12 text-center">{status ? "Tidak ada ulasan untuk saringan ini." : "Belum ada ulasan dari pembeli."}</p> : (
+          <table class="table-clean">
+            <thead>
+              <tr><th>Produk</th><th>Ulasan</th><th>Pembeli</th><th>Status</th><th><span class="sr-only">Tindakan</span></th></tr>
+            </thead>
+            <tbody>
+              {reviews.items.map((r) => {
+                const s = reviewStatus(r);
+                return (
+                  <tr>
+                    <td class="kiri">
+                      <div class="flex items-center gap-3.5"><Thumb src={r.image} size="h-14 w-11" /><div><p class="font-semibold">{r.productName}</p><p class="text-sm text-mist">{variantLabel(r)}</p></div></div>
+                    </td>
+                    <td class="penuh space-y-1 max-md:mt-2 max-md:text-left! md:w-[45%]">
+                      <Stars rating={r.rating} />
+                      <p class:list={["line-clamp-2 [overflow-wrap:anywhere]", !r.body && "text-mist"]}>{r.body || "Hanya bintang, tanpa tulisan."}</p>
+                      {r.photoCount > 0 && <p class="text-sm font-semibold text-nila-700">{r.photoCount} foto</p>}
+                    </td>
+                    <td class="kiri redup"><p>{r.author}</p><p class="text-sm whitespace-nowrap text-mist">{formatDate(r.createdAt)}</p></td>
+                    <td class="kanan row-start-1"><span class={`badge ${s.tone}`}>{s.label}</span></td>
+                    <td class="kanan text-right"><a href={`/reviews/${r.id}`} class="btn-ubah tautan-baris max-md:min-h-0">Detail<span class="sr-only"> ulasan {r.author} untuk {r.productName}</span></a></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        <Pagination page={page} total={reviews.total} pageSize={PAGE_SIZE} path="/reviews" query={filterQuery} />
+      </section>
+    )
+  }
+</AdminLayout>

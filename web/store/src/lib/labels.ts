@@ -52,6 +52,8 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 }
 
+export const formatDate = (iso: string): string => new Date(iso).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" });
+
 export const returnStatusMessage = label({
   requested: "Pengajuan sedang ditinjau admin.",
   approved: "Silakan kirim barang dan isi nomor resi.",

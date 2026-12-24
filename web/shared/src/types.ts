@@ -72,6 +72,8 @@ export interface ProductDetail {
   minPrice: number | null;
   maxPrice: number | null;
   variants: Variant[];
+  /** Hanya dari API publik. */
+  reviews?: ReviewSummary;
   createdAt: string;
 }
 
@@ -139,11 +141,75 @@ export interface OrderSummary {
   status: OrderStatus;
   total: number;
   itemCount: number;
+  /** Barang yang sudah diterima dan belum diulas. */
+  toReview: number;
   createdAt: string;
+}
+
+/** Ulasan pembeli untuk satu barang pesanannya. */
+export interface OwnReview {
+  rating: number;
+  body: string;
+  photoUrls: string[];
+  /** Disembunyikan toko dari halaman produk. */
+  hidden: boolean;
+}
+
+export interface ProductReview {
+  id: number;
+  author: string;
+  rating: number;
+  body: string;
+  photoUrls: string[];
+  size: string;
+  color: string;
+  reply: string;
+  createdAt: string;
+}
+
+export interface ReviewSummary {
+  /** Satu angka di belakang koma; 0 bila belum ada ulasan. */
+  average: number;
+  count: number;
+  /** stars[0] = jumlah bintang 1. */
+  stars: number[];
+  photos: string[];
+  photoCount: number;
+}
+
+export interface AdminReviewItem {
+  id: number;
+  author: string;
+  rating: number;
+  body: string;
+  photoCount: number;
+  replied: boolean;
+  hidden: boolean;
+  productName: string;
+  size: string;
+  color: string;
+  image: string;
+  createdAt: string;
+}
+
+export interface AdminReviewDetail extends ProductReview {
+  hidden: boolean;
+  /** Pembeli mengubahnya setelah disembunyikan. */
+  editedWhileHidden: boolean;
+  orderId: number;
+  customerEmail: string;
+  productName: string;
+  image: string;
+  /** null bila produknya sudah dihapus. */
+  product: ReviewSummary | null;
 }
 
 export interface OrderItem {
   id: number;
+  productId: number | null;
+  review: OwnReview | null;
+  /** Boleh diulas atau diubah ulasannya sekarang. */
+  reviewable: boolean;
   name: string;
   sku: string;
   size: string;
@@ -188,6 +254,8 @@ export interface OrderView {
   events: OrderEvent[];
   returnEligible: boolean;
   returnDeadline: string | null;
+  /** Nama yang tampil di ulasan, misalnya "Rani P.". */
+  reviewerName: string;
 }
 
 export interface AdminOrderView extends Omit<OrderView, "payment"> {

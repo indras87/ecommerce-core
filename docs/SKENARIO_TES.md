@@ -196,6 +196,23 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | Grafik | Angka grafik sama dengan tabel untuk pembaca layar | `admin/src/components/catalog.test.ts` |
 | Letak banner | Daftar dan kolom wajib sama persis antara admin dan backend | `shared/src/catalog.test.ts` |
 
+## 13. Ulasan pembeli
+
+| API atau bagian | Skenario | Tes |
+| --- | --- | --- |
+| `PUT /api/orders/{id}/reviews` | Alur lengkap: kirim, tampil di produk, dibalas, disembunyikan, diubah, ditampilkan lagi | `TestReviewFullFlow` |
+| | Bintang 0 atau 6, tulisan 1001 karakter, 4 foto, foto dari luar Cloudinary, barang ganda atau dari order lain, order milik orang lain | `TestReviewSubmitErrors` |
+| | Order yang belum diterima, dibatalkan, atau direfund ditolak | `TestReviewSubmitErrors` |
+| | Dikirim bersamaan: tetap satu ulasan per barang | `TestReviewConcurrentSubmitKeepsOne` |
+| | Produk sudah dihapus: ulasan lama masih bisa diubah, ulasan baru ditolak | `TestReviewProductDeleted` |
+| `GET /api/products/{id}/reviews` | Saringan foto dan bintang, halaman, rata-rata tanpa ulasan tersembunyi, produk tanpa ulasan | `TestReviewListPublic` |
+| `GET /api/admin/reviews`, `PUT .../{id}/reply` | Saringan belum dibalas, bintang 1–2, disembunyikan; balasan terlalu panjang; hapus balasan | `TestReviewListPublic` |
+| Email ajakan | Sekali saja saat barang diterima; tidak dikirim bila semua produknya sudah dihapus | `TestDeliveredSendsReviewInviteOnce`, `TestReviewInvite` |
+| Nama pembeli | Disingkat ("Rani P."), kosong menjadi "Pembeli" | `TestReviewerName` |
+| Store: formulir | Tanpa bintang, beberapa barang, ubah, tersembunyi, ditolak server, koneksi putus, klik dua kali, foto belum selesai | `store/src/components/review.test.ts` |
+| Store: halaman produk | Belum ada ulasan, saringan, muat lagi, gagal lalu coba lagi, jawaban terlambat, foto diperbesar | `store/src/components/review.test.ts` |
+| Admin | Balas, ubah, hapus balasan; sembunyikan dengan konfirmasi; tampilkan lagi; gagal | `admin/src/components/review.test.ts` |
+
 ## Belum dijangkau tes otomatis
 
 Bagian ini masih diperiksa manual lewat [MANUAL_CHECKS.md](plan/MANUAL_CHECKS.md):

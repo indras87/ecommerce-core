@@ -21,6 +21,7 @@ import (
 	"ecommerce-core/backend/internal/payment"
 	"ecommerce-core/backend/internal/refund"
 	"ecommerce-core/backend/internal/returns"
+	"ecommerce-core/backend/internal/review"
 	"ecommerce-core/backend/internal/shipping"
 )
 
@@ -41,7 +42,9 @@ type Deps struct {
 	Orders            *order.Service
 	Refunds           *refund.Service
 	Returns           *returns.Service
-	Users             auth.Directory
+	// CloudinaryCloud membatasi foto ulasan ke akun Cloudinary toko ini.
+	CloudinaryCloud string
+	Users           auth.Directory
 	// ClerkWebhook memverifikasi webhook Clerk; nil berarti rute /webhooks/clerk tidak dipasang.
 	ClerkWebhook *svix.Webhook
 	Mailer       mail.Mailer
@@ -71,7 +74,8 @@ func NewRouter(deps Deps) http.Handler {
 	svc := catalog.NewService(deps.Pool)
 	categories := &categoryHandler{svc: svc}
 	products := &productAdminHandler{svc: svc}
-	publicProducts := &productPublicHandler{svc: svc}
+	reviews := &reviewHandler{svc: &review.Service{Pool: deps.Pool, CloudinaryCloud: deps.CloudinaryCloud}}
+	publicProducts := &productPublicHandler{svc: svc, reviews: reviews.svc}
 	cart := &cartHandler{svc: svc}
 	inv := &inventoryAdminHandler{pool: deps.Pool, q: gen.New(deps.Pool), threshold: deps.LowStockThreshold}
 	vouchers := &voucherHandler{q: gen.New(deps.Pool), svc: svc}
@@ -107,6 +111,7 @@ func NewRouter(deps Deps) http.Handler {
 		r.Get("/categories", categories.list)
 		r.Get("/products", publicProducts.list)
 		r.Get("/products/{id}", publicProducts.get)
+		r.Get("/products/{id}/reviews", reviews.list)
 		r.Get("/banners", banners.list(true))
 		r.Post("/cart/validate", cart.validate)
 		r.With(RequireUser(deps.Verifier)).Post("/vouchers/check", vouchers.check)
@@ -116,6 +121,7 @@ func NewRouter(deps Deps) http.Handler {
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}", userOrders.get)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}/payment", userOrders.payment)
 		r.With(RequireUser(deps.Verifier)).Post("/orders/{id}/returns", userReturns.submit)
+		r.With(RequireUser(deps.Verifier)).Put("/orders/{id}/reviews", reviews.submit)
 		r.With(RequireUser(deps.Verifier)).Get("/returns", userReturns.list)
 		r.With(RequireUser(deps.Verifier)).Get("/returns/{id}", userReturns.get)
 		r.With(RequireUser(deps.Verifier)).Post("/returns/{id}/cancel", userReturns.cancel)
@@ -163,6 +169,11 @@ func NewRouter(deps Deps) http.Handler {
 			r.Post("/returns/{id}/reject", adminReturns.reject())
 			r.Post("/returns/{id}/receive", adminReturns.receive)
 			r.Post("/returns/{id}/refund", adminReturns.refund)
+			r.Get("/reviews", reviews.listAdmin)
+			r.Get("/reviews/{id}", reviews.getAdmin)
+			r.Put("/reviews/{id}/reply", reviews.reply)
+			r.Post("/reviews/{id}/hide", reviews.setHidden(true))
+			r.Post("/reviews/{id}/show", reviews.setHidden(false))
 			r.Post("/orders/{id}/refunds", refunds.create)
 			r.Post("/orders/{id}/cancel-refund", refunds.cancel)
 			if deps.ShippingSimulator != nil {

@@ -44,7 +44,7 @@ func newReturnsEnv(t *testing.T) *returnsEnv {
 		"admin": {UserID: "a1", Admin: true},
 	}
 	e.h = NewRouter(Deps{Pool: pool, Verifier: verifier, Orders: orders, Refunds: refunds, Payment: e.pay, Mailer: e.mail,
-		Returns: returns.NewService(pool, clock, e.mail, 7, "demo", refunds)})
+		CloudinaryCloud: "demo", Returns: returns.NewService(pool, clock, e.mail, 7, "demo", refunds)})
 	return e
 }
 

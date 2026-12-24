@@ -111,6 +111,7 @@ func run() error {
 	origin := shipping.Origin{City: cfg.StoreOriginCity, PostalCode: cfg.StoreOriginPostalCode}
 	orders := order.NewService(pool, time.Now, cfg.PaymentTTL)
 	orders.Shipping, orders.Origin, orders.Mailer, orders.ReturnWindowDays = shipProv, origin, mailer, cfg.ReturnWindowDays
+	orders.StoreURL = cfg.StoreURL
 
 	refunds := refund.NewService(pool, payProv, mailer)
 	returnSvc := returns.NewService(pool, time.Now, mailer, cfg.ReturnWindowDays, cfg.CloudinaryCloudName, refunds)
@@ -126,7 +127,7 @@ func run() error {
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
 			Shipping: shipProv, ShippingSimulator: shipSim, StoreOrigin: origin,
-			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Refunds: refunds, Returns: returnSvc, Users: auth.NewClerkDirectory(), ClerkWebhook: clerkHook, Mailer: mailer}),
+			Payment: payProv, PaymentPages: payPages, StoreURL: cfg.StoreURL, Orders: orders, Refunds: refunds, Returns: returnSvc, CloudinaryCloud: cfg.CloudinaryCloudName, Users: auth.NewClerkDirectory(), ClerkWebhook: clerkHook, Mailer: mailer}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)

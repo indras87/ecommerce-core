@@ -162,11 +162,11 @@ var trackingRe = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 
 // ShipBack mengisi kurir dan resi pengiriman balik pada retur approved.
 func (s *Service) ShipBack(ctx context.Context, userID string, id int64, courier, tracking string) error {
-	courier, err := cleanText("courier", courier, 2, 50)
+	courier, err := order.CleanText("courier", courier, 2, 50)
 	if err != nil {
 		return err
 	}
-	tracking, err = cleanText("trackingNumber", tracking, 3, 50)
+	tracking, err = order.CleanText("trackingNumber", tracking, 3, 50)
 	if err != nil {
 		return err
 	}

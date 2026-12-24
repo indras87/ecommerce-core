@@ -129,6 +129,20 @@ type Product struct {
 	Photos           []byte
 }
 
+type ProductReview struct {
+	ID          int64
+	OrderItemID int64
+	ProductID   pgtype.Int8
+	AuthorName  string
+	Rating      int16
+	Body        string
+	PhotoUrls   []string
+	Reply       string
+	HiddenAt    pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+}
+
 type ProductVariant struct {
 	ID        int64
 	ProductID int64

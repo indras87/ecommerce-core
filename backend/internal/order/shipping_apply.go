@@ -3,12 +3,15 @@ package order
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"ecommerce-core/backend/internal/db"
 	"ecommerce-core/backend/internal/db/gen"
+	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/shipping"
 )
 
@@ -25,6 +28,7 @@ func (s *Service) ApplyShipping(ctx context.Context, provider string, n shipping
 		return Ignored, ErrInvalidShippingNotification
 	}
 	out := Ignored
+	var invite *mail.Message
 	err := db.WithTx(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := gen.New(tx)
 		// Baca tanpa lock hanya untuk mengetahui id; status dibaca ulang setelah lock.
@@ -64,6 +68,9 @@ func (s *Service) ApplyShipping(ctx context.Context, provider string, n shipping
 			if err := q.SetOrderDelivered(ctx, gen.SetOrderDeliveredParams{ID: o.ID, DeliveredAt: pgtype.Timestamptz{Time: s.Clock(), Valid: true}}); err != nil {
 				return err
 			}
+			if invite, err = s.reviewInvite(ctx, q, o); err != nil {
+				return err
+			}
 			return AddEvent(ctx, q, o.ID, EventOrderDelivered, data)
 		}
 		return nil // pending/shipped: hanya status shipment yang maju
@@ -71,5 +78,33 @@ func (s *Service) ApplyShipping(ctx context.Context, provider string, n shipping
 	if err != nil {
 		return Ignored, err
 	}
+	if invite != nil {
+		s.sendMail(ctx, *invite)
+	}
 	return out, nil
+}
+
+// reviewInvite menyusun email ajakan memberi ulasan; nil bila tidak ada barang yang bisa diulas. Order hanya
+// sekali menjadi delivered, jadi email ini juga hanya terkirim sekali.
+func (s *Service) reviewInvite(ctx context.Context, q *gen.Queries, o gen.Order) (*mail.Message, error) {
+	rows, err := q.ListOrderItemReviews(ctx, o.ID)
+	if err != nil {
+		return nil, err
+	}
+	items, err := q.ListOrderItems(ctx, o.ID)
+	if err != nil {
+		return nil, err
+	}
+	var list []mail.ReviewItem
+	for i, it := range items {
+		if rows[i].ProductID != 0 {
+			list = append(list, mail.ReviewItem{Name: it.ProductName, Size: strings.ToUpper(it.Size), Image: it.ImageUrl})
+		}
+	}
+	if len(list) == 0 {
+		return nil, nil
+	}
+	name, _, _ := strings.Cut(strings.TrimSpace(o.CustomerName), " ")
+	m := mail.ReviewInvite(o.CustomerEmail, name, o.ID, list, fmt.Sprintf("%s/orders/%d/review", s.StoreURL, o.ID))
+	return &m, nil
 }

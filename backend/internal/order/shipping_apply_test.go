@@ -2,6 +2,8 @@ package order_test
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -9,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/shipping"
 	"ecommerce-core/backend/internal/testutil"
@@ -187,6 +190,42 @@ func TestShippingConcurrentDeliveredOnce(t *testing.T) {
 			scan[string](t, pool, `SELECT status FROM orders WHERE id=$1`, id) != "delivered" ||
 			scan[string](t, pool, `SELECT status FROM shipments WHERE order_id=$1`, id) != "delivered" {
 			t.Fatalf("putaran %d: delivered applied %d, event %d", r, applied.Load(), eventCount(t, pool, id, "order_delivered"))
+		}
+	}
+}
+
+// Email ajakan ulasan terkirim tepat sekali, saat barang diterima.
+func TestDeliveredSendsReviewInviteOnce(t *testing.T) {
+	pool := testutil.NewDB(t)
+	svc, m := shipSvc(pool), &mail.Fake{}
+	svc.Mailer, svc.StoreURL = m, "http://toko.test"
+	id := shippedOrder(t, pool, "TRK1")
+	for _, st := range []shipping.Status{shipping.StatusInTransit, shipping.StatusDelivered, shipping.StatusDelivered} {
+		if _, err := svc.ApplyShipping(ctx, "dummy", shipNotif("TRK1", st)); err != nil {
+			t.Fatal(err)
+		}
+		if st == shipping.StatusInTransit && len(m.Messages()) != 0 {
+			t.Fatal("email terkirim sebelum barang diterima")
+		}
+	}
+	if n := len(m.Messages()); n != 1 || !strings.Contains(m.Messages()[0].HTML, fmt.Sprintf("http://toko.test/orders/%d/review", id)) {
+		t.Fatalf("email: %d", n)
+	}
+
+	// Semua produknya sudah dihapus: tidak ada yang bisa diulas, jadi tidak ada email.
+	shippedOrder(t, pool, "TRK2")
+	if _, err := pool.Exec(ctx, `DELETE FROM products`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ApplyShipping(ctx, "dummy", shipNotif("TRK2", shipping.StatusDelivered)); err != nil || len(m.Messages()) != 1 {
+		t.Fatalf("%v email=%d", err, len(m.Messages()))
+	}
+}
+
+func TestReviewerName(t *testing.T) {
+	for in, want := range map[string]string{"": "Pembeli", "  ": "Pembeli", "Rani": "Rani", "Rani Putri": "Rani P.", " budi  dwi santoso ": "budi S.", "Édith élan": "Édith É."} {
+		if got := order.ReviewerName(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
 }

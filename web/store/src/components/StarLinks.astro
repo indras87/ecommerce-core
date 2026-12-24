@@ -1,0 +1,32 @@
+---
+import { STAR_PATH } from "@core/shared";
+
+// Lima bintang kosong; tiap bintang membuka formulir ulasan dengan nilai itu sudah terpilih.
+interface Props {
+  href: string;
+  name: string;
+}
+const { href, name } = Astro.props;
+---
+
+<div class="bintang -ml-1 flex">
+  {[1, 2, 3, 4, 5].map((n) => (
+    <a href={`${href}&rating=${n}`} aria-label={`Beri ${n} bintang untuk ${name}`} class="flex h-11 w-9 items-center justify-center md:w-8">
+      <svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d={STAR_PATH} /></svg>
+    </a>
+  ))}
+</div>
+
+<style>
+  .bintang a {
+    color: var(--color-nila-900);
+  }
+  .bintang svg {
+    fill: #fff;
+    transition: fill 200ms ease-out;
+  }
+  .bintang a:is(:hover, :focus-visible) svg,
+  .bintang a:has(~ a:is(:hover, :focus-visible)) svg {
+    fill: var(--color-kunyit-400);
+  }
+</style>

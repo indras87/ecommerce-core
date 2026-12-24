@@ -1,8 +1,9 @@
 ---
-import { ApiError, type Page, type ProductDetail, type ProductSummary } from "@core/shared";
+import { ApiError, type Page, type ProductDetail, type ProductReview, type ProductSummary } from "@core/shared";
 import Layout from "../../layouts/Layout.astro";
 import ProductGallery from "../../components/ProductGallery.svelte";
 import Empty from "../../components/Empty.astro";
+import ProductReviews from "../../components/ProductReviews.svelte";
 import ProductGrid from "../../components/ProductGrid.astro";
 import { serverApi } from "../../lib/api";
 import { categoryHref, getCategories } from "../../lib/categories";
@@ -24,6 +25,8 @@ if (error) Astro.response.status = 502;
 
 const category = product && (await getCategories(Astro.locals)).find((c) => c.slug === product.categorySlug);
 // Produk lain hanya pelengkap: gagal dimuat berarti bagian ini tidak tampil.
+const REVIEWS = 4;
+const reviews = product?.reviews?.count ? serverApi<Page<ProductReview>>(Astro.locals, `/api/products/${product.id}/reviews?limit=${REVIEWS}`).catch(() => null) : { items: [], total: 0 };
 const others = product
   ? await serverApi<Page<ProductSummary>>(Astro.locals, "/api/products?limit=4&sort=newest").then(
       (r) => r.items.filter((p) => p.id !== product.id).slice(0, 3),
@@ -45,6 +48,9 @@ const others = product
           </ol>
         </nav>
         <ProductGallery product={product} client:load />
+        {product.reviews && (
+          <div class="mt-14 md:mt-24"><ProductReviews productId={product.id} summary={product.reviews} initial={await reviews} pageSize={REVIEWS} client:visible /></div>
+        )}
         {others.length > 0 && (
           <section class="mt-14 md:mt-24">
             <h2 class="mb-5 text-[1.75rem] font-extrabold md:mb-7 md:text-[2.125rem]">Produk lain</h2>

@@ -16,14 +16,26 @@ import (
 )
 
 type ViewItem struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	SKU      string `json:"sku"`
-	Size     string `json:"size"`
-	Color    string `json:"color"`
-	Image    string `json:"image"`
-	Price    int64  `json:"price"`
-	Quantity int32  `json:"quantity"`
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	SKU       string `json:"sku"`
+	Size      string `json:"size"`
+	Color     string `json:"color"`
+	Image     string `json:"image"`
+	Price     int64  `json:"price"`
+	Quantity  int32  `json:"quantity"`
+	ProductID *int64 `json:"productId"` // nil: produknya sudah dihapus
+	// Review nil: belum diulas. Reviewable: boleh diberi ulasan atau diubah sekarang.
+	Review     *ViewReview `json:"review"`
+	Reviewable bool        `json:"reviewable"`
+}
+
+// ViewReview adalah ulasan pembeli sendiri; Hidden berarti disembunyikan toko.
+type ViewReview struct {
+	Rating    int32    `json:"rating"`
+	Body      string   `json:"body"`
+	PhotoURLs []string `json:"photoUrls"`
+	Hidden    bool     `json:"hidden"`
 }
 
 type ViewAddress struct {
@@ -92,6 +104,7 @@ type View struct {
 	Events           []ViewEvent   `json:"events"`
 	ReturnEligible   bool          `json:"returnEligible"`
 	ReturnDeadline   *time.Time    `json:"returnDeadline"`
+	ReviewerName     string        `json:"reviewerName"` // nama yang tampil di ulasan
 }
 
 // Summary adalah satu baris daftar order pelanggan.
@@ -100,6 +113,7 @@ type Summary struct {
 	Status    string    `json:"status"`
 	Total     int64     `json:"total"`
 	ItemCount int64     `json:"itemCount"`
+	ToReview  int64     `json:"toReview"` // barang yang sudah diterima dan belum diulas
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -153,7 +167,7 @@ func (s *Service) ListUserOrders(ctx context.Context, userID string, limit, offs
 	}
 	out := make([]Summary, len(rows))
 	for i, r := range rows {
-		out[i] = Summary{ID: r.ID, Status: r.Status, Total: r.Total, ItemCount: r.ItemCount, CreatedAt: utc(r.CreatedAt)}
+		out[i] = Summary{ID: r.ID, Status: r.Status, Total: r.Total, ItemCount: r.ItemCount, ToReview: r.ToReview, CreatedAt: utc(r.CreatedAt)}
 	}
 	return out, total, nil
 }
@@ -318,15 +332,29 @@ func (s *Service) buildView(ctx context.Context, q *gen.Queries, o gen.Order) (*
 		ID: o.ID, Status: o.Status, CreatedAt: utc(o.CreatedAt), DeliveredAt: utcPtr(o.DeliveredAt),
 		Subtotal: o.Subtotal, ItemDiscount: o.ItemDiscount, ShippingCost: o.ShippingCost, ShippingDiscount: o.ShippingDiscount,
 		Total: o.Total, RefundedAmount: o.RefundedAmount, VoucherCode: textPtr(o.VoucherCode),
-		Address: ViewAddress{o.RecipientName, o.Phone, o.Address, o.District, o.City, o.Province, o.PostalCode},
-		Items:   []ViewItem{}, Refunds: []ViewRefund{}, Returns: []ViewReturn{}, Events: []ViewEvent{},
+		Address:      ViewAddress{o.RecipientName, o.Phone, o.Address, o.District, o.City, o.Province, o.PostalCode},
+		ReviewerName: ReviewerName(o.CustomerName),
+		Items:        []ViewItem{}, Refunds: []ViewRefund{}, Returns: []ViewReturn{}, Events: []ViewEvent{},
 	}
 	items, err := q.ListOrderItems(ctx, o.ID)
 	if err != nil {
 		return nil, err
 	}
-	for _, it := range items {
-		v.Items = append(v.Items, ViewItem{ID: it.ID, Name: it.ProductName, SKU: it.Sku, Size: it.Size, Color: it.Color, Image: it.ImageUrl, Price: it.UnitPrice, Quantity: it.Quantity})
+	reviews, err := q.ListOrderItemReviews(ctx, o.ID)
+	if err != nil {
+		return nil, err
+	}
+	for i, it := range items {
+		vi := ViewItem{ID: it.ID, Name: it.ProductName, SKU: it.Sku, Size: it.Size, Color: it.Color, Image: it.ImageUrl, Price: it.UnitPrice, Quantity: it.Quantity}
+		r := reviews[i] // kedua query urut id barang yang sama, dalam satu snapshot
+		if r.Rating > 0 {
+			vi.Review = &ViewReview{Rating: r.Rating, Body: r.Body, PhotoURLs: r.PhotoUrls, Hidden: r.Hidden}
+		}
+		if r.ProductID != 0 {
+			vi.ProductID = &r.ProductID
+		}
+		vi.Reviewable = Status(o.Status) == Delivered && (r.ProductID != 0 || r.Rating > 0)
+		v.Items = append(v.Items, vi)
 	}
 	shipments, err := q.ListShipmentByOrder(ctx, o.ID)
 	if err != nil {

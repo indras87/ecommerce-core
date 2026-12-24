@@ -107,6 +107,7 @@ Test backend memakai database terpisah (`TEST_DATABASE_URL`, nama harus berakhir
 - Pembayaran dan pengiriman lewat interface provider (bawaan: `dummy`), dengan webhook bertanda tangan.
 - Refund sebagian atau penuh dengan restock opsional, pembatalan & refund.
 - Retur oleh pelanggan (foto, resi pengiriman balik), review admin, penerimaan dengan restock, refund pro-rata.
+- Ulasan pembeli per barang setelah pesanan diterima (bintang, cerita, foto), dengan email ajakan; admin membalas atau menyembunyikan.
 - Email transaksional lewat SMTP; webhook Clerk untuk email selamat datang.
 - Dashboard admin: grafik order 6 bulan, order dan produk, stok, voucher, retur, user.
 
@@ -158,7 +159,7 @@ Semua nilai contoh ada di `.env.example` masing-masing folder.
 | `LOW_STOCK_THRESHOLD` | opsional | `5` | batas stok menipis |
 | `RETURN_WINDOW_DAYS` | opsional | `7` | batas hari pengajuan retur |
 | `SEED_ON_START` | opsional | `false` | isi data contoh sekali saat API mulai; jangan `true` di toko sungguhan |
-| `CLOUDINARY_CLOUD_NAME` | wajib | `demo` | validasi URL foto retur |
+| `CLOUDINARY_CLOUD_NAME` | wajib | `demo` | validasi URL foto retur dan ulasan |
 
 ### Store (`web/store/.env`)
 
@@ -170,7 +171,7 @@ Semua nilai contoh ada di `.env.example` masing-masing folder.
 | `PUBLIC_CLERK_SIGN_UP_URL` | opsional | `/sign-up` | halaman daftar |
 | `API_URL` | wajib | `http://localhost:8080` | URL backend dari server Astro |
 | `PUBLIC_API_URL` | wajib | `http://localhost:8080` | URL backend dari browser |
-| `PUBLIC_CLOUDINARY_CLOUD_NAME` | wajib | `demo` | unggah foto retur |
+| `PUBLIC_CLOUDINARY_CLOUD_NAME` | wajib | `demo` | unggah foto retur dan ulasan |
 | `PUBLIC_CLOUDINARY_UPLOAD_PRESET` | wajib | `ecommerce_unsigned` | preset unsigned |
 
 ### Admin (`web/admin/.env`)

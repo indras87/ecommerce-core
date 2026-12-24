@@ -1,0 +1,49 @@
+---
+import { ApiError, type OrderView } from "@core/shared";
+import Layout from "../../../layouts/Layout.astro";
+import Empty from "../../../components/Empty.astro";
+import ReviewForm from "../../../components/ReviewForm.svelte";
+import { serverApi } from "../../../lib/api";
+import { requireUser } from "../../../lib/auth";
+
+const denied = requireUser(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+let order: OrderView | null = null;
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    order = await serverApi<OrderView>(Astro.locals, `/api/orders/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else {
+      error = e instanceof ApiError ? e.message : "Gagal memuat pesanan. Coba lagi nanti.";
+      Astro.response.status = 502;
+    }
+  }
+} else {
+  Astro.response.status = 404;
+}
+const items = order?.items.filter((i) => i.reviewable).map(({ id, productId, name, size, color, image, review }) => ({ id, productId, name, size, color, image, review })) ?? [];
+
+// Bintang yang disentuh di halaman pesanan; barang itu tampil paling atas.
+const picked = Number(Astro.url.searchParams.get("item"));
+const rating = Number(Astro.url.searchParams.get("rating"));
+items.sort((a, b) => Number(b.id === picked) - Number(a.id === picked));
+const preset = items[0]?.id === picked && Number.isInteger(rating) && rating >= 1 && rating <= 5 ? { item: picked, rating } : undefined;
+---
+
+<Layout title="Beri ulasan">
+  {
+    order && items.length > 0 ? (
+      <ReviewForm orderId={order.id} items={items} reviewerName={order.reviewerName} preset={preset} client:load />
+    ) : order ? (
+      <Empty title="Pesanan ini belum bisa diulas" text="Ulasan bisa ditulis setelah barangnya Anda terima." href={`/orders/${order.id}`} label="Kembali ke pesanan" />
+    ) : error ? (
+      <p class="alert-error">{error}</p>
+    ) : (
+      <Empty title="Pesanan tidak ditemukan" href="/orders" label="Pesanan saya" />
+    )
+  }
+</Layout>

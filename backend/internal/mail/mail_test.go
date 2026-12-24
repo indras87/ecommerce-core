@@ -282,3 +282,18 @@ func TestWelcomeWithoutName(t *testing.T) {
 		t.Errorf("sapaan bawaan tidak ada: %s", m.HTML)
 	}
 }
+
+func TestReviewInvite(t *testing.T) {
+	m := ReviewInvite("rani@x.id", "Rani", 7, []ReviewItem{{"Kaos <b>Polos</b>", "L", "https://img.test/a.jpg"}, {"Topi", "ALL", ""}}, "http://toko.test/orders/7/review")
+	if m.To != "rani@x.id" || !strings.Contains(m.Subject, "#7") {
+		t.Errorf("%q %q", m.To, m.Subject)
+	}
+	for _, want := range []string{"Bagaimana barangnya, Rani?", `href="http://toko.test/orders/7/review"`, `src="https://img.test/a.jpg"`, "Kaos &lt;b&gt;Polos", "Topi"} {
+		if !strings.Contains(m.HTML, want) {
+			t.Errorf("tidak ada %q", want)
+		}
+	}
+	if h := ReviewInvite("a@x.id", "", 7, nil, "http://toko.test").HTML; !strings.Contains(h, "Bagaimana barangnya?") {
+		t.Error("tanpa nama, sapaannya harus tetap wajar")
+	}
+}

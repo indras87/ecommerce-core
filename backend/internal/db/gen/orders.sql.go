@@ -608,7 +608,10 @@ func (q *Queries) ListOrdersAdmin(ctx context.Context, arg ListOrdersAdminParams
 
 const listOrdersByUser = `-- name: ListOrdersByUser :many
 SELECT o.id, o.status, o.total, o.created_at,
-  COALESCE((SELECT SUM(i.quantity) FROM order_items i WHERE i.order_id = o.id), 0)::bigint AS item_count
+  COALESCE((SELECT SUM(i.quantity) FROM order_items i WHERE i.order_id = o.id), 0)::bigint AS item_count,
+  (SELECT count(*) FROM order_items i JOIN product_variants v ON v.id = i.variant_id
+   WHERE i.order_id = o.id AND o.status = 'delivered'
+     AND NOT EXISTS (SELECT 1 FROM product_reviews r WHERE r.order_item_id = i.id)) AS to_review
 FROM orders o WHERE o.user_id = $1
 ORDER BY o.created_at DESC, o.id DESC LIMIT $3 OFFSET $2
 `
@@ -625,6 +628,7 @@ type ListOrdersByUserRow struct {
 	Total     int64
 	CreatedAt pgtype.Timestamptz
 	ItemCount int64
+	ToReview  int64
 }
 
 func (q *Queries) ListOrdersByUser(ctx context.Context, arg ListOrdersByUserParams) ([]ListOrdersByUserRow, error) {
@@ -642,6 +646,7 @@ func (q *Queries) ListOrdersByUser(ctx context.Context, arg ListOrdersByUserPara
 			&i.Total,
 			&i.CreatedAt,
 			&i.ItemCount,
+			&i.ToReview,
 		); err != nil {
 			return nil, err
 		}

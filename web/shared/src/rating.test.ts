@@ -1,0 +1,6 @@
+import { expect, it } from "vitest";
+import { formatRating } from "./rating";
+
+it("formatRating selalu satu angka di belakang koma", () => {
+  expect([formatRating(4), formatRating(4.6), formatRating(3.25), formatRating(0)]).toEqual(["4,0", "4,6", "3,3", "0,0"]);
+});

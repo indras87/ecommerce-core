@@ -1,0 +1,71 @@
+---
+import { ApiError, formatRating, sizedImage, variantLabel, type AdminReviewDetail } from "@core/shared";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import NotFound from "../../components/NotFound.astro";
+import Stars from "../../components/Stars.astro";
+import Thumb from "../../components/Thumb.astro";
+import ReviewReply from "../../components/ReviewReply.svelte";
+import ReviewVisibility from "../../components/ReviewVisibility.svelte";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { formatDate } from "../../lib/labels";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const id = Astro.params.id ?? "";
+let review: AdminReviewDetail | null = null;
+let error = "";
+if (/^\d{1,18}$/.test(id)) {
+  try {
+    review = await serverApi<AdminReviewDetail>(Astro.locals, `/api/admin/reviews/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) Astro.response.status = 404;
+    else {
+      error = e instanceof ApiError ? e.message : "Gagal memuat ulasan. Coba lagi nanti.";
+      Astro.response.status = 502;
+    }
+  }
+} else {
+  Astro.response.status = 404;
+}
+---
+
+<AdminLayout title={review ? `Ulasan #${review.id}` : "Ulasan"} back="/reviews">
+  {
+    review ? (
+      <div class="kolom">
+        <div class="kolom-utama">
+          <section class="panel isi" aria-label="Isi ulasan">
+            <div class="flex items-center justify-between gap-4"><Stars rating={review.rating} size={28} /><time datetime={review.createdAt} class="text-mist">{formatDate(review.createdAt)}</time></div>
+            {review.body ? <p class="mt-4 text-lg whitespace-pre-line [overflow-wrap:anywhere]">{review.body}</p> : <p class="mt-4 text-mist">Hanya bintang, tanpa tulisan.</p>}
+            {review.photoUrls.length > 0 && (
+              <div class="mt-4 flex flex-wrap gap-2.5">
+                {review.photoUrls.map((u, n) => (
+                  <a href={u} target="_blank" rel="noopener noreferrer"><img src={sizedImage(u, 240)} alt={`Foto ulasan ${n + 1}`} width="120" height="150" loading="lazy" class="h-37 w-30 rounded-[0.875rem] bg-nila-100 object-cover" /></a>
+                ))}
+              </div>
+            )}
+            <p class="mt-4 text-mist">{review.author} membeli {variantLabel(review)}</p>
+          </section>
+          <ReviewReply id={review.id} reply={review.reply} client:load />
+        </div>
+
+        <div class="kolom-samping max-xl:order-last">
+          <section class="kaca isi" aria-label="Produk dan pembeli">
+            <div class="flex items-center gap-3.5">
+              <Thumb src={review.image} size="h-17.5 w-14" />
+              <div><p class="text-[1.0625rem] font-semibold">{review.productName}</p><p class="muted">{!review.product ? "Produk sudah dihapus" : review.product.count ? `Rata-rata ${formatRating(review.product.average)} dari ${review.product.count} ulasan` : "Belum ada ulasan yang tampil"}</p></div>
+            </div>
+            <dl class="rincian mt-3.5 border-t border-white/20 pt-3">
+              <div><dt>Order</dt><dd><a href={`/orders/${review.orderId}`} class="font-semibold underline underline-offset-4">#{review.orderId}</a></dd></div>
+              <div><dt>Pembeli</dt><dd class="[overflow-wrap:anywhere]">{review.customerEmail}</dd></div>
+              <div><dt>Dibeli</dt><dd>{variantLabel(review)}</dd></div>
+            </dl>
+          </section>
+          <ReviewVisibility id={review.id} hidden={review.hidden} editedWhileHidden={review.editedWhileHidden} client:load />
+        </div>
+      </div>
+    ) : <NotFound error={error} label="Ulasan" href="/reviews" list="ulasan" />
+  }
+</AdminLayout>

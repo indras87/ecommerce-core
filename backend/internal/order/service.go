@@ -22,6 +22,8 @@ type Service struct {
 	Mailer mail.Mailer
 	// ReturnWindowDays adalah batas hari pengajuan retur sejak delivered_at.
 	ReturnWindowDays int
+	// StoreURL adalah alamat store untuk tautan di email ajakan ulasan.
+	StoreURL string
 
 	// shipInflight berisi id order yang pengirimannya sedang dibuat (lihat CreateShipment).
 	shipInflight sync.Map

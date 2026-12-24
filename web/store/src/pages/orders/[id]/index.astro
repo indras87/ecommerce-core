@@ -2,6 +2,9 @@
 import { ApiError, formatRupiah, sizedImage, type OrderView } from "@core/shared";
 import Layout from "../../../layouts/Layout.astro";
 import Empty from "../../../components/Empty.astro";
+import ItemReview from "../../../components/ItemReview.astro";
+import ReturnOffer from "../../../components/ReturnOffer.astro";
+import StarLinks from "../../../components/StarLinks.astro";
 import OrderTimeline from "../../../components/OrderTimeline.astro";
 import { serverApi } from "../../../lib/api";
 import { requireUser } from "../../../lib/auth";
@@ -28,6 +31,9 @@ if (/^\d{1,18}$/.test(id)) {
   Astro.response.status = 404;
 }
 const a = order?.address;
+const toReview = order?.items.filter((i) => i.reviewable && !i.review) ?? [];
+// Ajakan besar hanya sebelum ulasan pertama; setelah itu tiap barang punya tautannya sendiri.
+const invite = toReview.length > 0 && !order?.items.some((i) => i.review);
 ---
 
 <Layout title={order ? `Pesanan #${order.id}` : "Pesanan"}>
@@ -52,15 +58,26 @@ const a = order?.address;
                 <a href={order.payment.redirectUrl} class="btn-primary shrink-0 [--sapuan:#fff]">Lanjutkan pembayaran</a>
               </div>
             )}
-            {order.returnEligible && (
-              <div class="flex flex-col items-start justify-between gap-4 bg-kunyit-400 p-6 md:flex-row md:items-center md:px-8">
+            {invite && (
+              <section class="space-y-5 bg-kunyit-400 p-5 text-ink md:space-y-6 md:p-8">
                 <div>
-                  <h2 class="block-title md:text-[1.75rem]">Ada yang tidak pas?</h2>
-                  {order.returnDeadline && <p class="mt-1">Ajukan retur sebelum {formatDateTime(order.returnDeadline)}.</p>}
+                  <h2 class="text-[1.625rem] font-extrabold text-ink md:text-[2rem]">Bagaimana barangnya?</h2>
+                  <p class="mt-1">Sentuh bintangnya untuk memberi ulasan.</p>
                 </div>
-                <a href={`/orders/${order.id}/return`} class="btn-primary shrink-0 [--sapuan:#fff]">Ajukan retur</a>
-              </div>
+                <ul class="grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(15.5rem,1fr))] md:gap-2.5">
+                  {toReview.map((i) => (
+                    <li class="flex items-center gap-3 bg-white p-3">
+                      {i.image && <img src={sizedImage(i.image, 128)} alt="" width="64" height="80" class="h-17.5 w-14 object-cover md:h-20 md:w-16" />}
+                      <div class="min-w-0">
+                        <p class="truncate font-bold text-nila-900">{i.name}</p>
+                        <StarLinks href={`/orders/${order.id}/review?item=${i.id}`} name={i.name} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
+            {!invite && order.returnEligible && <ReturnOffer orderId={order.id} deadline={order.returnDeadline} />}
 
             <ul>
               {order.items.map((i) => (
@@ -71,10 +88,14 @@ const a = order?.address;
                     <p class="text-mist">{variantLabel(i)}</p>
                     <p class="text-sm break-all text-mist">{i.sku}</p>
                     <p class="font-semibold tabular-nums">{i.quantity} × {formatRupiah(i.price)}</p>
+                    {i.review?.hidden && <p class="mt-1.5"><span class="badge badge-bad">Ulasan disembunyikan toko</span></p>}
+                    {!invite && <ItemReview class="mt-2 md:hidden" orderId={order.id} item={i} />}
                   </div>
+                  {!invite && <ItemReview class="ml-auto flex-col items-end max-md:hidden" orderId={order.id} item={i} />}
                 </li>
               ))}
             </ul>
+            {invite && order.returnEligible && <ReturnOffer orderId={order.id} deadline={order.returnDeadline} soft />}
 
             {order.returns.length > 0 && (
               <section>

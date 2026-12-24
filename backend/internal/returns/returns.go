@@ -4,9 +4,7 @@ package returns
 
 import (
 	"errors"
-	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -112,17 +110,4 @@ func NewService(pool *pgxpool.Pool, clock func() time.Time, mailer mail.Mailer, 
 
 func invalid(field, msg string) *order.InputError {
 	return &order.InputError{Code: "validation_error", Message: field + ": " + msg}
-}
-
-// cleanText memangkas spasi tepi dan menolak UTF-8 tidak valid atau NUL (Postgres menolaknya sebagai 500);
-// panjang dihitung dalam karakter dan harus di antara min dan max.
-func cleanText(field, v string, min, max int) (string, error) {
-	v = strings.TrimSpace(v)
-	if !utf8.ValidString(v) || strings.ContainsRune(v, 0) {
-		return "", invalid(field, "mengandung karakter tidak valid")
-	}
-	if n := utf8.RuneCountInString(v); n < min || n > max {
-		return "", invalid(field, "harus "+itoa(min)+" sampai "+itoa(max)+" karakter")
-	}
-	return v, nil
 }

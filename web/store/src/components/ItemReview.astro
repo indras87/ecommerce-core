@@ -1,0 +1,24 @@
+---
+import type { OrderItem } from "@core/shared";
+import Stars from "./Stars.svelte";
+
+// Ulasan pembeli untuk satu barang di detail pesanan, atau tombol untuk menulisnya.
+interface Props {
+  orderId: number;
+  item: OrderItem;
+  class?: string;
+}
+const { orderId, item, class: cls } = Astro.props;
+const href = `/orders/${orderId}/review?item=${item.id}`;
+---
+
+{
+  item.review ? (
+    <div class:list={["flex shrink-0 items-center gap-x-3.5", cls]}>
+      <Stars rating={item.review.rating} />
+      {item.reviewable && <a href={href} class="link inline-flex min-h-11 items-center">Ubah ulasan<span class="sr-only"> {item.name}</span></a>}
+    </div>
+  ) : item.reviewable ? (
+    <div class:list={["flex shrink-0", cls]}><a href={href} class="btn-ghost">Beri ulasan<span class="sr-only"> untuk {item.name}</span></a></div>
+  ) : null
+}

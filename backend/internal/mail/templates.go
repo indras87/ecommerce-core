@@ -124,3 +124,31 @@ func ReturnRefunded(to string, returnID, amount int64) Message {
 	return render(to, "Refund retur #"+id+" berhasil", page{Paragraphs: []string{
 		"Refund sebesar " + formatRupiah(amount) + " untuk retur #" + id + " sudah diproses."}})
 }
+
+// ReviewItem adalah satu barang di email ajakan ulasan.
+type ReviewItem struct{ Name, Size, Image string }
+
+// Gaya ditulis langsung di elemen karena banyak aplikasi email membuang <style>.
+var invite = template.Must(template.New("invite").Parse(`<!doctype html>
+<html lang="id"><body style="margin:0;background:#f4f5f8;font-family:Figtree,Helvetica,Arial,sans-serif;color:#161a2f">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff">
+<tr><td style="background:#141c46;padding:24px 32px;color:#ffffff;font-size:28px;font-weight:800">Toko<span style="color:#ffc93c">.</span></td></tr>
+<tr><td style="padding:36px 32px">
+<h1 style="margin:0 0 16px;font-size:30px;line-height:1.1;color:#141c46">Bagaimana barangnya{{with .Name}}, {{.}}{{end}}?</h1>
+<p style="margin:0 0 16px;font-size:17px;line-height:1.5">Pesanan #{{.OrderID}} sudah Anda terima. Beri bintang untuk tiap barang, cukup satu menit.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{{range .Items}}<tr><td width="80" style="padding:14px 0;border-bottom:1px solid #e0e2ec">{{with .Image}}<img src="{{.}}" width="64" height="80" alt="" style="display:block;object-fit:cover">{{end}}</td>
+<td style="padding:14px 0;border-bottom:1px solid #e0e2ec"><b style="font-size:18px;color:#141c46">{{.Name}}</b><br><span style="color:#5d6071">Ukuran {{.Size}}</span></td></tr>
+{{end}}</table>
+<p style="margin:24px 0"><a href="{{.Link}}" style="display:inline-block;background:#ffc93c;color:#161a2f;padding:15px 24px;border-radius:6px;font-weight:600;text-decoration:none">Beri ulasan</a></p>
+<p style="margin:0;font-size:14px;color:#5d6071">Email ini hanya dikirim satu kali untuk setiap pesanan.</p>
+</td></tr></table></td></tr></table></body></html>`))
+
+func ReviewInvite(to, name string, orderID int64, items []ReviewItem, link string) Message {
+	var b bytes.Buffer
+	if err := invite.Execute(&b, map[string]any{"Name": name, "OrderID": orderID, "Items": items, "Link": link}); err != nil {
+		panic(fmt.Sprintf("mail: render template: %v", err)) // sama dengan render: hanya mungkin karena bug
+	}
+	return Message{To: to, Subject: "Bagaimana barang dari pesanan #" + strconv.FormatInt(orderID, 10) + "?", HTML: b.String()}
+}

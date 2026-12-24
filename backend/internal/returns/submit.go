@@ -3,10 +3,7 @@ package returns
 import (
 	"context"
 	"errors"
-	"net/url"
 	"slices"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -17,8 +14,6 @@ import (
 	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/order"
 )
-
-func itoa(n int) string { return strconv.Itoa(n) }
 
 type SubmitItem struct {
 	OrderItemID int64
@@ -33,16 +28,6 @@ type SubmitInput struct {
 }
 
 const maxPhotos = 3
-
-func (s *Service) validPhoto(raw string) bool {
-	if s.CloudinaryCloud == "" || len(raw) > 500 || !strings.HasPrefix(raw, "https://res.cloudinary.com/"+s.CloudinaryCloud+"/") {
-		return false
-	}
-	u, err := url.Parse(raw)
-	// Host persis, tanpa userinfo, dan tanpa spasi atau karakter kontrol.
-	return err == nil && u.Scheme == "https" && u.Host == "res.cloudinary.com" && u.User == nil &&
-		!strings.ContainsFunc(raw, func(r rune) bool { return r <= ' ' || r == 0x7f })
-}
 
 func (s *Service) validateSubmit(in *SubmitInput) error {
 	if n := len(in.Items); n < 1 || n > 50 {
@@ -61,7 +46,7 @@ func (s *Service) validateSubmit(in *SubmitInput) error {
 	if !slices.Contains(reasons, in.Reason) {
 		return invalid("reason", "tidak dikenal")
 	}
-	d, err := cleanText("description", in.Description, 10, 1000)
+	d, err := order.CleanText("description", in.Description, 10, 1000)
 	if err != nil {
 		return err
 	}
@@ -70,7 +55,7 @@ func (s *Service) validateSubmit(in *SubmitInput) error {
 		return invalid("photoUrls", "maksimal 3 foto")
 	}
 	for _, p := range in.PhotoURLs {
-		if !s.validPhoto(p) {
+		if !order.ValidPhoto(s.CloudinaryCloud, p) {
 			return ErrInvalidPhotoURL
 		}
 	}

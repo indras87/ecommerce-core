@@ -17,3 +17,10 @@ const href = (status: string) => {
 <nav class="-m-1 flex min-w-0 flex-1 gap-0.5 overflow-x-auto p-1 [scrollbar-width:none]" aria-label="Saring status">
   {["", ...statuses].map((s) => <a href={href(s)} class="pil" aria-current={s === current ? "page" : undefined}>{s ? label(s) : "Semua"}</a>)}
 </nav>
+
+<script>
+  // Di ponsel barisnya digulir; saringan yang aktif harus langsung terlihat.
+  const nav = document.querySelector<HTMLElement>('nav[aria-label="Saring status"]');
+  const active = nav?.querySelector<HTMLElement>("[aria-current]");
+  if (nav && active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+</script>

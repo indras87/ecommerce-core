@@ -7,9 +7,13 @@ import (
 	"time"
 
 	"ecommerce-core/backend/internal/catalog"
+	"ecommerce-core/backend/internal/review"
 )
 
-type productPublicHandler struct{ svc *catalog.Service }
+type productPublicHandler struct {
+	svc     *catalog.Service
+	reviews *review.Service
+}
 
 type productPublicJSON struct {
 	ID               int64           `json:"id"`
@@ -76,5 +80,12 @@ func (h *productPublicHandler) get(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, productError(err))
 		return
 	}
-	WriteJSON(w, http.StatusOK, toProductDetailJSON(d))
+	sum, err := h.reviews.Summary(r.Context(), id)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	out := toProductDetailJSON(d)
+	out.Reviews = &sum
+	WriteJSON(w, http.StatusOK, out)
 }

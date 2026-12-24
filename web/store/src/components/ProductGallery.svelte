@@ -3,7 +3,8 @@
   import VariantPicker from "./VariantPicker.svelte";
   import PhotoZoom from "./PhotoZoom.svelte";
   import { productPhotos } from "../lib/gallery";
-  import { sizedImage } from "@core/shared";
+  import { formatRating, sizedImage } from "@core/shared";
+  import Stars from "./Stars.svelte";
   import { RETURN_DAYS } from "../lib/promo";
 
   let { product }: { product: ProductDetail } = $props();
@@ -42,6 +43,9 @@
   <div>
     <h1 class="text-[2.5rem] font-extrabold md:text-6xl">{product.name}</h1>
     <p class="mt-4 text-lg text-mist">{product.shortDescription}</p>
+    {#if product.reviews?.count}
+      <p class="mt-2 flex items-center gap-2.5"><Stars rating={product.reviews.average} /><span class="font-bold text-nila-900">{formatRating(product.reviews.average)}</span><a href="#ulasan" class="link inline-flex min-h-11 items-center">{product.reviews.count} ulasan</a></p>
+    {/if}
     <div class="mt-4"><VariantPicker {product} onColor={showColor} /></div>
     <dl class="mt-7 divide-y divide-line border-t border-line">
       {#each notes as n (n.title)}

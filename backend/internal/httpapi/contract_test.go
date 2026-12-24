@@ -58,6 +58,7 @@ var routes = []route{
 	{"GET", "/api/products", public, "", true, true},
 	{"GET", "/api/products/{id}", public, "", false, true},
 	{"GET", "/api/banners", public, "", false, true},
+	{"GET", "/api/products/{id}/reviews", public, "", false, true}, // paginasi: TestReviewListPublic
 	{"POST", "/api/cart/validate", public, bodyItems, false, true},
 
 	{"POST", "/api/vouchers/check", login, `{"code":"HEMAT","items":[{"variantId":1,"quantity":1}],"shippingCost":0}`, false, true},
@@ -67,6 +68,7 @@ var routes = []route{
 	{"GET", "/api/orders/{id}", login, "", false, true},
 	{"GET", "/api/orders/{id}/payment", login, "", false, true},
 	{"POST", "/api/orders/{id}/returns", login, returnBody(1, 1, ""), false, true},
+	{"PUT", "/api/orders/{id}/reviews", login, `{"items":[{"orderItemId":1,"rating":5,"body":"","photoUrls":[]}]}`, false, true},
 	{"GET", "/api/returns", login, "", true, true},
 	{"GET", "/api/returns/{id}", login, "", false, true},
 	{"POST", "/api/returns/{id}/cancel", login, "", false, true},
@@ -112,6 +114,11 @@ var routes = []route{
 	{"POST", "/api/admin/returns/{id}/reject", admin, `{"note":"Sudah dipakai"}`, false, true},
 	{"POST", "/api/admin/returns/{id}/receive", admin, `{"items":[{"returnItemId":1,"restock":true}]}`, false, true},
 	{"POST", "/api/admin/returns/{id}/refund", admin, `{"amount":1000,"reason":"Barang rusak"}`, false, true},
+	{"GET", "/api/admin/reviews", admin, "", true, true},
+	{"GET", "/api/admin/reviews/{id}", admin, "", false, true},
+	{"PUT", "/api/admin/reviews/{id}/reply", admin, `{"reply":"Terima kasih"}`, false, true},
+	{"POST", "/api/admin/reviews/{id}/hide", admin, "", false, true},
+	{"POST", "/api/admin/reviews/{id}/show", admin, "", false, true},
 	// Data user ada di Clerk, bukan di database.
 	{"GET", "/api/admin/users", admin, "", true, false},
 	{"GET", "/api/admin/users/{id}", admin, "", false, false},
@@ -157,7 +164,7 @@ func newFullRouter(t *testing.T) (http.Handler, *pgxpool.Pool) {
 	return NewRouter(Deps{
 		Pool: pool, Verifier: testVerifier, LowStockThreshold: 5, Shipping: ship, ShippingSimulator: stubSim{},
 		Payment: pay, StoreURL: storeURL, Orders: orders, Refunds: refunds, Mailer: m, Users: &auth.FakeDirectory{}, ClerkWebhook: wh,
-		Returns: returns.NewService(pool, nil, m, 7, "demo", refunds),
+		CloudinaryCloud: "demo", Returns: returns.NewService(pool, nil, m, 7, "demo", refunds),
 	}), pool
 }
 

@@ -8,6 +8,7 @@ import (
 
 	"ecommerce-core/backend/internal/catalog"
 	"ecommerce-core/backend/internal/db/gen"
+	"ecommerce-core/backend/internal/review"
 )
 
 type productAdminHandler struct{ svc *catalog.Service }
@@ -39,6 +40,7 @@ type productDetailJSON struct {
 	MaxPrice         *int64          `json:"maxPrice"`
 	Variants         []variantJSON   `json:"variants"`
 	CreatedAt        time.Time       `json:"createdAt"`
+	Reviews          *review.Summary `json:"reviews,omitempty"` // hanya di halaman produk publik
 }
 
 // priceRange mengembalikan harga terendah dan tertinggi; nil jika produk belum punya varian.
