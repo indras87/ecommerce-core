@@ -80,6 +80,7 @@ var routes = []route{
 	{"DELETE", "/api/admin/categories/{id}", admin, "", false, true},
 	{"POST", "/api/admin/products", admin, strings.TrimSuffix(bodyProduct, "}") + `,"variants":[` + bodyVariant + `]}`, false, true},
 	{"GET", "/api/admin/products", admin, "", true, true},
+	{"GET", "/api/admin/orders/export", admin, "", false, true},
 	{"GET", "/api/admin/products/{id}", admin, "", false, true},
 	{"PUT", "/api/admin/products/{id}", admin, bodyProduct, false, true},
 	{"DELETE", "/api/admin/products/{id}", admin, "", false, true},

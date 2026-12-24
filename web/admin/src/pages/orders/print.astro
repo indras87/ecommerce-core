@@ -1,0 +1,89 @@
+---
+import { SHOP, sizedImage, variantLabel, type AdminOrderView } from "@core/shared";
+import { serverApi } from "../../lib/api";
+import { guardAdmin } from "../../lib/guard";
+import { parseIds } from "../../lib/print";
+
+const denied = guardAdmin(Astro);
+if (denied) return denied;
+
+const ids = parseIds(Astro.url.searchParams.get("ids"));
+const results = await Promise.all(ids.map((id) => serverApi<AdminOrderView>(Astro.locals, `/api/admin/orders/${id}`).catch(() => id)));
+const orders = results.filter((r): r is AdminOrderView => typeof r !== "number");
+const failed = results.filter((r): r is number => typeof r === "number");
+const sender = [SHOP.legalName || SHOP.name, SHOP.address, SHOP.city, SHOP.phone].filter(Boolean).join(", ");
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Cetak label · Admin</title>
+  </head>
+  <body>
+    <p class="alat">
+      <a href="/orders">Kembali</a>
+      <button type="button" id="cetak">Cetak</button>
+      {failed.length > 0 && <strong role="alert">Gagal dimuat: {failed.map((id) => `#${id}`).join(", ")}</strong>}
+      {ids.length === 0 && <strong>Tidak ada pesanan yang dipilih.</strong>}
+    </p>
+    {orders.map((o) => (
+      <>
+        <section class="label">
+          <p class="kurir">{o.shipment ? `${o.shipment.courier} ${o.shipment.service}` : "Belum dikirim"}</p>
+          {o.shipment && <p class="resi">{o.shipment.trackingNumber}</p>}
+          <p class="kecil">Penerima</p>
+          <p class="nama">{o.address.recipientName}</p>
+          <p>{o.address.phone}</p>
+          <p>{o.address.address}, {o.address.district}, {o.address.city}, {o.address.province} {o.address.postalCode}</p>
+          <p class="pengirim"><span class="kecil">Pengirim</span><br />{sender}</p>
+          <p class="kecil">Pesanan #{o.id}</p>
+        </section>
+        <section class="daftar">
+          <h2>Pesanan #{o.id}: daftar barang</h2>
+          <table>
+            <thead><tr><th></th><th>Foto</th><th>Barang</th><th>SKU</th><th>Jumlah</th></tr></thead>
+            <tbody>
+              {o.items.map((i) => (
+                <tr>
+                  <td><span class="kotak" /></td>
+                  <td>{i.image && <img src={sizedImage(i.image, 120)} alt="" width="48" height="60" />}</td>
+                  <td>{i.name}<br />{variantLabel(i)}</td>
+                  <td>{i.sku}</td>
+                  <td>{i.quantity}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </>
+    ))}
+  </body>
+</html>
+
+<script>
+  document.getElementById("cetak")?.addEventListener("click", () => window.print());
+</script>
+
+<style is:global>
+  body { font-family: system-ui, sans-serif; margin: 16px; color: #000; background: #fff; }
+  .alat { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .alat button, .alat a { min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; font: inherit; }
+  .label { width: 100mm; height: 150mm; box-sizing: border-box; padding: 6mm; border: 1px solid #000; overflow: hidden; margin-bottom: 8mm; font-size: 12pt; }
+  .label p { margin: 0 0 2mm; overflow-wrap: anywhere; }
+  .kurir { font-size: 18pt; font-weight: 700; }
+  .resi { font-size: 16pt; font-weight: 700; border-bottom: 1px solid #000; padding-bottom: 3mm; }
+  .nama { font-size: 16pt; font-weight: 700; }
+  .kecil { font-size: 9pt; text-transform: uppercase; }
+  .pengirim { border-top: 1px solid #000; padding-top: 3mm; margin-top: 4mm !important; }
+  .daftar { margin-bottom: 8mm; max-width: 180mm; }
+  .daftar table { width: 100%; border-collapse: collapse; }
+  .daftar th, .daftar td { border-bottom: 1px solid #999; padding: 6px; text-align: left; vertical-align: middle; }
+  .kotak { display: inline-block; width: 14px; height: 14px; border: 1.5px solid #000; }
+  @media print {
+    body { margin: 0; }
+    .alat { display: none; }
+    .label, .daftar { break-after: page; margin: 0; }
+  }
+</style>

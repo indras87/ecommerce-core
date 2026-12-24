@@ -46,6 +46,16 @@ if (search) filterQuery.set("q", search);
     <StatusTabs path="/orders" statuses={statuses} current={status} label={orderStatusLabel} query={{ q: search }} />
   </div>
 
+  <form method="get" action="/orders/export.csv" class="panel isi flex flex-wrap items-end gap-3">
+    <label class="field-label">Dari<input type="date" name="from" class="field" /></label>
+    <label class="field-label">Sampai<input type="date" name="to" class="field" /></label>
+    {status && <input type="hidden" name="status" value={status} />}
+    {search && <input type="hidden" name="q" value={search} />}
+    <button type="submit" class="btn-ghost">Ekspor CSV</button>
+    {status === "paid" && orders.items.length > 0 && <a href={`/orders/print?ids=${orders.items.map((o) => o.id).join(",")}`} class="btn-ghost">Cetak semua di halaman ini</a>}
+    <p class="text-sm text-mist">Tanpa tanggal: 30 hari terakhir, sesuai saringan di atas.</p>
+  </form>
+
   {error && <p class="alert-error">{error}</p>}
   {
     !error && (

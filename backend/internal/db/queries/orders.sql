@@ -130,3 +130,17 @@ SELECT recipient_name, phone, address, district, city, province, postal_code FRO
   FROM orders o WHERE o.user_id = @user_id
   ORDER BY lower(o.recipient_name), o.phone, lower(o.address), o.postal_code, o.created_at DESC, o.id DESC
 ) t ORDER BY created_at DESC, id DESC LIMIT 5;
+
+-- name: ExportOrders :many
+-- Untuk ekspor CSV. from_at inklusif, to_at eksklusif; saringan sama dengan ListOrdersAdmin.
+SELECT o.id, o.created_at, o.status, o.recipient_name, o.customer_email, o.phone, o.address, o.district, o.city, o.province, o.postal_code,
+  o.subtotal, o.item_discount, o.shipping_discount, o.shipping_cost, o.total, o.refunded_amount, o.voucher_code,
+  o.shipping_courier, o.shipping_service, COALESCE(s.tracking_number, '')::text AS tracking_number
+FROM orders o LEFT JOIN shipments s ON s.order_id = o.id
+WHERE o.created_at >= @from_at AND o.created_at < @to_at
+  AND (@status::text = '' OR o.status = @status::text)
+  AND (@q_email::text = '' OR o.id = @q_id::bigint OR o.customer_email ILIKE '%' || @q_email::text || '%')
+ORDER BY o.created_at, o.id LIMIT @lim;
+
+-- name: ListItemsForExport :many
+SELECT order_id, product_name, size, color, quantity FROM order_items WHERE order_id = ANY(@ids::bigint[]) ORDER BY order_id, id;

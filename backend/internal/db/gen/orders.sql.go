@@ -41,6 +41,100 @@ func (q *Queries) CountOrdersByUser(ctx context.Context, userID string) (int64, 
 	return count, err
 }
 
+const exportOrders = `-- name: ExportOrders :many
+SELECT o.id, o.created_at, o.status, o.recipient_name, o.customer_email, o.phone, o.address, o.district, o.city, o.province, o.postal_code,
+  o.subtotal, o.item_discount, o.shipping_discount, o.shipping_cost, o.total, o.refunded_amount, o.voucher_code,
+  o.shipping_courier, o.shipping_service, COALESCE(s.tracking_number, '')::text AS tracking_number
+FROM orders o LEFT JOIN shipments s ON s.order_id = o.id
+WHERE o.created_at >= $1 AND o.created_at < $2
+  AND ($3::text = '' OR o.status = $3::text)
+  AND ($4::text = '' OR o.id = $5::bigint OR o.customer_email ILIKE '%' || $4::text || '%')
+ORDER BY o.created_at, o.id LIMIT $6
+`
+
+type ExportOrdersParams struct {
+	FromAt pgtype.Timestamptz
+	ToAt   pgtype.Timestamptz
+	Status string
+	QEmail string
+	QID    int64
+	Lim    int32
+}
+
+type ExportOrdersRow struct {
+	ID               int64
+	CreatedAt        pgtype.Timestamptz
+	Status           string
+	RecipientName    string
+	CustomerEmail    string
+	Phone            string
+	Address          string
+	District         string
+	City             string
+	Province         string
+	PostalCode       string
+	Subtotal         int64
+	ItemDiscount     int64
+	ShippingDiscount int64
+	ShippingCost     int64
+	Total            int64
+	RefundedAmount   int64
+	VoucherCode      pgtype.Text
+	ShippingCourier  string
+	ShippingService  string
+	TrackingNumber   string
+}
+
+// Untuk ekspor CSV. from_at inklusif, to_at eksklusif; saringan sama dengan ListOrdersAdmin.
+func (q *Queries) ExportOrders(ctx context.Context, arg ExportOrdersParams) ([]ExportOrdersRow, error) {
+	rows, err := q.db.Query(ctx, exportOrders,
+		arg.FromAt,
+		arg.ToAt,
+		arg.Status,
+		arg.QEmail,
+		arg.QID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExportOrdersRow{}
+	for rows.Next() {
+		var i ExportOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.Status,
+			&i.RecipientName,
+			&i.CustomerEmail,
+			&i.Phone,
+			&i.Address,
+			&i.District,
+			&i.City,
+			&i.Province,
+			&i.PostalCode,
+			&i.Subtotal,
+			&i.ItemDiscount,
+			&i.ShippingDiscount,
+			&i.ShippingCost,
+			&i.Total,
+			&i.RefundedAmount,
+			&i.VoucherCode,
+			&i.ShippingCourier,
+			&i.ShippingService,
+			&i.TrackingNumber,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getOrderByID = `-- name: GetOrderByID :one
 SELECT id, user_id, customer_email, customer_name, status, recipient_name, phone, address, district, city, province, postal_code, area_id, shipping_courier, shipping_service, subtotal, item_discount, shipping_cost, shipping_discount, total, refunded_amount, voucher_code, delivered_at, created_at, updated_at FROM orders WHERE id = $1
 `
@@ -476,6 +570,44 @@ func (q *Queries) ListExpiredPendingOrders(ctx context.Context, now pgtype.Times
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listItemsForExport = `-- name: ListItemsForExport :many
+SELECT order_id, product_name, size, color, quantity FROM order_items WHERE order_id = ANY($1::bigint[]) ORDER BY order_id, id
+`
+
+type ListItemsForExportRow struct {
+	OrderID     int64
+	ProductName string
+	Size        string
+	Color       string
+	Quantity    int32
+}
+
+func (q *Queries) ListItemsForExport(ctx context.Context, ids []int64) ([]ListItemsForExportRow, error) {
+	rows, err := q.db.Query(ctx, listItemsForExport, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListItemsForExportRow{}
+	for rows.Next() {
+		var i ListItemsForExportRow
+		if err := rows.Scan(
+			&i.OrderID,
+			&i.ProductName,
+			&i.Size,
+			&i.Color,
+			&i.Quantity,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

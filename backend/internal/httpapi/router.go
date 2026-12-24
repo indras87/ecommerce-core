@@ -173,6 +173,7 @@ func NewRouter(deps Deps) http.Handler {
 			r.Get("/dashboard", stats.dashboard)
 			r.Get("/counts", stats.counts)
 			r.Get("/orders", adminOrders.list)
+			r.Get("/orders/export", exportOrders(gen.New(deps.Pool), clock))
 			r.Get("/orders/{id}", adminOrders.get)
 			r.Post("/orders/{id}/shipment", shipments.create)
 			r.Get("/users", users.list)

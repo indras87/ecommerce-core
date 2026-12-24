@@ -234,6 +234,14 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | WhatsApp | Nomor dinormalkan; kosong = tautan tidak tampil | `shared/src/shop.test.ts` |
 | Panduan ukuran | Format salah ditolak, tidak dikirim = tetap; dialog buka-tutup | `TestCategorySizeGuide`, `shared/src/sizeGuide.test.ts`, `store/src/components/product.test.ts` |
 
+## 16. Ekspor dan cetak (admin)
+
+| Bagian | Skenario | Tes |
+| --- | --- | --- |
+| `GET /api/admin/orders/export` | Isi dan kolom, BOM, batas hari WIB, saringan status, telepon dan rumus aman | `TestOrdersExport`, `TestCSVCells` |
+| | Rentang atau tanggal salah, lebih dari 366 hari | `TestOrdersExportLimits` |
+| Cetak label | Id tidak valid dibuang, paling banyak 20 | `admin/src/lib/print.test.ts` |
+
 ## Belum dijangkau tes otomatis
 
 Bagian ini masih diperiksa manual lewat [MANUAL_CHECKS.md](plan/MANUAL_CHECKS.md):

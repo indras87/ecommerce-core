@@ -122,3 +122,4 @@ T96 | selesai | SHOP di web/shared, halaman kebijakan privasi, syarat, retur dan
 T97 | selesai | deskripsi, canonical, Open Graph, JSON-LD produk, noindex halaman pribadi, /sitemap.xml, /robots.txt, favicon, og.png; env PUBLIC_SITE_URL | make check, build; cek HTML di toko lokal
 T98 | selesai | pembatas permintaan per pengguna dan per IP; middleware.RealIP yang bisa dipalsukan diganti; env TRUSTED_PROXIES | make check; go test -race
 T99-T102 | selesai | bintang rata-rata di daftar produk; alamat dari pesanan sebelumnya (GET /api/addresses, diisi di server); tombol WhatsApp (tampil bila SHOP.whatsapp diisi); panduan ukuran per kategori (migrasi 00007) | make check, build store dan admin
+T103-T104 | selesai | ekspor pesanan CSV (pemisah ;, maks 366 hari dan 10.000 baris) lewat halaman admin export.csv; halaman cetak label 100x150 mm dan daftar barang | make check, build

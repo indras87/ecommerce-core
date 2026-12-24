@@ -57,6 +57,7 @@ const a = order?.address;
             showSimulate={import.meta.env.PUBLIC_SHIPPING_SIMULATION === "true"}
             client:load
           />
+          {["paid", "shipped", "delivered"].includes(order.status) && <a href={`/orders/print?ids=${order.id}`} class="btn-terang w-full">Cetak label</a>}
         </div>
 
         <div class="kolom-utama">
