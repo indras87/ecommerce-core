@@ -34,6 +34,7 @@ export function render<P extends Record<string, any>>(component: Component<P, an
 export function api(routes: Parameters<typeof fakeApi>[0]) {
   const fake = fakeApi(routes);
   vi.stubGlobal("fetch", fake.fetch);
+  vi.stubGlobal("XMLHttpRequest", fake.XMLHttpRequest);
   return fake;
 }
 

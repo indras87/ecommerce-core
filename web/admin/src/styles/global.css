@@ -155,6 +155,16 @@
   .kaca .centang {
     @apply accent-kunyit-400;
   }
+  .selesai-unggah {
+    @apply text-ok;
+  }
+  .kaca .selesai-unggah {
+    @apply text-kunyit-300;
+  }
+  .kaca .bar-unggah {
+    --alur: rgb(255 255 255 / 0.25);
+    --isi: var(--color-kunyit-400);
+  }
   .kaca .field-error {
     @apply font-semibold text-kunyit-300;
   }

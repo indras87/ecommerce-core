@@ -5,6 +5,7 @@
   import { revealError } from "../lib/revealError";
   import { slugify } from "../lib/slug";
   import PhotoList from "./PhotoList.svelte";
+  import UploadBar from "./UploadBar.svelte";
   import { applySamePrice, buildMatrix, validateProduct, type VariantRow } from "../lib/variantMatrix";
 
   let { categories, product }: { categories: Category[]; product?: ProductDetail } = $props();
@@ -22,12 +23,14 @@
   let photos = $state<string[]>([...(product?.photos ?? [])]);
   let photosUploading = $state(false);
   let samePrice = $state(0);
-  let uploading = $state<Record<string, boolean>>({});
+  /** Persen unggahan tiap warna; kuncinya hanya ada selama mengunggah. */
+  let progress = $state<Record<string, number>>({});
+  let uploaded = $state<Record<string, boolean>>({});
   let errors = $state<Record<string, string>>({});
   let message = $state("");
   let loading = $state(false);
 
-  const busy = $derived(photosUploading || Object.values(uploading).some(Boolean));
+  const busy = $derived(photosUploading || Object.keys(progress).length > 0);
   const editing = !!product;
   const skuPrefix = () => slugify(name).toUpperCase().slice(0, 16) || "SKU";
   // Ukuran atau warna yang sudah dipakai varian tersimpan tidak bisa dilepas; hapus variannya dulu.
@@ -51,17 +54,21 @@
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    uploading[color] = true;
+    progress[color] = 0;
+    uploaded[color] = false;
     delete errors[`image:${color}`];
     try {
       images[color] = await uploadToCloudinary(file, {
         cloudName: import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME,
         uploadPreset: import.meta.env.PUBLIC_CLOUDINARY_UPLOAD_PRESET,
+        apiHost: import.meta.env.PUBLIC_CLOUDINARY_API_HOST,
+        onProgress: (p) => (progress[color] = p),
       });
+      uploaded[color] = true;
     } catch (err) {
       errors[`image:${color}`] = err instanceof Error ? err.message : "Gagal mengunggah gambar";
     }
-    uploading[color] = false;
+    delete progress[color];
   }
 
   async function removeVariant(r: VariantRow) {
@@ -194,9 +201,10 @@
           <div>
             <p class="mb-2 text-sm font-semibold">{colorLabel(c)}</p>
             {#if images[c]}<img src={sizedImage(images[c], 400)} alt="Foto {colorLabel(c)}" width="168" height="168" class="aspect-square w-full rounded-[0.875rem] bg-nila-100 object-cover" />{:else}<div class="aspect-square w-full rounded-[0.875rem] bg-nila-100"></div>{/if}
-            <label class="btn-ghost mt-2.5 min-h-11 w-full px-3 text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nila-600 has-disabled:opacity-60">{uploading[c] ? "Mengunggah…" : images[c] ? "Ganti foto" : "Unggah foto"} <span class="sr-only">{colorLabel(c)}</span>
-              <input type="file" accept="image/*" disabled={uploading[c]} onchange={(e) => upload(c, e)} class="sr-only" />
+            <label class="btn-ghost mt-2.5 min-h-11 w-full px-3 text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nila-600 has-disabled:opacity-60">{c in progress ? "Mengunggah…" : images[c] ? "Ganti foto" : "Unggah foto"} <span class="sr-only">{colorLabel(c)}</span>
+              <input type="file" accept="image/*" disabled={c in progress} onchange={(e) => upload(c, e)} class="sr-only" />
             </label>
+            <UploadBar percent={progress[c]} done={uploaded[c]} label="foto {colorLabel(c)}" />
             {#if fe(`image:${c}`)}<p class="field-error">{fe(`image:${c}`)}</p>{/if}
           </div>
         {/each}

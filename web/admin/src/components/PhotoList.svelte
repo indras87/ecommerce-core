@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { MAX_PRODUCT_PHOTOS, sizedImage, uploadToCloudinary } from "@core/shared";
+  import { MAX_PRODUCT_PHOTOS, sizedImage, UploadNetworkError, uploadText, uploadToCloudinary } from "@core/shared";
   import { movePhoto } from "../lib/variantMatrix";
 
   let { photos = $bindable([]), uploading = $bindable(false), error = "" }: { photos?: string[]; uploading?: boolean; error?: string } = $props();
-  let progress = $state("");
+  type Pending = { name: string; preview: string; percent: number; status: "waiting" | "sending" | "done" };
+  let pending = $state<Pending[]>([]);
+  let finished = $state(0);
   let messages = $state<string[]>([]);
 
   async function upload(e: Event) {
@@ -13,20 +15,35 @@
     const files = picked.slice(0, MAX_PRODUCT_PHOTOS - photos.length);
     if (picked.length === 0) return;
     messages = picked.length > files.length ? [`${picked.length - files.length} foto tidak diunggah karena batasnya ${MAX_PRODUCT_PHOTOS}.`] : [];
+    finished = 0;
     uploading = true;
-    for (const [i, file] of files.entries()) {
-      progress = `Mengunggah ${i + 1} dari ${files.length}…`;
+    pending = files.map((f) => ({ name: f.name, preview: URL.createObjectURL(f), percent: 0, status: "waiting" }));
+    const added: string[] = [];
+    for (const [i, p] of [...pending].entries()) {
+      p.status = "sending";
       try {
-        const url = await uploadToCloudinary(file, {
+        const url = await uploadToCloudinary(files[i], {
           cloudName: import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME,
           uploadPreset: import.meta.env.PUBLIC_CLOUDINARY_UPLOAD_PRESET,
+          apiHost: import.meta.env.PUBLIC_CLOUDINARY_API_HOST,
+          onProgress: (percent) => (p.percent = percent),
         });
-        photos = [...photos, url];
+        added.push(url);
+        p.status = "done";
       } catch (err) {
-        messages = [...messages, `${file.name}: ${err instanceof Error ? err.message : "Gagal mengunggah gambar"}`];
+        messages = [...messages, `${p.name}: ${err instanceof Error ? err.message : "Gagal mengunggah gambar"}`];
+        pending = pending.filter((x) => x !== p);
+        if (err instanceof UploadNetworkError) {
+          const left = files.length - i - 1;
+          if (left) messages = [...messages, `${left} foto lain belum diunggah. Pilih lagi setelah koneksi pulih.`];
+          break;
+        }
       }
     }
-    progress = "";
+    photos = [...photos, ...added];
+    finished = added.length;
+    for (const p of pending) URL.revokeObjectURL(p.preview);
+    pending = [];
     uploading = false;
   }
 </script>
@@ -49,16 +66,25 @@
         </div>
       </li>
     {/each}
-    {#if photos.length < MAX_PRODUCT_PHOTOS}
+    {#each pending as p (p.preview)}
+      <li>
+        <img src={p.preview} alt="" width="132" height="165" class={["aspect-4/5 w-full rounded-[0.875rem] bg-nila-100 object-cover transition-opacity", p.status !== "done" && "opacity-50"]} />
+        <p class={["mt-2 mb-1.5 text-sm font-semibold tabular-nums", p.status === "done" ? "text-ok" : p.status === "waiting" && "text-mist"]}>{p.status === "done" ? "Selesai" : p.status === "waiting" ? "Menunggu" : uploadText(p.percent)}</p>
+        <progress class="bar-unggah" max="100" value={p.status === "done" ? 100 : p.percent} aria-label="Unggahan {p.name}"></progress>
+      </li>
+    {/each}
+    {#if photos.length + pending.length < MAX_PRODUCT_PHOTOS}
       <li>
         <label class="flex aspect-4/5 w-full flex-col items-center justify-center gap-2 rounded-[0.875rem] border border-dashed border-edge text-center text-sm font-semibold text-nila-700 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nila-600 hover:border-nila-600 hover:bg-nila-50 has-disabled:opacity-60">
           <svg viewBox="0 0 24 24" width="24" height="24" class="garis" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" /></svg>
-          {uploading ? progress : "Tambah foto"}
+          Tambah foto
           <input type="file" accept="image/*" multiple disabled={uploading} onchange={upload} class="sr-only" />
         </label>
       </li>
     {/if}
   </ol>
-  <p class="sr-only" role="status">{progress}</p>
+  <p class={["text-sm font-semibold", uploading ? "text-mist" : "text-ok", (uploading || finished) && "mt-3"]} role="status">
+    {#if uploading}Mengunggah, {pending.filter((p) => p.status === "done").length} dari {pending.length} foto selesai…{:else if finished}✓ {finished} foto selesai diunggah{/if}
+  </p>
   {#each [error, ...messages].filter(Boolean) as m (m)}<p class="field-error text-sm" role="alert">{m}</p>{/each}
 </section>

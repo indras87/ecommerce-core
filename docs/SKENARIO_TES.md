@@ -179,6 +179,7 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | Retur | Isian kosong, barang dan jumlah yang dipilih, unggah foto (batas 3, 5 MB, bukan gambar), kirim resi, batal | `store/src/components/order.test.ts`, `store/src/lib/returnForm.test.ts` |
 | Halaman produk | Pilih warna dan ukuran, kombinasi habis, batas stok, tambah ke keranjang, animasi gagal | `store/src/components/product.test.ts`, `store/src/lib/variants.test.ts` |
 | Foto produk | Galeri mengikuti warna, layar penuh, panah, perbesar, kaca pembesar hanya untuk mouse | `store/src/components/product.test.ts`, `store/src/lib/gallery.test.ts` |
+| Unggah foto | Bar dan persen tiap foto, "Memproses…", tanda selesai, urutan tetap, satu gagal | `store/src/components/order.test.ts` |
 | Slider beranda | Jalan sendiri tiap 4 detik, berhenti di luar layar, titik, geser jari | `store/src/components/product.test.ts`, `store/src/lib/slider.test.ts` |
 | Login dan menu | Tamu dialihkan lalu kembali ke halaman semula; menu tetap tampil saat API mati | `store/src/lib/server.test.ts` |
 
@@ -191,9 +192,10 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | Refund dan retur | Batas jumlah, alasan, stok per barang, saran refund, penolakan server | `admin/src/components/order.test.ts`, `admin/src/lib/refundForm.test.ts` |
 | Stok | Perubahan 0 atau pecahan, catatan wajib, stok negatif | `admin/src/components/order.test.ts` |
 | Produk | Isian wajib, buat lengkap, ubah hanya yang berubah, simpan ulang setelah gagal di tengah, hapus varian, unggahan belum selesai | `admin/src/components/catalog.test.ts`, `admin/src/lib/variantMatrix.test.ts` |
-| Foto | Urutkan, hapus, batas 10, sebagian gagal, ganti lewat URL | `admin/src/components/catalog.test.ts` |
+| Foto | Urutkan, hapus, batas 10, sebagian gagal, ganti lewat URL; bar kemajuan dan tanda selesai; koneksi putus menghentikan antrean | `admin/src/components/catalog.test.ts` |
 | Kategori, voucher, banner, user | Isian salah, simpan, bentrok, hapus dengan konfirmasi | `admin/src/components/catalog.test.ts` |
 | Grafik | Angka grafik sama dengan tabel untuk pembaca layar | `admin/src/components/catalog.test.ts` |
+| Pengiriman foto (store dan admin) | Kemajuan, koneksi lambat tidak diputus, berhenti setelah 30 detik tanpa kemajuan, alamat wilayah lain | `shared/src/cloudinary.test.ts` |
 | Letak banner | Daftar dan kolom wajib sama persis antara admin dan backend | `shared/src/catalog.test.ts` |
 
 ## 13. Ulasan pembeli

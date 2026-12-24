@@ -134,6 +134,24 @@ describe("ImageField", () => {
     await settle();
     expect(document.querySelector("img")!.src).toContain("2.jpg");
   });
+
+  it("bar selama mengunggah, lalu tanda selesai", async () => {
+    const wait = deferred<object>();
+    const net = api({ [CLOUD]: () => wait.promise });
+    const s = render(ImageField, { label: "Gambar" });
+    chooseFiles(files()[0], image("a.jpg"));
+    await settle();
+    expect(s.text()).toContain("Menghubungkan…");
+    net.progress(0, 60);
+    await settle();
+    expect(document.querySelector("progress")!.value).toBe(60);
+    expect(s.text()).toContain("60%");
+    expect(s.text()).not.toContain("Selesai");
+    wait.resolve({ secure_url: url(1) });
+    await settle();
+    expect(document.querySelector("progress")).toBeNull();
+    expect(s.text()).toContain("✓ Selesai diunggah");
+  });
 });
 
 describe("PhotoList", () => {
@@ -163,6 +181,41 @@ describe("PhotoList", () => {
     chooseFiles(files()[0], image("d.jpg"));
     await settle();
     expect(files(), "penuh: tombol tambah hilang").toEqual([]);
+  });
+});
+
+describe("PhotoList: kemajuan", () => {
+  it("satu per satu: selesai, persen, dan menunggu", async () => {
+    const waits = [deferred<object>(), deferred<object>()];
+    let n = 0;
+    const net = api({ [CLOUD]: () => waits[n++].promise });
+    const s = render(PhotoList, {});
+    chooseFiles(files()[0], image("a.jpg"), image("b.jpg"));
+    await settle();
+    net.progress(0, 30);
+    await settle();
+    expect(s.text()).toMatch(/30% Menunggu .*Mengunggah, 0 dari 2 foto selesai…/);
+    waits[0].resolve({ secure_url: url("a") });
+    await settle();
+    net.progress(1, 100);
+    await settle();
+    expect(s.text()).toMatch(/Selesai Memproses… .*Mengunggah, 1 dari 2 foto selesai…/);
+    waits[1].resolve({ secure_url: url("b") });
+    await settle();
+    expect(s.text()).toContain("✓ 2 foto selesai diunggah");
+    expect(document.querySelector("progress")).toBeNull();
+  });
+
+  it("koneksi putus: berhenti, yang sudah selesai tetap masuk", async () => {
+    let n = 0;
+    const net = api({ [CLOUD]: () => { if (++n === 2) throw new TypeError("network"); return { secure_url: url("a") }; } });
+    const s = render(PhotoList, {});
+    chooseFiles(files()[0], ...["a", "b", "c", "d"].map((x) => image(`${x}.jpg`)));
+    await settle();
+    await settle();
+    expect(net.calls.length).toBe(2);
+    expect(s.alert()).toBe("b.jpg: Gagal mengunggah gambar. Periksa koneksi Anda. | 2 foto lain belum diunggah. Pilih lagi setelah koneksi pulih.");
+    expect(s.text()).toContain("1 dari 10 foto");
   });
 });
 
@@ -266,8 +319,12 @@ describe("ProductForm", () => {
     await settle();
     expect(s.alert()).toContain("Tunggu sampai unggahan foto selesai.");
     expect(net.calls.length).toBe(1);
+    net.progress(0, 80);
+    await settle();
+    expect(s.text()).toContain("80%");
     wait.resolve({ secure_url: url("x") });
     await settle();
+    expect(s.text()).toContain("✓ ");
     expect(s.button("Simpan perubahan").disabled).toBe(false);
   });
 

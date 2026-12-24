@@ -118,6 +118,23 @@
     @apply rounded-md border border-ok/30 bg-ok/10 p-3 text-sm text-ok;
   }
 
+  /* Bar kemajuan unggah: elemen <progress> asli. Warna isi bisa diganti lewat --isi dan --alur. */
+  .bar-unggah {
+    @apply block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0;
+    background: var(--alur, var(--color-nila-100));
+  }
+  .bar-unggah::-webkit-progress-bar {
+    background: transparent;
+  }
+  .bar-unggah::-webkit-progress-value {
+    @apply rounded-full transition-[inline-size] duration-200 ease-out;
+    background: var(--isi, var(--color-nila-700));
+  }
+  .bar-unggah::-moz-progress-bar {
+    @apply rounded-full;
+    background: var(--isi, var(--color-nila-700));
+  }
+
   /* Penanda */
   .chip {
     @apply inline-flex items-center rounded-full border border-edge bg-white px-4 py-1.5 text-sm transition-colors hover:border-nila-600;

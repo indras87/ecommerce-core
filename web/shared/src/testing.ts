@@ -27,7 +27,40 @@ export function fakeApi(routes: Record<string, Reply>) {
     if (out instanceof Response) return out.clone();
     return out === undefined ? new Response(null, { status: 204 }) : new Response(JSON.stringify(out));
   };
-  return { calls, routes, fetch: impl as typeof fetch };
+  /** Unggahan memakai XMLHttpRequest; rutenya sama dengan fetch. */
+  const uploads: FakeXhr[] = [];
+  class FakeXhr {
+    upload: { onprogress?: (e: object) => void } = {};
+    onload?: () => void;
+    onerror?: () => void;
+    onloadend?: () => void;
+    status = 0;
+    responseText = "";
+    #url = "";
+    #aborted = false;
+    open(_: string, url: string) {
+      this.#url = url;
+    }
+    abort() {
+      this.#aborted = true;
+      this.onloadend?.();
+    }
+    async send(body: FormData) {
+      uploads.push(this);
+      try {
+        const res = await impl(this.#url, { method: "POST", body });
+        this.status = res.status;
+        this.responseText = await res.text();
+        if (!this.#aborted) this.onload?.();
+      } catch {
+        if (!this.#aborted) this.onerror?.();
+      }
+      if (!this.#aborted) this.onloadend?.();
+    }
+  }
+  /** Melaporkan persen terkirim untuk unggahan ke-n (urut mulai 0). */
+  const progress = (n: number, percent: number) => uploads[n].upload.onprogress?.({ lengthComputable: true, loaded: percent, total: 100 });
+  return { calls, routes, fetch: impl as typeof fetch, XMLHttpRequest: FakeXhr as unknown as typeof XMLHttpRequest, progress };
 }
 
 /** Janji yang diselesaikan dari luar, untuk mengatur urutan jawaban server. */

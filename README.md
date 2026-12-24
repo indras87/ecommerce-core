@@ -173,6 +173,7 @@ Semua nilai contoh ada di `.env.example` masing-masing folder.
 | `PUBLIC_API_URL` | wajib | `http://localhost:8080` | URL backend dari browser |
 | `PUBLIC_CLOUDINARY_CLOUD_NAME` | wajib | `demo` | unggah foto retur dan ulasan |
 | `PUBLIC_CLOUDINARY_UPLOAD_PRESET` | wajib | `ecommerce_unsigned` | preset unsigned |
+| `PUBLIC_CLOUDINARY_API_HOST` | opsional | `api-ap.cloudinary.com` | alamat unggah wilayah lain; kosong = `api.cloudinary.com` |
 
 ### Admin (`web/admin/.env`)
 
@@ -185,6 +186,7 @@ Semua nilai contoh ada di `.env.example` masing-masing folder.
 | `PUBLIC_API_URL` | wajib | `http://localhost:8080` | URL backend dari browser |
 | `PUBLIC_CLOUDINARY_CLOUD_NAME` | wajib | `demo` | unggah gambar produk |
 | `PUBLIC_CLOUDINARY_UPLOAD_PRESET` | wajib | `ecommerce_unsigned` | preset unsigned |
+| `PUBLIC_CLOUDINARY_API_HOST` | opsional | `api-ap.cloudinary.com` | alamat unggah wilayah lain; kosong = `api.cloudinary.com` |
 | `PUBLIC_SHIPPING_SIMULATION` | opsional | `true` | tombol simulasi pengiriman (hanya jika backend memakai provider dummy) |
 
 ## Keamanan

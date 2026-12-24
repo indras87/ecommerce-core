@@ -133,6 +133,30 @@ describe("PhotoUploader", () => {
     expect(net.calls).toEqual([]);
   });
 
+  it("bar tiap foto, tanda selesai per foto, lalu ringkasan", async () => {
+    const waits = [deferred<object>(), deferred<object>()];
+    let n = 0;
+    const net = api({ [CLOUD]: () => waits[n++].promise });
+    const s = render(PhotoUploader, {});
+    const bar = (name: string) => document.querySelector<HTMLProgressElement>(`progress[aria-label="Unggahan ${name}"]`)!;
+    chooseFiles(input(), image("a.jpg"), image("b.jpg"));
+    await settle();
+    expect(s.text()).toContain("Menghubungkan… Menghubungkan…");
+    net.progress(0, 45);
+    net.progress(1, 100);
+    await settle();
+    expect([bar("a.jpg").value, bar("b.jpg").value]).toEqual([45, 100]);
+    expect(s.text()).toContain("45% Memproses…");
+    waits[1].resolve({ secure_url: "https://res.cloudinary.com/demo/b.jpg" });
+    await settle();
+    expect(s.text()).toMatch(/45% Selesai .*Mengunggah, 1 dari 2 foto selesai…/);
+    waits[0].resolve({ secure_url: "https://res.cloudinary.com/demo/a.jpg" });
+    await settle();
+    expect(s.text()).toContain("✓ 2 foto selesai diunggah");
+    expect(document.querySelector("progress")).toBeNull();
+    expect([...document.querySelectorAll("img")].map((i) => i.src), "urutan sesuai pilihan").toEqual(["https://res.cloudinary.com/demo/a.jpg", "https://res.cloudinary.com/demo/b.jpg"]);
+  });
+
   it("satu foto gagal: foto lain tetap masuk", async () => {
     let n = 0;
     api({ [CLOUD]: () => (++n === 1 ? new Response("{}", { status: 500 }) : { secure_url: "https://res.cloudinary.com/demo/2.jpg" }) });
@@ -142,6 +166,7 @@ describe("PhotoUploader", () => {
     await settle();
     expect(s.alert()).toBe("Gagal mengunggah gambar");
     expect(document.querySelectorAll("img").length).toBe(1);
+    expect(s.text()).toContain("✓ 1 foto selesai diunggah");
   });
 });
 
