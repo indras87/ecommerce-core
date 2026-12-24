@@ -27,6 +27,15 @@ type productPublicJSON struct {
 	MaxPrice         int64           `json:"maxPrice"`
 	CreatedAt        time.Time       `json:"createdAt"`
 	Rating           ratingJSON      `json:"rating"`
+	// Sale dan CompareAt* terisi hanya saat promo berlaku.
+	Sale         *publicSaleJSON `json:"sale"`
+	CompareAtMin *int64          `json:"compareAtMin"`
+	CompareAtMax *int64          `json:"compareAtMax"`
+}
+
+type publicSaleJSON struct {
+	Percent int       `json:"percent"`
+	EndsAt  time.Time `json:"endsAt"`
 }
 
 type ratingJSON struct {
@@ -58,7 +67,7 @@ func (h *productPublicHandler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, total, err := h.svc.ListPublicProducts(r.Context(), catalog.PublicFilter{
-		Search: search, Category: category, Sort: sort,
+		Search: search, Category: category, Sort: sort, SaleOnly: r.URL.Query().Get("sale") == "1",
 		Limit: limit, Offset: offset,
 	})
 	if err != nil {
@@ -98,6 +107,11 @@ func publicItems(rows []gen.ListPublicProductsRow) []productPublicJSON {
 			CategorySlug: row.CategorySlug, Images: row.Images, MinPrice: row.MinPrice, MaxPrice: row.MaxPrice,
 			CreatedAt: row.CreatedAt.Time,
 			Rating:    ratingJSON{row.RatingAverage, row.RatingCount},
+		}
+		if row.SalePercent > 0 {
+			items[i].Sale = &publicSaleJSON{int(row.SalePercent), row.SaleEndsAt.Time.UTC()}
+			lo, hi := row.BaseMinPrice, row.BaseMaxPrice
+			items[i].CompareAtMin, items[i].CompareAtMax = &lo, &hi
 		}
 	}
 	return items

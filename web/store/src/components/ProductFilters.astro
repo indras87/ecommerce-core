@@ -6,8 +6,9 @@ interface Props {
   category: string;
   search: string;
   sort: string;
+  sale: boolean;
 }
-const { categories, category, search, sort } = Astro.props;
+const { categories, category, search, sort, sale } = Astro.props;
 const sorts = [
   { value: "newest", label: "Terbaru" },
   { value: "oldest", label: "Terlama" },
@@ -15,11 +16,12 @@ const sorts = [
   { value: "price_desc", label: "Harga tertinggi" },
 ];
 // Pindah kategori mempertahankan pencarian dan urutan.
-const href = (slug: string) => {
+const href = (slug: string, onSale = sale) => {
   const q = new URLSearchParams();
   if (slug) q.set("category", slug);
   if (search) q.set("search", search);
   if (sort !== "newest") q.set("sort", sort);
+  if (onSale) q.set("sale", "1");
   return q.size ? `/products?${q}` : "/products";
 };
 ---
@@ -29,10 +31,12 @@ const href = (slug: string) => {
     {[{ slug: "", name: "Semua" }, ...categories].map((c) => (
       <a href={href(c.slug)} aria-current={c.slug === category ? "page" : undefined} class:list={["chip", c.slug === category && "chip-on"]}>{c.name}</a>
     ))}
+    <a href={href(category, !sale)} aria-current={sale ? "true" : undefined} class:list={["chip", sale && "chip-on"]}>Promo</a>
   </nav>
   <form method="get" class="flex shrink-0 items-end gap-2">
     {category && <input type="hidden" name="category" value={category} />}
     {search && <input type="hidden" name="search" value={search} />}
+    {sale && <input type="hidden" name="sale" value="1" />}
     <label class="flex-1 lg:w-65">
       <span class="field-label">Urutkan</span>
       <select name="sort" class="field w-full" onchange="this.form.requestSubmit()">

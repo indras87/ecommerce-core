@@ -50,6 +50,11 @@ type OutOfStockError struct{ Items []OutOfStockItem }
 
 func (e *OutOfStockError) Error() string { return "stok tidak mencukupi" }
 
+// PriceChangedError: total server berbeda dari yang dilihat pembeli, jadi order tidak dibuat.
+type PriceChangedError struct{ Total int64 }
+
+func (e *PriceChangedError) Error() string { return "harga berubah" }
+
 type Item struct {
 	VariantID int64
 	Quantity  int
@@ -62,6 +67,8 @@ type CheckoutInput struct {
 	Courier, Service    string
 	VoucherCode         string
 	PaymentProvider     string // nama provider pembayaran; disimpan di payments.provider
+	// ExpectedTotal adalah total yang dilihat pembeli; nil berarti tidak diperiksa.
+	ExpectedTotal *int64
 }
 
 type CheckoutResult struct {
@@ -131,7 +138,7 @@ func imageFor(images []byte, color string) string {
 
 // shippingPrice menghitung ongkir dari provider (bukan dari client) untuk tarif courier+service yang dipilih.
 func (s *Service) shippingPrice(ctx context.Context, in CheckoutInput, ids []int64) (int64, error) {
-	rows, err := gen.New(s.Pool).GetVariantsByIDs(ctx, ids)
+	rows, err := gen.New(s.Pool).GetVariantsByIDs(ctx, gen.GetVariantsByIDsParams{At: pgtype.Timestamptz{Time: s.Clock(), Valid: true}, Ids: ids})
 	if err != nil {
 		return 0, err
 	}
@@ -190,7 +197,7 @@ func (s *Service) Checkout(ctx context.Context, in CheckoutInput) (CheckoutResul
 		q := gen.New(tx)
 		now := s.Clock()
 
-		locked, err := q.LockVariantsForCheckout(ctx, ids) // ORDER BY id + FOR UPDATE
+		locked, err := q.LockVariantsForCheckout(ctx, gen.LockVariantsForCheckoutParams{At: pgtype.Timestamptz{Time: now, Valid: true}, Ids: ids}) // ORDER BY id + FOR UPDATE
 		if err != nil {
 			return err
 		}
@@ -223,6 +230,10 @@ func (s *Service) Checkout(ctx context.Context, in CheckoutInput) (CheckoutResul
 		}
 		if err != nil {
 			return err
+		}
+
+		if in.ExpectedTotal != nil && *in.ExpectedTotal != totals.Total {
+			return &PriceChangedError{Total: totals.Total}
 		}
 
 		orderID, err := q.InsertOrder(ctx, gen.InsertOrderParams{

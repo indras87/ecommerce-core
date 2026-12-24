@@ -76,16 +76,17 @@ const listBanners = `-- name: ListBanners :many
 SELECT b.id, b.slot, b.heading, b.label, b.title, b.body, b.image_url, b.image2_url, b.image_alt, b.button_label, b.link_url, b.button2_label, b.link2_url, b.product_id, b.sort_order, b.is_active, b.created_at, b.updated_at,
        COALESCE(p.name, '')::text AS product_name,
        COALESCE(p.images, '{}'::jsonb)::jsonb AS product_images,
-       COALESCE((SELECT MIN(v.price) FROM product_variants v WHERE v.product_id = p.id), 0)::bigint AS min_price,
-       COALESCE((SELECT MAX(v.price) FROM product_variants v WHERE v.product_id = p.id), 0)::bigint AS max_price
+       COALESCE((SELECT MIN(sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, $1::timestamptz)) FROM product_variants v WHERE v.product_id = p.id), 0)::bigint AS min_price,
+       COALESCE((SELECT MAX(sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, $1::timestamptz)) FROM product_variants v WHERE v.product_id = p.id), 0)::bigint AS max_price
 FROM banners b
 LEFT JOIN products p ON p.id = b.product_id
-WHERE (NOT $1::boolean OR b.is_active)
-  AND ($2::bigint = 0 OR b.id = $2)
+WHERE (NOT $2::boolean OR b.is_active)
+  AND ($3::bigint = 0 OR b.id = $3)
 ORDER BY b.slot, b.sort_order, b.id
 `
 
 type ListBannersParams struct {
+	At         pgtype.Timestamptz
 	OnlyActive bool
 	ID         int64
 }
@@ -99,7 +100,7 @@ type ListBannersRow struct {
 }
 
 func (q *Queries) ListBanners(ctx context.Context, arg ListBannersParams) ([]ListBannersRow, error) {
-	rows, err := q.db.Query(ctx, listBanners, arg.OnlyActive, arg.ID)
+	rows, err := q.db.Query(ctx, listBanners, arg.At, arg.OnlyActive, arg.ID)
 	if err != nil {
 		return nil, err
 	}

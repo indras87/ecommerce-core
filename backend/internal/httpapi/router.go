@@ -79,6 +79,9 @@ func NewRouter(deps Deps) http.Handler {
 	r.Get("/health", health(deps.Pool))
 
 	svc := catalog.NewService(deps.Pool)
+	if deps.Clock != nil {
+		svc.Clock = deps.Clock
+	}
 	categories := &categoryHandler{svc: svc}
 	products := &productAdminHandler{svc: svc}
 	reviews := &reviewHandler{svc: &review.Service{Pool: deps.Pool, CloudinaryCloud: deps.CloudinaryCloud}}

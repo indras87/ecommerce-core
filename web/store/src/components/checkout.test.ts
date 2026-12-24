@@ -54,6 +54,25 @@ describe("CheckoutForm", () => {
     expect(document.querySelectorAll("input[name=rate]")).toHaveLength(0);
   });
 
+  it("harga berubah: total baru tampil, tidak pindah halaman, Bayar kedua mengirim total baru", async () => {
+    let n = 0;
+    const { s, net, ongkir, rate } = open({
+      [RATES]: rates,
+      "POST /api/cart/validate": { items: [{ variantId: 7, price: 60000 }] },
+      [PAY]: () => (++n === 1 ? fail(409, "price_changed", "Harga berubah", { total: 135000 }) : { orderId: 1, total: 135000, payment: { reference: "r", redirectUrl: "http://bayar.test/r", expiresAt: "" } }),
+    });
+    await ongkir();
+    await click(rate(0));
+    await click(s.button("Bayar"));
+    expect(page.href).toBe("");
+    expect(s.text()).toContain("Total baru Rp 135.000");
+    expect(document.querySelectorAll("input[name=rate]"), "tarif tidak dibuang").toHaveLength(2);
+    expect(cart.get()[0].price).toBe(60000);
+    await click(s.button("Bayar"));
+    expect(net.calls.at(-1)!.body.expectedTotal).toBe(135000);
+    expect(page.href).toBe("http://bayar.test/r");
+  });
+
   it("alamat tidak valid: pesan di tiap kolom, API tidak dipanggil", async () => {
     const { s, net } = open({});
     await click(s.button("Cek ongkir"));
@@ -83,7 +102,7 @@ describe("CheckoutForm", () => {
     expect(s.text()).toContain("Diskon barang -Rp 10.000");
     expect(s.text()).toContain("Total Rp 100.000");
     await click(s.button("Bayar"));
-    expect(net.calls[2].body).toEqual({ items, address: sent, shipping: { courier: "JNE", service: "REG" }, voucherCode: "HEMAT10" });
+    expect(net.calls[2].body).toEqual({ items, address: sent, shipping: { courier: "JNE", service: "REG" }, voucherCode: "HEMAT10", expectedTotal: 100000 });
     expect(cart.get()).toEqual([]);
     expect(page.href).toBe("http://bayar.test/PAY-1");
   });

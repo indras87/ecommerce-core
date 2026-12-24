@@ -124,3 +124,4 @@ T98 | selesai | pembatas permintaan per pengguna dan per IP; middleware.RealIP y
 T99-T102 | selesai | bintang rata-rata di daftar produk; alamat dari pesanan sebelumnya (GET /api/addresses, diisi di server); tombol WhatsApp (tampil bila SHOP.whatsapp diisi); panduan ukuran per kategori (migrasi 00007) | make check, build store dan admin
 T103-T104 | selesai | ekspor pesanan CSV (pemisah ;, maks 366 hari dan 10.000 baris) lewat halaman admin export.csv; halaman cetak label 100x150 mm dan daftar barang | make check, build
 T105-T106 | selesai | wishlist (migrasi 00008) dan kabar saat stok kembali (migrasi 00009, pekerjaan tiap menit); ukuran habis kini bisa dipilih untuk minta dikabari | make check, build
+T107-T108 | selesai | promo persen per produk dengan rentang waktu (migrasi 00010, fungsi sale_price), harga coret, saringan Promo, checkout menolak bila harga berubah (expectedTotal) | make check, build

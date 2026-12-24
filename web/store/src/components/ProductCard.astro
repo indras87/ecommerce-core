@@ -26,6 +26,9 @@ const rating = ratingText(product.rating);
       <span class="sr-only">Rating </span>{rating}
     </p>
   )}
+  {product.sale && product.compareAtMin != null && (
+    <p class="text-sm"><span class="badge badge-bad mr-2">-{product.sale.percent}%</span><span class="sr-only">Harga semula </span><s class="text-mist">{formatPriceRange(product.compareAtMin, product.compareAtMax ?? product.compareAtMin)}</s></p>
+  )}
   <p class="price text-[1.0625rem] text-nila-900">{formatPriceRange(product.minPrice, product.maxPrice)}</p>
   {colors.length > 1 && <p class="mt-0.5 text-sm text-mist"><span class="sr-only">Warna: </span>{colors.join(", ")}</p>}
 </a>

@@ -29,6 +29,8 @@
   let preview = $state<VoucherPreview | null>(null);
   let voucherError = $state("");
   let loading = $state(false);
+  // Total dari server setelah harga berubah; dipakai sampai isian berubah.
+  let newTotal = $state<number | null>(null);
   let message = $state("");
   let shortages = $state<string[]>([]);
 
@@ -40,6 +42,8 @@
   );
 
   const items = $derived(lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })));
+  // Primitif: perubahan harga saja tidak boleh membuang tarif dan voucher.
+  const itemsKey = $derived(JSON.stringify(items));
   const rate = $derived(rates.find((r) => `${r.courier}|${r.service}` === rateKey));
   // Naik setiap kali alamat atau keranjang berubah dan setiap permintaan baru; jawaban server untuk nomor lama diabaikan.
   let request = 0;
@@ -47,7 +51,8 @@
   // Ubah alamat atau isi keranjang: tarif dan voucher lama tidak berlaku lagi.
   $effect(() => {
     JSON.stringify(address);
-    JSON.stringify(items);
+    itemsKey;
+    newTotal = null;
     rates = [];
     rateKey = "";
     preview = null;
@@ -57,7 +62,7 @@
   const itemDiscount = $derived(preview?.itemDiscount ?? 0);
   const shippingDiscount = $derived(preview?.shippingDiscount ?? 0);
   // Hanya untuk tampilan; angka final dihitung server.
-  const total = $derived(subtotal(lines) - itemDiscount + (rate?.price ?? 0) - shippingDiscount);
+  const total = $derived(newTotal ?? subtotal(lines) - itemDiscount + (rate?.price ?? 0) - shippingDiscount);
 
   const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
@@ -80,6 +85,7 @@
 
   async function applyVoucher() {
     voucherError = "";
+    newTotal = null;
     if (!rate || !voucherInput.trim()) return;
     const mine = ++request;
     const shippingCost = rate.price;
@@ -97,12 +103,24 @@
 
   // Ganti tarif: potongan ongkir voucher bergantung pada ongkir, jadi hitung ulang.
   const pickRate = (key: string) => {
+    newTotal = null;
     rateKey = key;
     if (preview) {
       voucherInput = preview.code;
       applyVoucher();
     }
   };
+
+  // Harga di keranjang hanya untuk tampilan; gagal memperbarui tidak menghalangi pembayaran.
+  async function refreshPrices() {
+    try {
+      const res = await clientApi<{ items: { variantId: number; price?: number }[] }>("/api/cart/validate", { body: { items } });
+      const price = new Map(res.items.map((i) => [i.variantId, i.price]));
+      cart.set(lines.map((l) => ({ ...l, price: price.get(l.variantId) ?? l.price })));
+    } catch {
+      /* total dari server sudah ditampilkan */
+    }
+  }
 
   async function pay() {
     if (!rate || loading) return;
@@ -116,13 +134,18 @@
           address: { ...address, areaId: "" },
           shipping: { courier: rate.courier, service: rate.service },
           ...(preview ? { voucherCode: preview.code } : {}),
+          expectedTotal: total,
         },
       });
       clearCart();
       window.location.href = res.payment.redirectUrl;
       return;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409 && e.code === "out_of_stock") {
+      if (e instanceof ApiError && e.code === "price_changed") {
+        newTotal = (e.details as { total: number }).total;
+        message = `Harga berubah. Total baru ${formatRupiah(newTotal)}. Tekan Bayar lagi bila setuju.`;
+        await refreshPrices();
+      } else if (e instanceof ApiError && e.status === 409 && e.code === "out_of_stock") {
         const list = (e.details as { items?: { variantId: number; available: number }[] } | undefined)?.items ?? [];
         shortages = list.map((s) => {
           const l = lines.find((x) => x.variantId === s.variantId);

@@ -68,8 +68,12 @@ DELETE FROM product_variants WHERE id = @id;
 
 -- name: ListPublicProducts :many
 SELECT p.id, p.name, p.slug, p.short_description, c.slug AS category_slug, p.images, p.created_at,
-       MIN(v.price)::bigint AS min_price,
-       MAX(v.price)::bigint AS max_price,
+       MIN(sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz))::bigint AS min_price,
+       MAX(sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz))::bigint AS max_price,
+       MIN(v.price)::bigint AS base_min_price,
+       MAX(v.price)::bigint AS base_max_price,
+       (CASE WHEN p.sale_percent IS NOT NULL AND @at::timestamptz >= p.sale_starts_at AND @at::timestamptz < p.sale_ends_at THEN p.sale_percent ELSE 0 END)::int AS sale_percent,
+       p.sale_ends_at,
        COALESCE((SELECT round(avg(r.rating), 1) FROM product_reviews r WHERE r.product_id = p.id AND r.hidden_at IS NULL), 0)::float8 AS rating_average,
        (SELECT count(*) FROM product_reviews r WHERE r.product_id = p.id AND r.hidden_at IS NULL)::bigint AS rating_count
 FROM products p
@@ -79,10 +83,11 @@ WHERE (@category::text = '' OR c.slug = @category::text)
   AND (@search::text = '' OR p.name ILIKE '%' || @search::text || '%'
        OR p.short_description ILIKE '%' || @search::text || '%')
   AND (@saved_by::text = '' OR EXISTS (SELECT 1 FROM wishlists w WHERE w.user_id = @saved_by::text AND w.product_id = p.id))
+  AND (NOT @sale_only::boolean OR (p.sale_percent IS NOT NULL AND @at::timestamptz >= p.sale_starts_at AND @at::timestamptz < p.sale_ends_at))
 GROUP BY p.id, c.slug
 ORDER BY (SELECT w.created_at FROM wishlists w WHERE w.user_id = @saved_by::text AND w.product_id = p.id) DESC NULLS LAST,
-         CASE WHEN @sort::text = 'price_asc' THEN MIN(v.price) END ASC,
-         CASE WHEN @sort::text = 'price_desc' THEN MIN(v.price) END DESC,
+         CASE WHEN @sort::text = 'price_asc' THEN MIN(sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz)) END ASC,
+         CASE WHEN @sort::text = 'price_desc' THEN MIN(sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz)) END DESC,
          CASE WHEN @sort::text = 'oldest' THEN p.created_at END ASC,
          p.created_at DESC, p.id DESC
 LIMIT @lim OFFSET @off;
@@ -95,10 +100,20 @@ WHERE (@category::text = '' OR c.slug = @category::text)
   AND (@search::text = '' OR p.name ILIKE '%' || @search::text || '%'
        OR p.short_description ILIKE '%' || @search::text || '%')
   AND (@saved_by::text = '' OR EXISTS (SELECT 1 FROM wishlists w WHERE w.user_id = @saved_by::text AND w.product_id = p.id))
+  AND (NOT @sale_only::boolean OR (p.sale_percent IS NOT NULL AND @at::timestamptz >= p.sale_starts_at AND @at::timestamptz < p.sale_ends_at))
   AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id);
 
 -- name: GetVariantsByIDs :many
-SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images, p.weight_grams
+SELECT v.id, v.sku, v.size, v.color, sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz)::bigint AS price, v.stock, p.name AS product_name, p.images, p.weight_grams
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
 WHERE v.id = ANY(@ids::bigint[]);
+
+-- name: ListPublicVariants :many
+-- price sudah memperhitungkan promo yang aktif pada @at; base_price adalah harga dasar.
+SELECT v.id, sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz)::bigint AS price, v.price AS base_price
+FROM product_variants v JOIN products p ON p.id = v.product_id WHERE p.id = @product_id;
+
+-- name: SetProductSale :exec
+UPDATE products SET sale_percent = sqlc.narg('percent'), sale_starts_at = sqlc.narg('starts_at'), sale_ends_at = sqlc.narg('ends_at'), updated_at = now()
+WHERE id = @id;

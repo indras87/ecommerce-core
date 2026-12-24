@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -51,9 +52,13 @@ func (in CategoryInput) Validate() error {
 type Service struct {
 	pool *pgxpool.Pool
 	q    *gen.Queries
+	// Clock menentukan promo mana yang sedang berlaku.
+	Clock func() time.Time
 }
 
-func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool, q: gen.New(pool)} }
+func NewService(pool *pgxpool.Pool) *Service {
+	return &Service{pool: pool, q: gen.New(pool), Clock: time.Now}
+}
 
 func pgCode(err error) string {
 	var pgErr *pgconn.PgError

@@ -15,7 +15,7 @@ UPDATE payments SET status = @status, updated_at = now() WHERE order_id = @order
 
 -- name: LockVariantsForCheckout :many
 -- Urutan id naik wajib (aturan urutan lock); hanya baris varian yang dikunci.
-SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images
+SELECT v.id, v.sku, v.size, v.color, sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz)::bigint AS price, v.stock, p.name AS product_name, p.images
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
 WHERE v.id = ANY(@ids::bigint[])

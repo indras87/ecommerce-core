@@ -2,8 +2,8 @@
 SELECT sqlc.embed(b),
        COALESCE(p.name, '')::text AS product_name,
        COALESCE(p.images, '{}'::jsonb)::jsonb AS product_images,
-       COALESCE((SELECT MIN(v.price) FROM product_variants v WHERE v.product_id = p.id), 0)::bigint AS min_price,
-       COALESCE((SELECT MAX(v.price) FROM product_variants v WHERE v.product_id = p.id), 0)::bigint AS max_price
+       COALESCE((SELECT MIN(sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz)) FROM product_variants v WHERE v.product_id = p.id), 0)::bigint AS min_price,
+       COALESCE((SELECT MAX(sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, @at::timestamptz)) FROM product_variants v WHERE v.product_id = p.id), 0)::bigint AS max_price
 FROM banners b
 LEFT JOIN products p ON p.id = b.product_id
 WHERE (NOT @only_active::boolean OR b.is_active)

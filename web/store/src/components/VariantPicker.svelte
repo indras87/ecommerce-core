@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ApiError, type ProductDetail } from "@core/shared";
+  import { ApiError, formatPriceRange, type ProductDetail } from "@core/shared";
+  import { formatDateTime } from "../lib/labels";
   import { clientApi, clientToken } from "../lib/api";
   import { onMount } from "svelte";
   import { addToCart, cart, count, inFlight } from "../stores/cart";
@@ -105,7 +106,13 @@
 {/snippet}
 
 <div class="space-y-5">
-  <p class="price text-3xl text-nila-900 md:text-4xl">{priceLabel(product.variants, selected)}</p>
+  <div>
+    {#if product.sale && (selected ? selected.compareAtPrice : product.compareAtMin) != null}
+      <p class="flex flex-wrap items-center gap-2"><span class="badge badge-bad">-{product.sale.percent}%</span><span class="sr-only">Harga semula</span><s class="text-mist">{selected ? formatPriceRange(selected.compareAtPrice!, selected.compareAtPrice!) : formatPriceRange(product.compareAtMin!, product.compareAtMax!)}</s></p>
+    {/if}
+    <p class="price text-3xl text-nila-900 md:text-4xl">{priceLabel(product.variants, selected)}</p>
+    {#if product.sale}<p class="text-sm font-semibold text-bad">Promo sampai {formatDateTime(product.sale.endsAt)} WIB</p>{/if}
+  </div>
 
   <fieldset>
     <legend class="mb-2.5 font-semibold text-nila-900">Warna</legend>

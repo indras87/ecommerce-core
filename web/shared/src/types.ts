@@ -34,7 +34,15 @@ export interface Category {
   sizeGuide?: string;
 }
 
+export interface Sale {
+  percent: number;
+  startsAt: string;
+  endsAt: string;
+}
+
 export interface Variant {
+  /** Harga sebelum promo; terisi hanya saat promo berlaku (API publik). */
+  compareAtPrice?: number | null;
   id: number;
   sku: string;
   size: string;
@@ -54,6 +62,9 @@ export interface ProductSummary {
   maxPrice: number | null;
   /** Hanya dari daftar publik. */
   rating?: { average: number; count: number };
+  sale?: { percent: number; endsAt: string } | null;
+  compareAtMin?: number | null;
+  compareAtMax?: number | null;
   createdAt: string;
 }
 
@@ -69,6 +80,10 @@ export interface ProductDetail {
   categorySlug: string;
   /** Panduan ukuran kategorinya; lihat parseSizeGuide. */
   sizeGuide?: string;
+  /** Publik: hanya saat berlaku. Admin: pengaturan tersimpan. */
+  sale?: Sale | null;
+  compareAtMin?: number | null;
+  compareAtMax?: number | null;
   weightGrams: number;
   /** Foto utama per warna. */
   images: Record<string, string>;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ApiError, COLORS, colorLabel, SIZES, sizedImage, uploadToCloudinary, type Category, type ProductDetail } from "@core/shared";
+  import { ApiError, COLORS, colorLabel, formatRupiah, fromWibInput, salePrice, toWibInput, SIZES, sizedImage, uploadToCloudinary, type Category, type ProductDetail } from "@core/shared";
   import { clientApi } from "../lib/api";
   import { confirmDialog } from "../lib/confirm";
   import { revealError } from "../lib/revealError";
@@ -23,6 +23,11 @@
   let photos = $state<string[]>([...(product?.photos ?? [])]);
   let photosUploading = $state(false);
   let samePrice = $state(0);
+  // Promo hanya dikirim bila bagian ini disentuh; persen kosong = hapus promo.
+  let salePercent = $state<number | null>(product?.sale?.percent ?? null);
+  let saleStart = $state(product?.sale ? toWibInput(product.sale.startsAt) : "");
+  let saleEnd = $state(product?.sale ? toWibInput(product.sale.endsAt) : "");
+  let saleTouched = $state(false);
   /** Persen unggahan tiap warna; kuncinya hanya ada selama mengunggah. */
   let progress = $state<Record<string, number>>({});
   let uploaded = $state<Record<string, boolean>>({});
@@ -105,8 +110,10 @@
       weightGrams,
       images: Object.fromEntries(Object.entries(images).filter(([c, u]) => used.has(c) && u)),
       photos: $state.snapshot(photos),
+      ...(saleTouched ? { sale: salePercent ? { percent: salePercent, startsAt: fromWibInput(saleStart), endsAt: fromWibInput(saleEnd) } : null } : {}),
     };
     errors = validateProduct({ ...data, variants: rows });
+    if (saleTouched && salePercent && !(salePercent >= 1 && salePercent <= 90 && saleStart && saleEnd > saleStart)) errors.sale = "Isi persen 1–90, mulai, dan selesai sesudah mulai.";
     message = "";
     if (Object.keys(errors).length) return revealError();
     loading = true;
@@ -166,6 +173,17 @@
       <label class="field-label md:col-span-2">Deskripsi<textarea rows="4" bind:value={description} class="field"></textarea>{#if fe("description")}<span class="field-error block">{fe("description")}</span>{/if}</label>
       <label class="field-label">Berat (gram)<input type="number" min="1" max="100000" bind:value={weightGrams} class="field" />{#if fe("weightGrams")}<span class="field-error block">{fe("weightGrams")}</span>{/if}</label>
     </div>
+  </section>
+
+  <section class="panel isi" oninput={() => (saleTouched = true)}>
+    <h2 class="judul">Promo</h2>
+    <div class="mt-4 grid gap-4 md:grid-cols-3">
+      <label class="field-label">Potongan (persen)<input type="number" min="1" max="90" bind:value={salePercent} placeholder="Kosong = tanpa promo" class="field" /></label>
+      <label class="field-label">Mulai (WIB)<input type="datetime-local" bind:value={saleStart} class="field" /></label>
+      <label class="field-label">Selesai (WIB)<input type="datetime-local" bind:value={saleEnd} class="field" /></label>
+    </div>
+    {#if salePercent && rows.length}<p class="mt-2 text-sm text-mist">Contoh: {formatRupiah(rows[0].price)} menjadi {formatRupiah(salePrice(rows[0].price, salePercent))}.</p>{/if}
+    {#if fe("sale")}<p class="field-error">{fe("sale")}</p>{/if}
   </section>
 
   <section class="kaca isi">

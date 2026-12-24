@@ -954,13 +954,18 @@ func (q *Queries) ListShipmentByOrder(ctx context.Context, orderID int64) ([]Shi
 }
 
 const lockVariantsForCheckout = `-- name: LockVariantsForCheckout :many
-SELECT v.id, v.sku, v.size, v.color, v.price, v.stock, p.name AS product_name, p.images
+SELECT v.id, v.sku, v.size, v.color, sale_price(v.price, p.sale_percent, p.sale_starts_at, p.sale_ends_at, $1::timestamptz)::bigint AS price, v.stock, p.name AS product_name, p.images
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
-WHERE v.id = ANY($1::bigint[])
+WHERE v.id = ANY($2::bigint[])
 ORDER BY v.id
 FOR UPDATE OF v
 `
+
+type LockVariantsForCheckoutParams struct {
+	At  pgtype.Timestamptz
+	Ids []int64
+}
 
 type LockVariantsForCheckoutRow struct {
 	ID          int64
@@ -974,8 +979,8 @@ type LockVariantsForCheckoutRow struct {
 }
 
 // Urutan id naik wajib (aturan urutan lock); hanya baris varian yang dikunci.
-func (q *Queries) LockVariantsForCheckout(ctx context.Context, ids []int64) ([]LockVariantsForCheckoutRow, error) {
-	rows, err := q.db.Query(ctx, lockVariantsForCheckout, ids)
+func (q *Queries) LockVariantsForCheckout(ctx context.Context, arg LockVariantsForCheckoutParams) ([]LockVariantsForCheckoutRow, error) {
+	rows, err := q.db.Query(ctx, lockVariantsForCheckout, arg.At, arg.Ids)
 	if err != nil {
 		return nil, err
 	}

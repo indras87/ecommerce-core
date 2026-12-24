@@ -489,3 +489,38 @@ describe("OrdersChart", () => {
     expect(s.text()).toContain("Jan 3 5 Feb 2 2");
   });
 });
+
+describe("ProductForm: promo", () => {
+  const product = { id: 3, name: "Kaos", shortDescription: "K", description: "D", categorySlug: "kaos", weightGrams: 200, images: { black: "https://res.cloudinary.com/demo/image/upload/a.jpg" }, photos: [],
+    variants: [{ id: 11, sku: "K-M", size: "m", color: "black", price: 100000, stock: 4 }], sale: { percent: 10, startsAt: "2030-01-01T00:00:00Z", endsAt: "2030-02-01T00:00:00Z" } } as unknown as ProductDetail;
+  const cats = [{ id: 1, name: "Kaos", slug: "kaos" }] as Category[];
+  const PUT = "PUT /api/admin/products/3";
+
+  it("tidak disentuh: sale tidak dikirim", async () => {
+    const net = api({ [PUT]: {} });
+    const s = render(ProductForm, { categories: cats, product });
+    await click(s.button("Simpan perubahan"));
+    expect("sale" in net.calls[0].body).toBe(false);
+  });
+
+  it("persen dikosongkan: sale null", async () => {
+    const net = api({ [PUT]: {} });
+    const s = render(ProductForm, { categories: cats, product });
+    fill(s.field("Potongan (persen)"), "");
+    await settle();
+    await click(s.button("Simpan perubahan"));
+    expect(net.calls[0].body.sale).toBeNull();
+  });
+
+  it("diisi: waktu WIB dikirim sebagai UTC, contoh harga tampil", async () => {
+    const net = api({ [PUT]: {} });
+    const s = render(ProductForm, { categories: cats, product });
+    fill(s.field("Potongan (persen)"), "25");
+    fill(s.field("Mulai (WIB)"), "2030-12-25T07:00");
+    fill(s.field("Selesai (WIB)"), "2030-12-26T07:00");
+    await settle();
+    expect(s.text()).toContain("Rp 75.000");
+    await click(s.button("Simpan perubahan"));
+    expect(net.calls[0].body.sale).toEqual({ percent: 25, startsAt: "2030-12-25T00:00:00.000Z", endsAt: "2030-12-26T00:00:00.000Z" });
+  });
+});

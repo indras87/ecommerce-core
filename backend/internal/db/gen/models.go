@@ -128,6 +128,9 @@ type Product struct {
 	CreatedAt        pgtype.Timestamptz
 	UpdatedAt        pgtype.Timestamptz
 	Photos           []byte
+	SalePercent      pgtype.Int2
+	SaleStartsAt     pgtype.Timestamptz
+	SaleEndsAt       pgtype.Timestamptz
 }
 
 type ProductReview struct {

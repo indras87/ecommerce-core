@@ -20,10 +20,12 @@ type variantJSON struct {
 	Color string `json:"color"`
 	Price int64  `json:"price"`
 	Stock int32  `json:"stock"`
+	// CompareAtPrice adalah harga sebelum promo; null bila tidak sedang promo.
+	CompareAtPrice *int64 `json:"compareAtPrice"`
 }
 
 func toVariantJSON(v gen.ProductVariant) variantJSON {
-	return variantJSON{v.ID, v.Sku, v.Size, v.Color, v.Price, v.Stock}
+	return variantJSON{ID: v.ID, SKU: v.Sku, Size: v.Size, Color: v.Color, Price: v.Price, Stock: v.Stock}
 }
 
 type productDetailJSON struct {
@@ -41,7 +43,11 @@ type productDetailJSON struct {
 	MaxPrice         *int64          `json:"maxPrice"`
 	Variants         []variantJSON   `json:"variants"`
 	CreatedAt        time.Time       `json:"createdAt"`
-	Reviews          *review.Summary `json:"reviews,omitempty"` // hanya di halaman produk publik
+	// Sale: admin melihat pengaturannya; publik hanya saat berlaku.
+	Sale         *catalog.Sale   `json:"sale"`
+	CompareAtMin *int64          `json:"compareAtMin"`
+	CompareAtMax *int64          `json:"compareAtMax"`
+	Reviews      *review.Summary `json:"reviews,omitempty"` // hanya di halaman produk publik
 }
 
 // priceRange mengembalikan harga terendah dan tertinggi; nil jika produk belum punya varian.
@@ -64,11 +70,25 @@ func toProductDetailJSON(d catalog.ProductDetail) productDetailJSON {
 	vs := make([]variantJSON, len(d.Variants))
 	for i, v := range d.Variants {
 		vs[i] = toVariantJSON(v)
+		if base, ok := d.BasePrices[v.ID]; ok {
+			vs[i].CompareAtPrice = &base
+		}
+	}
+	var baseLo, baseHi *int64
+	for _, base := range d.BasePrices {
+		b := base
+		if baseLo == nil || b < *baseLo {
+			baseLo = &b
+		}
+		if baseHi == nil || b > *baseHi {
+			baseHi = &b
+		}
 	}
 	return productDetailJSON{
 		ID: p.ID, Name: p.Name, Slug: p.Slug, ShortDescription: p.ShortDescription, Description: p.Description,
 		CategorySlug: d.CategorySlug, SizeGuide: d.SizeGuide, WeightGrams: p.WeightGrams, Images: p.Images, Photos: p.Photos,
 		MinPrice: lo, MaxPrice: hi, Variants: vs, CreatedAt: p.CreatedAt.Time,
+		Sale: d.Sale, CompareAtMin: baseLo, CompareAtMax: baseHi,
 	}
 }
 

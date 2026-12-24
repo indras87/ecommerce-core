@@ -104,7 +104,7 @@ func (s *Service) planShipment(ctx context.Context, orderID int64) (shipping.Shi
 		}
 		weights := map[int64]int{}
 		if len(ids) > 0 {
-			vs, err := q.GetVariantsByIDs(ctx, ids)
+			vs, err := q.GetVariantsByIDs(ctx, gen.GetVariantsByIDsParams{At: pgtype.Timestamptz{Time: s.Clock(), Valid: true}, Ids: ids})
 			if err != nil {
 				return err
 			}

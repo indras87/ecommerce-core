@@ -19,6 +19,10 @@ type checkoutHandler struct {
 
 // checkoutError memetakan error layanan checkout ke respons API; error lain menjadi 500.
 func checkoutError(err error) error {
+	var changed *order.PriceChangedError
+	if errors.As(err, &changed) {
+		return &APIError{http.StatusConflict, "price_changed", "Harga berubah. Periksa total baru, lalu tekan Bayar lagi.", map[string]int64{"total": changed.Total}}
+	}
 	var oos *order.OutOfStockError
 	var ie *order.InputError
 	switch {
@@ -47,7 +51,8 @@ func (h *checkoutHandler) checkout(w http.ResponseWriter, r *http.Request) {
 			Courier string `json:"courier"`
 			Service string `json:"service"`
 		} `json:"shipping"`
-		VoucherCode string `json:"voucherCode"`
+		VoucherCode   string `json:"voucherCode"`
+		ExpectedTotal *int64 `json:"expectedTotal"`
 	}
 	if err := DecodeJSON(w, r, &body); err != nil {
 		WriteError(w, err)
@@ -62,7 +67,7 @@ func (h *checkoutHandler) checkout(w http.ResponseWriter, r *http.Request) {
 	res, err := h.orders.Checkout(r.Context(), order.CheckoutInput{
 		UserID: principal.UserID, Email: principal.Email, Name: principal.Name, Items: items, Address: addr,
 		Courier: body.Shipping.Courier, Service: body.Shipping.Service, VoucherCode: body.VoucherCode,
-		PaymentProvider: h.provider.Name(),
+		PaymentProvider: h.provider.Name(), ExpectedTotal: body.ExpectedTotal,
 	})
 	if err != nil {
 		WriteError(w, checkoutError(err))

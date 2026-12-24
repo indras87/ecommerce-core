@@ -251,6 +251,15 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | Pekerjaan kabar stok | Sekali per permintaan walau berjalan bersamaan | `TestRestockSendsOnce` |
 | Toko | Tombol wishlist (tamu, simpan, gagal), "Kabari saya" di varian habis | `store/src/components/wishlist.test.ts`, `store/src/components/product.test.ts` |
 
+## 18. Harga promo
+
+| Bagian | Skenario | Tes |
+| --- | --- | --- |
+| Rumus | Sedetik sebelum/tepat mulai dan selesai, pembulatan Rp100 | `TestSaleWindow`, `shared/src/sale.test.ts` |
+| Harga di semua tempat | Daftar, detail, keranjang, voucher sama; admin melihat harga dasar; atur, biarkan, hapus promo | `TestSalePriceEverywhere`, `TestSaleValidation` |
+| Checkout | Harga satuan promo, voucher dari harga promo, harga berubah ditolak tanpa mengubah stok atau kuota | `TestCheckoutSalePriceAndVoucher`, `TestCheckoutPriceChanged` |
+| Toko dan admin | Total baru dan bayar ulang; formulir promo | `store/src/components/checkout.test.ts`, `admin/src/components/catalog.test.ts` |
+
 ## Belum dijangkau tes otomatis
 
 Bagian ini masih diperiksa manual lewat [MANUAL_CHECKS.md](plan/MANUAL_CHECKS.md):

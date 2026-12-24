@@ -14,6 +14,7 @@ const sorts = ["newest", "oldest", "price_asc", "price_desc"];
 const params = Astro.url.searchParams;
 const category = params.get("category") ?? "";
 const search = (params.get("search") ?? "").trim();
+const sale = params.get("sale") === "1";
 const sort = sorts.includes(params.get("sort") ?? "") ? (params.get("sort") as string) : "newest";
 const rawPage = Number.parseInt(params.get("page") ?? "1", 10);
 const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
@@ -21,6 +22,7 @@ const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? ra
 const q = new URLSearchParams({ sort, limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE) });
 if (category) q.set("category", category);
 if (search) q.set("search", search);
+if (sale) q.set("sale", "1");
 
 let products: Page<ProductSummary> = { items: [], total: 0 };
 let error = "";
@@ -37,6 +39,7 @@ const title = search ? `Hasil untuk “${search}”` : (categories.find((c) => c
 const filterQuery = new URLSearchParams({ sort });
 if (category) filterQuery.set("category", category);
 if (search) filterQuery.set("search", search);
+if (sale) filterQuery.set("sale", "1");
 ---
 
 <Layout title={title} description={`${title}: pakaian dan sepatu, dikirim ke seluruh Indonesia.`} flush>
@@ -53,7 +56,7 @@ if (search) filterQuery.set("search", search);
       </div>
     )}
   </div>
-  <ProductFilters categories={categories} category={category} search={search} sort={sort} />
+  <ProductFilters categories={categories} category={category} search={search} sort={sort} sale={sale} />
   {error && <p class="alert-error">{error}</p>}
   {!error && products.items.length === 0 && (
     <Empty title="Produk tidak ditemukan" text="Coba kata kunci lain atau buka semua produk." href="/products" label="Semua produk" />

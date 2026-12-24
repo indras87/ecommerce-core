@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/url"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -19,6 +20,9 @@ var ErrNotFound = errors.New("banner: not found")
 
 // ValidationError menunjuk field input admin yang salah.
 type ValidationError struct{ Field, Message string }
+
+// now menentukan promo yang berlaku untuk harga di banner.
+func now() pgtype.Timestamptz { return pgtype.Timestamptz{Time: time.Now(), Valid: true} }
 
 func (e *ValidationError) Error() string { return e.Field + ": " + e.Message }
 
@@ -130,11 +134,11 @@ func validLink(s string) bool {
 
 // List mengembalikan banner terurut slot lalu urutan tampil.
 func List(ctx context.Context, q *gen.Queries, onlyActive bool) ([]gen.ListBannersRow, error) {
-	return q.ListBanners(ctx, gen.ListBannersParams{OnlyActive: onlyActive})
+	return q.ListBanners(ctx, gen.ListBannersParams{OnlyActive: onlyActive, At: now()})
 }
 
 func Get(ctx context.Context, q *gen.Queries, id int64) (gen.ListBannersRow, error) {
-	rows, err := q.ListBanners(ctx, gen.ListBannersParams{ID: id})
+	rows, err := q.ListBanners(ctx, gen.ListBannersParams{ID: id, At: now()})
 	if err != nil {
 		return gen.ListBannersRow{}, err
 	}
