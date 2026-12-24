@@ -64,6 +64,8 @@ func TestEveryQueryFailsCatalogAndSettings(t *testing.T) {
 		want                      int
 	}{
 		{"GET", "/api/categories", "", "", 200},
+		{"GET", "/api/wishlist", "user", "", 200},
+		{"GET", "/api/wishlist/" + p1, "user", "", 200},
 		{"GET", "/api/admin/audit", "admin", "", 200},
 		{"GET", "/api/admin/orders/export", "admin", "", 200},
 		{"GET", "/api/addresses", "user", "", 200},
@@ -95,6 +97,9 @@ func TestEveryQueryFailsCatalogAndSettings(t *testing.T) {
 		{"PUT", "/api/admin/vouchers/" + itoa(voucherID), "admin", `{"type":"fixed","value":500,"minSubtotal":0,"startsAt":"2030-01-01T00:00:00Z","endsAt":"2030-02-01T00:00:00Z","isActive":false}`, 200},
 		{"PUT", "/api/admin/banners/1", "admin", bodyBanner, 200},
 		{"POST", "/api/admin/products", "admin", `{"name":"Topi","shortDescription":"Topi","description":"Topi katun","categorySlug":"kaos","weightGrams":200,"images":{"black":"https://res.cloudinary.com/demo/image/upload/a.jpg"},"photos":[],"variants":[` + bodyVariant + `]}`, 201},
+
+		{"PUT", "/api/wishlist/" + p1, "user", "", 204},
+		{"DELETE", "/api/wishlist/" + p1, "user", "", 204},
 
 		{"DELETE", "/api/admin/banners/1", "admin", "", 204},
 		{"DELETE", "/api/admin/vouchers/" + itoa(voucherID), "admin", "", 204},

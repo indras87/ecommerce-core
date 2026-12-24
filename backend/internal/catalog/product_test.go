@@ -95,3 +95,17 @@ func TestEscapeLike(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestSizeGuideValidation(t *testing.T) {
+	for in, ok := range map[string]bool{
+		"": true, "A;B\nx;1": true, "A\tB\nx\t1": true, "A;B\n\nx;1\n": true,
+		"A;B": false, "A\nx": false, "A;B\nx": false, strings.Repeat("a", 2001): false,
+		"A;B\n" + strings.Repeat("x;1\n", 31): false, "1;2;3;4;5;6;7;8;9\n1;2;3;4;5;6;7;8;9": false,
+	} {
+		s := in
+		err := CategoryInput{Name: "K", Slug: "k", SizeGuide: &s}.Validate()
+		if (err == nil) != ok {
+			t.Errorf("%q: %v", in, err)
+		}
+	}
+}

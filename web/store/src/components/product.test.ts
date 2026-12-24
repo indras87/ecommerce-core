@@ -293,3 +293,19 @@ describe("SizeGuide", () => {
     expect(d.open).toBe(false);
   });
 });
+
+describe("VariantPicker: promo", () => {
+  it("harga semula dicoret dan batas promo disebut; tanpa promo tidak ada", async () => {
+    const sale = { percent: 20, startsAt: "2030-01-01T00:00:00Z", endsAt: "2030-12-25T14:00:00Z" };
+    const p = product({ sale, compareAtMin: 50000, compareAtMax: 60000, variants: [{ ...variant(1, "m", "black", 10), price: 40000, compareAtPrice: 50000 }] });
+    const s = render(VariantPicker, { product: p });
+    expect(s.text()).toContain("-20%");
+    expect(document.querySelector("s")!.textContent).toContain("60.000");
+    await click(s.button("Hitam"));
+    await click(s.button("M"));
+    expect(document.querySelector("s")!.textContent).not.toContain("60.000");
+    expect(s.text()).toContain("Promo sampai");
+    document.body.innerHTML = "";
+    expect(render(VariantPicker, { product: product() }).text()).not.toContain("Promo sampai");
+  });
+});
