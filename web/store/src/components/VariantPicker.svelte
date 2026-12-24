@@ -5,6 +5,7 @@
   import { sizedImage } from "@core/shared";
   import { colorLabel } from "../lib/labels";
   import Stepper from "./Stepper.svelte";
+  import SizeGuide from "./SizeGuide.svelte";
   import { colorsOf, findVariant, isSoldOut, priceLabel, sizesOf } from "../lib/variants";
 
   let { product, onColor }: { product: ProductDetail; onColor?: (color: string | null) => void } = $props();
@@ -94,6 +95,7 @@
 
   <fieldset>
     <legend class="mb-2.5 font-semibold text-nila-900">Ukuran</legend>
+    <div class="float-right -mt-11"><SizeGuide text={product.sizeGuide ?? ""} /></div>
     <div class="flex flex-wrap gap-2">
       {#each sizes as s (s)}{@render option("size", s, s.toUpperCase(), size === s, sizeDisabled(s))}{/each}
     </div>

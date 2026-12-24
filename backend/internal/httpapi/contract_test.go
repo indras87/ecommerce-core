@@ -64,6 +64,7 @@ var routes = []route{
 	{"POST", "/api/vouchers/check", login, `{"code":"HEMAT","items":[{"variantId":1,"quantity":1}],"shippingCost":0}`, false, true},
 	{"POST", "/api/shipping/rates", login, `{"address":` + validAddr + `,"items":[{"variantId":1,"quantity":1}]}`, false, true},
 	{"POST", "/api/checkout", login, checkoutBody(`[{"variantId":1,"quantity":1}]`, ""), false, true},
+	{"GET", "/api/addresses", login, "", false, true},
 	{"GET", "/api/orders", login, "", true, true},
 	{"GET", "/api/orders/{id}", login, "", false, true},
 	{"GET", "/api/orders/{id}/payment", login, "", false, true},

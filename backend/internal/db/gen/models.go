@@ -34,6 +34,7 @@ type Category struct {
 	Name      string
 	Slug      string
 	CreatedAt pgtype.Timestamptz
+	SizeGuide string
 }
 
 type InventoryMovement struct {

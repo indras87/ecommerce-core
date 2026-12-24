@@ -28,3 +28,4 @@
 - T95: email pengiriman. Di http://localhost:4322/orders buka pesanan berstatus Dibayar, klik "Buat pengiriman". Harapan: satu email "Pesanan #… sedang dikirim" di http://localhost:8025 dengan nomor resi yang sama seperti di halaman pesanan, dan tombolnya membuka pesanan itu.
 - T96: isi SHOP di web/shared/src/shop.ts (nama usaha, alamat, email, WhatsApp, jam layanan) dan minta orang hukum memeriksa naskah halaman kebijakan sebelum toko dibuka.
 - T97: di server dengan alamat publik isi PUBLIC_SITE_URL, lalu bagikan tautan produk ke WhatsApp. Harapan: judul, deskripsi, dan foto tampil; /robots.txt menyebut sitemap.
+- T101/T102: isi SHOP.whatsapp lalu cek tautan WhatsApp di halaman produk; isi panduan ukuran di http://localhost:4322/categories dan buka dari halaman produk.

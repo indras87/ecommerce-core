@@ -17,9 +17,13 @@ type categoryJSON struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
 	Slug string `json:"slug"`
+	// SizeGuide kosong bila kategori belum punya panduan ukuran.
+	SizeGuide string `json:"sizeGuide"`
 }
 
-func toCategoryJSON(c gen.Category) categoryJSON { return categoryJSON{c.ID, c.Name, c.Slug} }
+func toCategoryJSON(c gen.Category) categoryJSON {
+	return categoryJSON{c.ID, c.Name, c.Slug, c.SizeGuide}
+}
 
 // categoryError mengubah error service menjadi APIError; error lain tetap 500.
 func categoryError(err error) error {
@@ -59,11 +63,14 @@ func (h *categoryHandler) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *categoryHandler) decode(w http.ResponseWriter, r *http.Request) (catalog.CategoryInput, error) {
-	var body struct{ Name, Slug string }
+	var body struct {
+		Name, Slug string
+		SizeGuide  *string
+	}
 	if err := DecodeJSON(w, r, &body); err != nil {
 		return catalog.CategoryInput{}, err
 	}
-	return catalog.CategoryInput{Name: body.Name, Slug: body.Slug}, nil
+	return catalog.CategoryInput{Name: body.Name, Slug: body.Slug, SizeGuide: body.SizeGuide}, nil
 }
 
 func (h *categoryHandler) create(w http.ResponseWriter, r *http.Request) {

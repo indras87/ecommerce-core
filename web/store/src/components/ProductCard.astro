@@ -1,5 +1,5 @@
 ---
-import { formatPriceRange, sizedImage, type ProductSummary } from "@core/shared";
+import { formatPriceRange, ratingText, sizedImage, STAR_PATH, type ProductSummary } from "@core/shared";
 import { colorLabel } from "../lib/labels";
 
 interface Props {
@@ -8,6 +8,7 @@ interface Props {
 const { product } = Astro.props;
 const [image, alt] = Object.values(product.images);
 const colors = Object.keys(product.images).map(colorLabel);
+const rating = ratingText(product.rating);
 ---
 
 <a href={`/products/${product.id}`} class="muncul group block text-center">
@@ -19,6 +20,12 @@ const colors = Object.keys(product.images).map(colorLabel);
     <span aria-hidden="true" class="flex h-12 items-center justify-center bg-nila-900 font-semibold text-white transition-transform duration-350 ease-tombol lg:absolute lg:inset-x-0 lg:bottom-0 lg:translate-y-full lg:group-hover:translate-y-0 lg:group-focus-visible:translate-y-0">Pilih ukuran</span>
   </div>
   <h3 class="mt-3.5 font-sans text-[1.0625rem] leading-normal font-semibold tracking-normal">{product.name}</h3>
+  {rating && (
+    <p class="flex items-center justify-center gap-1 text-sm font-semibold">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" class="fill-kunyit-400 text-nila-900" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d={STAR_PATH} /></svg>
+      <span class="sr-only">Rating </span>{rating}
+    </p>
+  )}
   <p class="price text-[1.0625rem] text-nila-900">{formatPriceRange(product.minPrice, product.maxPrice)}</p>
   {colors.length > 1 && <p class="mt-0.5 text-sm text-mist"><span class="sr-only">Warna: </span>{colors.join(", ")}</p>}
 </a>

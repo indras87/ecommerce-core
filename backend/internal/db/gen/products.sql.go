@@ -78,7 +78,7 @@ func (q *Queries) DeleteVariant(ctx context.Context, id int64) (int64, error) {
 }
 
 const getProduct = `-- name: GetProduct :one
-SELECT p.id, p.name, p.slug, p.short_description, p.description, p.category_id, p.weight_grams, p.images, p.created_at, p.updated_at, p.photos, c.slug AS category_slug
+SELECT p.id, p.name, p.slug, p.short_description, p.description, p.category_id, p.weight_grams, p.images, p.created_at, p.updated_at, p.photos, c.slug AS category_slug, c.size_guide
 FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.id = $1
@@ -97,6 +97,7 @@ type GetProductRow struct {
 	UpdatedAt        pgtype.Timestamptz
 	Photos           []byte
 	CategorySlug     string
+	SizeGuide        string
 }
 
 func (q *Queries) GetProduct(ctx context.Context, id int64) (GetProductRow, error) {
@@ -115,6 +116,7 @@ func (q *Queries) GetProduct(ctx context.Context, id int64) (GetProductRow, erro
 		&i.UpdatedAt,
 		&i.Photos,
 		&i.CategorySlug,
+		&i.SizeGuide,
 	)
 	return i, err
 }
@@ -329,7 +331,9 @@ func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsPa
 const listPublicProducts = `-- name: ListPublicProducts :many
 SELECT p.id, p.name, p.slug, p.short_description, c.slug AS category_slug, p.images, p.created_at,
        MIN(v.price)::bigint AS min_price,
-       MAX(v.price)::bigint AS max_price
+       MAX(v.price)::bigint AS max_price,
+       COALESCE((SELECT round(avg(r.rating), 1) FROM product_reviews r WHERE r.product_id = p.id AND r.hidden_at IS NULL), 0)::float8 AS rating_average,
+       (SELECT count(*) FROM product_reviews r WHERE r.product_id = p.id AND r.hidden_at IS NULL)::bigint AS rating_count
 FROM products p
 JOIN product_variants v ON v.product_id = p.id
 JOIN categories c ON c.id = p.category_id
@@ -362,6 +366,8 @@ type ListPublicProductsRow struct {
 	CreatedAt        pgtype.Timestamptz
 	MinPrice         int64
 	MaxPrice         int64
+	RatingAverage    float64
+	RatingCount      int64
 }
 
 func (q *Queries) ListPublicProducts(ctx context.Context, arg ListPublicProductsParams) ([]ListPublicProductsRow, error) {
@@ -389,6 +395,8 @@ func (q *Queries) ListPublicProducts(ctx context.Context, arg ListPublicProducts
 			&i.CreatedAt,
 			&i.MinPrice,
 			&i.MaxPrice,
+			&i.RatingAverage,
+			&i.RatingCount,
 		); err != nil {
 			return nil, err
 		}

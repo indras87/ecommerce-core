@@ -2,6 +2,7 @@
 import { Show } from "@clerk/astro/components";
 import Kawung from "./Kawung.astro";
 import Logo from "./Logo.astro";
+import WhatsAppLink from "./WhatsAppLink.astro";
 
 interface Props {
   shop: { href: string; label: string }[];
@@ -25,6 +26,7 @@ const words = tagline.replace(/[.\s]+$/, "").split(/\s+/);
       <div>
         <Logo />
         <p class="mt-3 max-w-75 lg:text-lg">Pakaian dan sepatu, dikirim ke seluruh Indonesia.</p>
+        <WhatsAppLink text="Halo, saya mau bertanya." class="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" />
       </div>
       <div data-field aria-hidden="true" class="hidden shrink-0 grid-cols-6 content-start gap-3 text-nila-700 xl:grid">
         {Array.from({ length: 18 }, () => <span data-cell class="block h-14 w-14"><Kawung class="block h-full w-full" /></span>)}

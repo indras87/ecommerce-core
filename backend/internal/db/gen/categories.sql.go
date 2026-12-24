@@ -7,25 +7,29 @@ package gen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createCategory = `-- name: CreateCategory :one
-INSERT INTO categories (name, slug) VALUES ($1, $2) RETURNING id, name, slug, created_at
+INSERT INTO categories (name, slug, size_guide) VALUES ($1, $2, $3) RETURNING id, name, slug, created_at, size_guide
 `
 
 type CreateCategoryParams struct {
-	Name string
-	Slug string
+	Name      string
+	Slug      string
+	SizeGuide string
 }
 
 func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error) {
-	row := q.db.QueryRow(ctx, createCategory, arg.Name, arg.Slug)
+	row := q.db.QueryRow(ctx, createCategory, arg.Name, arg.Slug, arg.SizeGuide)
 	var i Category
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Slug,
 		&i.CreatedAt,
+		&i.SizeGuide,
 	)
 	return i, err
 }
@@ -43,7 +47,7 @@ func (q *Queries) DeleteCategory(ctx context.Context, id int64) (int64, error) {
 }
 
 const getCategoryBySlug = `-- name: GetCategoryBySlug :one
-SELECT id, name, slug, created_at FROM categories WHERE slug = $1
+SELECT id, name, slug, created_at, size_guide FROM categories WHERE slug = $1
 `
 
 func (q *Queries) GetCategoryBySlug(ctx context.Context, slug string) (Category, error) {
@@ -54,12 +58,13 @@ func (q *Queries) GetCategoryBySlug(ctx context.Context, slug string) (Category,
 		&i.Name,
 		&i.Slug,
 		&i.CreatedAt,
+		&i.SizeGuide,
 	)
 	return i, err
 }
 
 const listCategories = `-- name: ListCategories :many
-SELECT id, name, slug, created_at FROM categories ORDER BY name
+SELECT id, name, slug, created_at, size_guide FROM categories ORDER BY name
 `
 
 func (q *Queries) ListCategories(ctx context.Context) ([]Category, error) {
@@ -76,6 +81,7 @@ func (q *Queries) ListCategories(ctx context.Context) ([]Category, error) {
 			&i.Name,
 			&i.Slug,
 			&i.CreatedAt,
+			&i.SizeGuide,
 		); err != nil {
 			return nil, err
 		}
@@ -88,23 +94,31 @@ func (q *Queries) ListCategories(ctx context.Context) ([]Category, error) {
 }
 
 const updateCategory = `-- name: UpdateCategory :one
-UPDATE categories SET name = $1, slug = $2 WHERE id = $3 RETURNING id, name, slug, created_at
+UPDATE categories SET name = $1, slug = $2, size_guide = COALESCE($3::text, size_guide)
+WHERE id = $4 RETURNING id, name, slug, created_at, size_guide
 `
 
 type UpdateCategoryParams struct {
-	Name string
-	Slug string
-	ID   int64
+	Name      string
+	Slug      string
+	SizeGuide pgtype.Text
+	ID        int64
 }
 
 func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error) {
-	row := q.db.QueryRow(ctx, updateCategory, arg.Name, arg.Slug, arg.ID)
+	row := q.db.QueryRow(ctx, updateCategory,
+		arg.Name,
+		arg.Slug,
+		arg.SizeGuide,
+		arg.ID,
+	)
 	var i Category
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Slug,
 		&i.CreatedAt,
+		&i.SizeGuide,
 	)
 	return i, err
 }

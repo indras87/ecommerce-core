@@ -39,6 +39,21 @@ describe("CheckoutForm", () => {
     expect(s.link("kebijakan privasi").getAttribute("href")).toBe("/kebijakan-privasi");
   });
 
+  it("alamat sebelumnya terisi otomatis, bisa diganti, dan ongkir lama dibuang", async () => {
+    const old = [{ recipientName: "Budi", phone: "081234567890", address: "Jl. A No. 1", district: "Coblong", city: "Bandung", province: "Jawa Barat", postalCode: "40132" },
+      { recipientName: "Sari", phone: "081298765432", address: "Jl. B No. 2", district: "Lengkong", city: "Bandung", province: "Jawa Barat", postalCode: "40261" }];
+    api({ [RATES]: rates });
+    const s = render(CheckoutForm, { addresses: old });
+    await settle();
+    expect(s.field("Nama penerima").value).toBe("Budi");
+    await click(s.button("Cek ongkir"));
+    expect(document.querySelectorAll("input[name=rate]")).toHaveLength(2);
+    fill(document.querySelector("select")!, "1");
+    await settle();
+    expect(s.field("Nama penerima").value).toBe("Sari");
+    expect(document.querySelectorAll("input[name=rate]")).toHaveLength(0);
+  });
+
   it("alamat tidak valid: pesan di tiap kolom, API tidak dipanggil", async () => {
     const { s, net } = open({});
     await click(s.button("Cek ongkir"));

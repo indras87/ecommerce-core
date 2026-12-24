@@ -29,7 +29,11 @@ func (e *ValidationError) Error() string { return fmt.Sprintf("%s: %s", e.Field,
 
 var slugRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-type CategoryInput struct{ Name, Slug string }
+type CategoryInput struct {
+	Name, Slug string
+	// SizeGuide nil saat mengubah berarti panduan lama dipertahankan.
+	SizeGuide *string
+}
 
 func (in CategoryInput) Validate() error {
 	if n := utf8.RuneCountInString(strings.TrimSpace(in.Name)); n < 1 || n > 100 {
@@ -37,6 +41,9 @@ func (in CategoryInput) Validate() error {
 	}
 	if n := utf8.RuneCountInString(in.Slug); n < 1 || n > 100 || !slugRe.MatchString(in.Slug) {
 		return &ValidationError{"slug", "format tidak valid"}
+	}
+	if in.SizeGuide != nil {
+		return validateSizeGuide(*in.SizeGuide)
 	}
 	return nil
 }
@@ -64,7 +71,7 @@ func (s *Service) CreateCategory(ctx context.Context, in CategoryInput) (gen.Cat
 	if err := in.Validate(); err != nil {
 		return gen.Category{}, err
 	}
-	c, err := s.q.CreateCategory(ctx, gen.CreateCategoryParams{Name: strings.TrimSpace(in.Name), Slug: in.Slug})
+	c, err := s.q.CreateCategory(ctx, gen.CreateCategoryParams{Name: strings.TrimSpace(in.Name), Slug: in.Slug, SizeGuide: deref(in.SizeGuide)})
 	if pgCode(err) == "23505" {
 		return gen.Category{}, ErrSlugTaken
 	}
@@ -75,7 +82,7 @@ func (s *Service) UpdateCategory(ctx context.Context, id int64, in CategoryInput
 	if err := in.Validate(); err != nil {
 		return gen.Category{}, err
 	}
-	c, err := s.q.UpdateCategory(ctx, gen.UpdateCategoryParams{ID: id, Name: strings.TrimSpace(in.Name), Slug: in.Slug})
+	c, err := s.q.UpdateCategory(ctx, gen.UpdateCategoryParams{ID: id, Name: strings.TrimSpace(in.Name), Slug: in.Slug, SizeGuide: sizeGuideParam(in.SizeGuide)})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return gen.Category{}, ErrNotFound

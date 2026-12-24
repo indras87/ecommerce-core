@@ -12,7 +12,7 @@ RETURNING *;
 SELECT EXISTS (SELECT 1 FROM products WHERE slug = @slug);
 
 -- name: GetProduct :one
-SELECT p.*, c.slug AS category_slug
+SELECT p.*, c.slug AS category_slug, c.size_guide
 FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.id = @id;
@@ -69,7 +69,9 @@ DELETE FROM product_variants WHERE id = @id;
 -- name: ListPublicProducts :many
 SELECT p.id, p.name, p.slug, p.short_description, c.slug AS category_slug, p.images, p.created_at,
        MIN(v.price)::bigint AS min_price,
-       MAX(v.price)::bigint AS max_price
+       MAX(v.price)::bigint AS max_price,
+       COALESCE((SELECT round(avg(r.rating), 1) FROM product_reviews r WHERE r.product_id = p.id AND r.hidden_at IS NULL), 0)::float8 AS rating_average,
+       (SELECT count(*) FROM product_reviews r WHERE r.product_id = p.id AND r.hidden_at IS NULL)::bigint AS rating_count
 FROM products p
 JOIN product_variants v ON v.product_id = p.id
 JOIN categories c ON c.id = p.category_id

@@ -121,3 +121,4 @@ T95 | selesai | email "sedang dikirim" ke pembeli saat admin membuat pengiriman:
 T96 | selesai | SHOP di web/shared, halaman kebijakan privasi, syarat, retur dan refund, kontak; kolom Bantuan di footer; persetujuan di bawah tombol Bayar | make check, build store dan admin; uji browser 390 dan 1440
 T97 | selesai | deskripsi, canonical, Open Graph, JSON-LD produk, noindex halaman pribadi, /sitemap.xml, /robots.txt, favicon, og.png; env PUBLIC_SITE_URL | make check, build; cek HTML di toko lokal
 T98 | selesai | pembatas permintaan per pengguna dan per IP; middleware.RealIP yang bisa dipalsukan diganti; env TRUSTED_PROXIES | make check; go test -race
+T99-T102 | selesai | bintang rata-rata di daftar produk; alamat dari pesanan sebelumnya (GET /api/addresses, diisi di server); tombol WhatsApp (tampil bila SHOP.whatsapp diisi); panduan ukuran per kategori (migrasi 00007) | make check, build store dan admin

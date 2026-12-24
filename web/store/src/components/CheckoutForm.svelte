@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { ApiError, formatRupiah, sizedImage, type CheckoutResponse, type ShippingRate, type VoucherPreview } from "@core/shared";
+  import { ApiError, formatRupiah, sizedImage, type Address, type CheckoutResponse, type ShippingRate, type VoucherPreview } from "@core/shared";
   import { cart, clearCart, subtotal, type CartLine } from "../stores/cart";
   import { clientApi } from "../lib/api";
   import { colorLabel, variantLabel } from "../lib/labels";
@@ -16,9 +16,12 @@
     { key: "postalCode", label: "Kode pos" },
   ];
 
+  let { addresses = [] }: { addresses?: Address[] } = $props();
+  const toInput = ({ areaId: _, ...a }: Address): AddressInput => a;
+
   let ready = $state(false);
   let lines = $state<CartLine[]>([]);
-  let address = $state<AddressInput>({ recipientName: "", phone: "", address: "", district: "", city: "", province: "", postalCode: "" });
+  let address = $state<AddressInput>(addresses[0] ? toInput(addresses[0]) : { recipientName: "", phone: "", address: "", district: "", city: "", province: "", postalCode: "" });
   let errors = $state<Record<string, string>>({});
   let rates = $state<ShippingRate[]>([]);
   let rateKey = $state("");
@@ -154,6 +157,13 @@
         }}
       >
         <h2 class="text-[1.625rem] font-extrabold sm:col-span-2 md:text-3xl">Alamat pengiriman</h2>
+        {#if addresses.length}
+          <label class="field-label sm:col-span-2">Pakai alamat sebelumnya
+            <select class="field mt-1 w-full" onchange={(e) => { const a = addresses[Number(e.currentTarget.value)]; if (a) { address = toInput(a); errors = {}; } }}>
+              {#each addresses as a, i (i)}<option value={i}>{a.recipientName}, {a.address}, {a.city}</option>{/each}
+            </select>
+          </label>
+        {/if}
         {#each fields as f (f.key)}
           <div class={f.key === "address" ? "sm:col-span-2" : ""}>
             <label for={f.key} class="field-label">{f.label}</label>

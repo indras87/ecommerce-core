@@ -225,6 +225,15 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | SEO | Potong deskripsi, canonical, JSON-LD aman, stok dan rating, robots, sitemap, halaman pribadi tidak diindeks | `store/src/lib/seo.test.ts` |
 | Pembatas | Voucher ke-11 ditolak 429 dengan `Retry-After`; pengguna lain tidak terdampak; header IP palsu tidak lolos; panggilan server toko tidak dibatasi; aman bersamaan | `TestRateLimitVoucher`, `TestRateLimitIgnoresSpoofedIP`, `TestRateLimitSkipsServerSideCalls`, `TestLimiterConcurrent` |
 
+## 15. Bintang, alamat, WhatsApp, panduan ukuran
+
+| Bagian | Skenario | Tes |
+| --- | --- | --- |
+| Bintang daftar produk | Rata-rata tanpa ulasan tersembunyi; tanpa ulasan tidak tampil | `TestPublicListRating`, `shared/src/rating.test.ts` |
+| Alamat lama | Paling banyak 5, tanpa duplikat, milik sendiri; terisi otomatis dan bisa diganti | `TestRecentAddresses`, `store/src/components/checkout.test.ts` |
+| WhatsApp | Nomor dinormalkan; kosong = tautan tidak tampil | `shared/src/shop.test.ts` |
+| Panduan ukuran | Format salah ditolak, tidak dikirim = tetap; dialog buka-tutup | `TestCategorySizeGuide`, `shared/src/sizeGuide.test.ts`, `store/src/components/product.test.ts` |
+
 ## Belum dijangkau tes otomatis
 
 Bagian ini masih diperiksa manual lewat [MANUAL_CHECKS.md](plan/MANUAL_CHECKS.md):

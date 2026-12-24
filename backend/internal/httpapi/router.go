@@ -132,6 +132,7 @@ func NewRouter(deps Deps) http.Handler {
 		r.With(RequireUser(deps.Verifier), limitBy(perMinute(10), byUser), limitBy(perMinute(30), byIP)).Post("/vouchers/check", vouchers.check)
 		r.With(RequireUser(deps.Verifier), limitBy(perMinute(30), byUser)).Post("/shipping/rates", shippingRates.rates)
 		r.With(RequireUser(deps.Verifier), limitBy(perMinute(10), byUser)).Post("/checkout", checkout.checkout)
+		r.With(RequireUser(deps.Verifier)).Get("/addresses", listAddresses(gen.New(deps.Pool)))
 		r.With(RequireUser(deps.Verifier)).Get("/orders", userOrders.list)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}", userOrders.get)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}/payment", userOrders.payment)

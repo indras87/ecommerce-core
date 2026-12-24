@@ -3,6 +3,7 @@ import { ApiError, sizedImage, type Page, type ProductDetail, type ProductReview
 import Layout from "../../layouts/Layout.astro";
 import ProductGallery from "../../components/ProductGallery.svelte";
 import Empty from "../../components/Empty.astro";
+import WhatsAppLink from "../../components/WhatsAppLink.astro";
 import ProductReviews from "../../components/ProductReviews.svelte";
 import ProductGrid from "../../components/ProductGrid.astro";
 import { serverApi } from "../../lib/api";
@@ -54,6 +55,7 @@ const others = product
           </ol>
         </nav>
         <ProductGallery product={product} client:load />
+        <WhatsAppLink text={`Halo, saya mau tanya tentang ${product.name}.`} />
         {product.reviews && (
           <div class="mt-14 md:mt-24"><ProductReviews productId={product.id} summary={product.reviews} initial={await reviews} pageSize={REVIEWS} client:visible /></div>
         )}

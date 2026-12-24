@@ -658,6 +658,54 @@ func (q *Queries) ListOrdersByUser(ctx context.Context, arg ListOrdersByUserPara
 	return items, nil
 }
 
+const listRecentAddresses = `-- name: ListRecentAddresses :many
+SELECT recipient_name, phone, address, district, city, province, postal_code FROM (
+  SELECT DISTINCT ON (lower(o.recipient_name), o.phone, lower(o.address), o.postal_code)
+    o.id, o.recipient_name, o.phone, o.address, o.district, o.city, o.province, o.postal_code, o.created_at
+  FROM orders o WHERE o.user_id = $1
+  ORDER BY lower(o.recipient_name), o.phone, lower(o.address), o.postal_code, o.created_at DESC, o.id DESC
+) t ORDER BY created_at DESC, id DESC LIMIT 5
+`
+
+type ListRecentAddressesRow struct {
+	RecipientName string
+	Phone         string
+	Address       string
+	District      string
+	City          string
+	Province      string
+	PostalCode    string
+}
+
+// Alamat dari pesanan sebelumnya, terbaru dulu, tanpa duplikat.
+func (q *Queries) ListRecentAddresses(ctx context.Context, userID string) ([]ListRecentAddressesRow, error) {
+	rows, err := q.db.Query(ctx, listRecentAddresses, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRecentAddressesRow{}
+	for rows.Next() {
+		var i ListRecentAddressesRow
+		if err := rows.Scan(
+			&i.RecipientName,
+			&i.Phone,
+			&i.Address,
+			&i.District,
+			&i.City,
+			&i.Province,
+			&i.PostalCode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRefundsByOrder = `-- name: ListRefundsByOrder :many
 SELECT id, order_id, payment_id, return_request_id, amount, reason, status, provider_reference, admin_user_id, created_at, updated_at FROM refunds WHERE order_id = $1 ORDER BY created_at, id
 `

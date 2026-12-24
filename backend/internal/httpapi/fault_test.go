@@ -64,6 +64,7 @@ func TestEveryQueryFailsCatalogAndSettings(t *testing.T) {
 		want                      int
 	}{
 		{"GET", "/api/categories", "", "", 200},
+		{"GET", "/api/addresses", "user", "", 200},
 		{"GET", "/api/products?q=kaos&category=kaos", "", "", 200},
 		{"GET", "/api/products/" + p1, "", "", 200},
 		{"GET", "/api/banners", "", "", 200},

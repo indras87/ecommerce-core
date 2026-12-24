@@ -1,4 +1,5 @@
 ---
+import WhatsAppLink from "../../../components/WhatsAppLink.astro";
 import { ApiError, formatRupiah, sizedImage, type OrderView } from "@core/shared";
 import Layout from "../../../layouts/Layout.astro";
 import Empty from "../../../components/Empty.astro";
@@ -45,6 +46,7 @@ const invite = toReview.length > 0 && !order?.items.some((i) => i.review);
           <span class={`badge ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
           <span class="text-mist">{formatDateTime(order.createdAt)}</span>
           {order.payment && paymentOutcome(order.payment.status) === "success" && <a href={`/orders/${order.id}/result`} class="link inline-flex min-h-11 items-center">Lihat struk</a>}
+          {order && <WhatsAppLink text={`Halo, saya mau tanya tentang pesanan #${order.id}.`} />}
         </div>
 
         <div class="grid items-start gap-8 lg:grid-cols-[1fr_27.5rem] lg:gap-15">

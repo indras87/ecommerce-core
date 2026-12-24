@@ -1,0 +1,13 @@
+---
+import { waLink } from "@core/shared";
+
+interface Props {
+  text: string;
+  label?: string;
+  class?: string;
+}
+const { text, label = "Tanya lewat WhatsApp", class: cls = "link inline-flex min-h-11 items-center underline underline-offset-4" } = Astro.props;
+const href = waLink(text);
+---
+
+{href && <a href={href} target="_blank" rel="noopener" class={cls}>{label}</a>}

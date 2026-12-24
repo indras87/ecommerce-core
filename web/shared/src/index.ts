@@ -7,3 +7,4 @@ export * from "./labels";
 export * from "./image";
 export * from "./rating";
 export * from "./shop";
+export * from "./sizeGuide";

@@ -191,6 +191,7 @@ func uniqueViolation(err error, constraint string) bool {
 type ProductDetail struct {
 	Product      gen.Product
 	CategorySlug string
+	SizeGuide    string
 	Variants     []gen.ProductVariant
 }
 
@@ -403,7 +404,7 @@ func (s *Service) GetProductAdmin(ctx context.Context, id int64) (ProductDetail,
 		ID: r.ID, Name: r.Name, Slug: r.Slug, ShortDescription: r.ShortDescription, Description: r.Description,
 		CategoryID: r.CategoryID, WeightGrams: r.WeightGrams, Images: r.Images, Photos: r.Photos, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
-	return ProductDetail{Product: p, CategorySlug: r.CategorySlug, Variants: vs}, nil
+	return ProductDetail{Product: p, CategorySlug: r.CategorySlug, SizeGuide: r.SizeGuide, Variants: vs}, nil
 }
 
 // PublicFilter adalah filter daftar produk publik. Sort: newest, oldest, price_asc, price_desc (kosong = newest).

@@ -1,11 +1,11 @@
 ---
-import { SHOP } from "@core/shared";
+import { SHOP, waLink } from "@core/shared";
 import Legal from "../layouts/Legal.astro";
 
 const rows = [
   { label: "Email", value: SHOP.email, href: `mailto:${SHOP.email}` },
   { label: "Telepon", value: SHOP.phone, href: `tel:${SHOP.phone}` },
-  { label: "WhatsApp", value: SHOP.whatsapp, href: `tel:${SHOP.whatsapp}` },
+  { label: "WhatsApp", value: SHOP.whatsapp, href: waLink("Halo, saya mau bertanya.") },
   { label: "Alamat", value: [SHOP.address, SHOP.city].filter(Boolean).join(", ") },
   { label: "Jam layanan", value: SHOP.hours },
 ].filter((r) => r.value);

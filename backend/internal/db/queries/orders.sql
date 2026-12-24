@@ -121,3 +121,12 @@ WHERE (@status::text = '' OR status = @status::text)
 INSERT INTO shipments (order_id, provider, courier, service, cost, tracking_number, provider_reference, status)
 VALUES (@order_id, @provider, @courier, @service, @cost, @tracking_number, @provider_reference, @status)
 RETURNING id;
+
+-- name: ListRecentAddresses :many
+-- Alamat dari pesanan sebelumnya, terbaru dulu, tanpa duplikat.
+SELECT recipient_name, phone, address, district, city, province, postal_code FROM (
+  SELECT DISTINCT ON (lower(o.recipient_name), o.phone, lower(o.address), o.postal_code)
+    o.id, o.recipient_name, o.phone, o.address, o.district, o.city, o.province, o.postal_code, o.created_at
+  FROM orders o WHERE o.user_id = @user_id
+  ORDER BY lower(o.recipient_name), o.phone, lower(o.address), o.postal_code, o.created_at DESC, o.id DESC
+) t ORDER BY created_at DESC, id DESC LIMIT 5;

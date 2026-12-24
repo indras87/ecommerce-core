@@ -5,3 +5,6 @@ export const MAX_REVIEW_BODY = 1000;
 
 /** "4,6" untuk rata-rata bintang. */
 export const formatRating = (n: number): string => n.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** "4,6 (28)" untuk kartu produk; kosong bila belum ada ulasan. */
+export const ratingText = (r?: { average: number; count: number }): string => (r?.count ? `${formatRating(r.average)} (${r.count})` : "");

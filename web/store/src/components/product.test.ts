@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import SizeGuide from "./SizeGuide.svelte";
 import type { Banner, ProductDetail, ProductSummary } from "@core/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { click, render, settle } from "../test/render";
@@ -264,5 +265,18 @@ describe("EmptyCart", () => {
     expect(list.length).toBe(16);
     expect(list.filter((l) => l.getAttribute("aria-hidden") !== "true").length).toBe(2);
     expect(list.filter((l) => l.querySelector("a")!.tabIndex !== -1).length).toBe(2);
+  });
+});
+
+describe("SizeGuide", () => {
+  it("hanya tampil bila ada panduan; dialog bisa dibuka dan ditutup", async () => {
+    expect(render(SizeGuide, { text: "" }).buttons("Panduan ukuran")).toHaveLength(0);
+    const s = render(SizeGuide, { text: "Ukuran;Dada\nM;100" });
+    await click(s.button("Panduan ukuran"));
+    const d = document.querySelector("dialog")!;
+    expect(d.open).toBe(true);
+    expect(d.textContent).toContain("100");
+    await click(s.button("Tutup"));
+    expect(d.open).toBe(false);
   });
 });

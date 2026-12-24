@@ -80,7 +80,7 @@ describe("CategoryManager", () => {
     await settle();
     expect(s.field("Slug").value).toBe("ransel");
     await click(s.button("Tambah"));
-    expect(net.calls[0].body).toEqual({ name: "Tas Ransel", slug: "ransel" });
+    expect(net.calls[0].body).toEqual({ name: "Tas Ransel", slug: "ransel", sizeGuide: "" });
     expect(s.text()).toContain("Tas Ransel ransel");
     expect(s.field("Nama").value).toBe("");
   });
@@ -96,7 +96,7 @@ describe("CategoryManager", () => {
     const row = document.querySelector("table [aria-label=Slug]") as HTMLInputElement;
     fill(row, "topi");
     await click(s.button("Simpan"));
-    expect(net.calls[0].body).toEqual({ name: "Kaos", slug: "topi" });
+    expect(net.calls[0].body).toEqual({ name: "Kaos", slug: "topi", sizeGuide: "" });
     expect(s.alert()).toBe("Slug sudah dipakai kategori lain.");
     expect(document.contains(row), "isian tetap terbuka").toBe(true);
     net.routes[PUT] = {};
@@ -111,6 +111,17 @@ describe("CategoryManager", () => {
     await click(s.button("Hapus Kaos"));
     await answer("Hapus");
     expect(s.alert()).toBe("Kategori masih dipakai produk, pindahkan produknya dulu.");
+  });
+
+  it("panduan ukuran ikut dikirim dan dipratinjau", async () => {
+    const net = api({ "POST /api/admin/categories": {}, [LIST]: { items: cats, total: 2 } });
+    const s = render(CategoryManager, { initial: cats });
+    fill(s.field("Nama"), "Kemeja");
+    fill(document.querySelector("textarea")!, "Ukuran;Dada\nM;100");
+    await settle();
+    expect(s.text()).toContain("1 ukuran, kolom: Ukuran, Dada");
+    await click(s.button("Tambah"));
+    expect(net.calls[0].body.sizeGuide).toBe("Ukuran;Dada\nM;100");
   });
 
   it("belum ada kategori", () => {

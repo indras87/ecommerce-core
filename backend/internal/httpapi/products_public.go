@@ -25,6 +25,12 @@ type productPublicJSON struct {
 	MinPrice         int64           `json:"minPrice"`
 	MaxPrice         int64           `json:"maxPrice"`
 	CreatedAt        time.Time       `json:"createdAt"`
+	Rating           ratingJSON      `json:"rating"`
+}
+
+type ratingJSON struct {
+	Average float64 `json:"average"`
+	Count   int64   `json:"count"`
 }
 
 var publicSorts = []string{"", "newest", "oldest", "price_asc", "price_desc"}
@@ -64,6 +70,7 @@ func (h *productPublicHandler) list(w http.ResponseWriter, r *http.Request) {
 			ID: row.ID, Name: row.Name, Slug: row.Slug, ShortDescription: row.ShortDescription,
 			CategorySlug: row.CategorySlug, Images: row.Images, MinPrice: row.MinPrice, MaxPrice: row.MaxPrice,
 			CreatedAt: row.CreatedAt.Time,
+			Rating:    ratingJSON{row.RatingAverage, row.RatingCount},
 		}
 	}
 	WriteJSON(w, http.StatusOK, NewPage(items, total))

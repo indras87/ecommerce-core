@@ -31,6 +31,7 @@ export interface Category {
   id: number;
   name: string;
   slug: string;
+  sizeGuide?: string;
 }
 
 export interface Variant {
@@ -51,6 +52,8 @@ export interface ProductSummary {
   images: Record<string, string>;
   minPrice: number | null;
   maxPrice: number | null;
+  /** Hanya dari daftar publik. */
+  rating?: { average: number; count: number };
   createdAt: string;
 }
 
@@ -64,6 +67,8 @@ export interface ProductDetail {
   shortDescription: string;
   description: string;
   categorySlug: string;
+  /** Panduan ukuran kategorinya; lihat parseSizeGuide. */
+  sizeGuide?: string;
   weightGrams: number;
   /** Foto utama per warna. */
   images: Record<string, string>;
