@@ -1,10 +1,12 @@
 ---
-import { ApiError, RETURN_REASON_LABELS, formatRupiah, type AdminReturnDetail } from "@core/shared";
+import { ApiError, RETURN_REASON_LABELS, sizedImage, variantLabel, formatRupiah, type AdminReturnDetail } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import NotFound from "../../components/NotFound.astro";
+import Timeline from "../../components/Timeline.astro";
 import ReturnActions from "../../components/ReturnActions.svelte";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
-import { formatDateTime, returnStatusLabel, returnTimestampLabel, statusTone } from "../../lib/labels";
+import { returnStatusLabel, returnTimestampLabel, statusTone } from "../../lib/labels";
 
 const denied = guardAdmin(Astro);
 if (denied) return denied;
@@ -28,65 +30,69 @@ if (/^\d{1,18}$/.test(id)) {
 const times = ret ? (Object.entries(ret.timestamps).filter(([, v]) => v) as [string, string][]) : [];
 ---
 
-<AdminLayout title={ret ? `Retur #${ret.id}` : "Retur"}>
+<AdminLayout title={ret ? `Retur #${ret.id}` : "Retur"} back="/returns">
   {
     ret ? (
-      <div class="max-w-3xl space-y-5">
-        <div class="flex flex-wrap items-center gap-3 text-sm">
-          <span class={`badge ${statusTone(ret.status)}`}>{returnStatusLabel(ret.status)}</span>
-          <a href={`/orders/${ret.orderId}`} class="link">Order #{ret.orderId}</a>
-          <span>{ret.customerEmail}</span>
-        </div>
-
-        <ReturnActions
-          returnRequest={{ id: ret.id, status: ret.status, items: ret.items.map(({ id, name, size, color, quantity }) => ({ id, name, size, color, quantity })) }}
-          suggestedRefund={ret.suggestedRefund}
-          refundable={ret.order.refundableAmount}
-          client:load
-        />
-
-        <div class="panel space-y-1 p-5 text-sm">
-          <p><span class="font-medium">Alasan:</span> {RETURN_REASON_LABELS[ret.reason] ?? ret.reason}</p>
-          <p class="whitespace-pre-line">{ret.description}</p>
-          {ret.adminNote && <p class="pt-2"><span class="font-medium">Catatan admin:</span> {ret.adminNote}</p>}
-        </div>
-
-        <ul class="divide-y rounded border border-line bg-white text-sm">
-          {ret.items.map((i) => <li class="p-2">{i.name} · {i.size.toUpperCase()} · {i.color} × {i.quantity}</li>)}
-        </ul>
-
-        {
-          ret.photoUrls.length > 0 && (
-            <div class="flex flex-wrap gap-2">
-              {ret.photoUrls.map((u, n) => (
-                <a href={u} target="_blank" rel="noopener noreferrer">
-                  <img src={u} alt={`Foto retur ${n + 1}`} width="128" height="128" loading="lazy" class="h-32 w-32 rounded object-cover" />
-                </a>
-              ))}
+      <div class="kolom">
+        <div class="kolom-samping">
+          <section class="kaca isi" aria-label="Ringkasan">
+            <div class="flex items-center justify-between gap-3">
+              <span class={`badge ${statusTone(ret.status)}`}>{returnStatusLabel(ret.status)}</span>
+              <a href={`/orders/${ret.orderId}`} class="btn-ubah">Order #{ret.orderId}</a>
             </div>
-          )
-        }
-
-        {ret.courier && <p class="text-sm">Pengiriman balik: {ret.courier} · Resi <span class="font-mono">{ret.trackingNumber}</span></p>}
-
-        <div class="panel space-y-1 p-5 text-sm">
-          <h2 class="text-lg font-bold">Ringkasan order</h2>
-          <div class="flex justify-between"><span>Total order</span><span>{formatRupiah(ret.order.total)}</span></div>
-          <div class="flex justify-between"><span>Bisa direfund</span><span>{formatRupiah(ret.order.refundableAmount)}</span></div>
-          <div class="flex justify-between border-t pt-1 font-semibold"><span>Saran refund</span><span>{formatRupiah(ret.suggestedRefund)}</span></div>
+            <p class="muted mt-1 [overflow-wrap:anywhere]">{ret.customerEmail}</p>
+            <dl class="rincian mt-3.5 border-t border-white/20 pt-3">
+              <div><dt>Total order</dt><dd>{formatRupiah(ret.order.total)}</dd></div>
+              <div><dt>Bisa direfund</dt><dd>{formatRupiah(ret.order.refundableAmount)}</dd></div>
+              <div class="font-semibold"><dt>Saran refund</dt><dd>{formatRupiah(ret.suggestedRefund)}</dd></div>
+            </dl>
+          </section>
         </div>
 
-        <ol class="space-y-1 border-l border-line pl-4 text-sm">
-          {times.map(([k, v]) => <li><span class="font-medium">{returnTimestampLabel(k)}</span> <span class="text-xs text-mist">{formatDateTime(v)}</span></li>)}
-        </ol>
+        <div class="kolom-utama">
+          <ReturnActions
+            returnRequest={{ id: ret.id, status: ret.status, items: ret.items.map(({ id, name, size, color, quantity }) => ({ id, name, size, color, quantity })) }}
+            suggestedRefund={ret.suggestedRefund}
+            refundable={ret.order.refundableAmount}
+            client:load
+          />
+
+          <section class="panel isi">
+            <h2 class="judul">Alasan</h2>
+            <p class="mt-2.5 font-semibold">{RETURN_REASON_LABELS[ret.reason] ?? ret.reason}</p>
+            <p class="whitespace-pre-line text-mist">{ret.description}</p>
+            {ret.adminNote && <p class="mt-3"><span class="font-semibold">Catatan admin:</span> {ret.adminNote}</p>}
+            {ret.photoUrls.length > 0 && (
+              <div class="mt-4 flex flex-wrap gap-3">
+                {ret.photoUrls.map((u, n) => (
+                  <a href={u} target="_blank" rel="noopener noreferrer">
+                    <img src={sizedImage(u, 340)} alt={`Foto retur ${n + 1}`} width="168" height="168" loading="lazy" class="size-37 rounded-[0.875rem] bg-nila-100 object-cover md:size-42" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section class="panel isi">
+            <h2 class="judul">Barang yang diretur</h2>
+            <ul class="mt-1 divide-y divide-line">
+              {ret.items.map((i) => <li class="flex justify-between gap-4 py-3"><span><span class="block font-semibold">{i.name}</span><span class="block text-sm text-mist">{variantLabel(i)}</span></span><span class="whitespace-nowrap">{i.quantity} barang</span></li>)}
+            </ul>
+          </section>
+
+          {ret.courier && (
+            <section class="panel isi">
+              <h2 class="judul">Pengiriman balik</h2>
+              <p class="mt-2.5 text-mist [overflow-wrap:anywhere]">{ret.courier}, resi {ret.trackingNumber}</p>
+            </section>
+          )}
+        </div>
+
+        <section class="kaca isi kolom-riwayat">
+          <h2 class="judul">Riwayat</h2>
+          <Timeline items={times.map(([k, at]) => ({ label: returnTimestampLabel(k), at }))} />
+        </section>
       </div>
-    ) : error ? (
-      <p class="alert-error">{error}</p>
-    ) : (
-      <div class="py-12 text-center">
-        <p class="text-lg">Retur tidak ditemukan</p>
-        <a href="/returns" class="mt-4 inline-block text-sm link">Kembali ke daftar retur</a>
-      </div>
-    )
+    ) : <NotFound error={error} label="Retur" href="/returns" list="retur" />
   }
 </AdminLayout>

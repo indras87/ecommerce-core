@@ -1,0 +1,20 @@
+---
+import { formatDateTime } from "../lib/labels";
+
+interface Props {
+  items: { label: string; at: string }[];
+}
+const items = [...Astro.props.items].sort((a, b) => a.at.localeCompare(b.at));
+---
+
+<ol class="mt-3.5">
+  {
+    items.map((e, i) => (
+      <li class="relative flex gap-3.5 pb-4 last:pb-0">
+        {i < items.length - 1 && <span class="absolute top-5 bottom-0 left-[0.3125rem] w-0.5 bg-white/30" />}
+        <span class:list={["mt-1.5 size-3 shrink-0 rounded-full", i === items.length - 1 ? "bg-kunyit-400" : "bg-seri-3"]} />
+        <span><span class="block font-semibold">{e.label}</span><span class="muted block text-sm">{formatDateTime(e.at)}</span></span>
+      </li>
+    ))
+  }
+</ol>

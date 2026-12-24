@@ -1,30 +1,29 @@
 /*
- * Tema bersama store dan admin ("Nila"): biru nila pewarna batik, kunyit sebagai aksen,
- * kertas putih dingin. Warna aksen dipakai hemat: aksi utama dan penanda penting saja.
+ * Tema bersama store dan admin ("Promo"): putih, biru nila, dan kunyit sebagai aksen.
+ * Ganti nilai di sini untuk mengubah warna kedua aplikasi.
  */
-@import "@fontsource-variable/bricolage-grotesque";
-@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/figtree";
 
 @theme {
-  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --color-paper: #f8f8fb;
-  --color-ink: #161b33;
-  --color-mist: #5d6485;
-  --color-line: #dfe2ee; /* pemisah dekoratif, bukan batas kontrol */
-  --color-edge: #7d85a8; /* batas kontrol: 3.6:1 terhadap putih */
+  --color-paper: #ffffff;
+  --color-ink: #161a2f;
+  --color-mist: #5d6071;
+  --color-line: #e0e2ec; /* pemisah dekoratif, bukan batas kontrol */
+  --color-edge: #7f86af; /* batas kontrol: 3,5:1 terhadap putih */
 
-  --color-nila-50: #eef0fa;
-  --color-nila-100: #dde1f4;
-  --color-nila-600: #2c3a8c;
+  --color-nila-50: #f4f5f8;
+  --color-nila-100: #e9eaf1;
+  --color-nila-600: #313d7f;
   --color-nila-700: #222e75;
   --color-nila-800: #1b2560;
-  --color-nila-900: #141b47;
+  --color-nila-900: #141c46;
 
   --color-kunyit-100: #fff1c9;
-  --color-kunyit-300: #f7cf6b;
-  --color-kunyit-400: #f5b82e;
+  --color-kunyit-300: #ffd76b;
+  --color-kunyit-400: #ffc93c;
   --color-kunyit-700: #7a5300;
 
   --color-ok: #1b7a4b;

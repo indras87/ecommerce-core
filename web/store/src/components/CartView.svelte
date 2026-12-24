@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { ApiError, apiFetch, formatRupiah, type CartValidationItem, type ProductSummary } from "@core/shared";
-  import { sizedImage } from "../lib/image";
+  import { ApiError, apiFetch, formatRupiah, sizedImage, type CartValidationItem, type ProductSummary } from "@core/shared";
   import { variantLabel } from "../lib/labels";
   import EmptyCart from "./EmptyCart.svelte";
   import Stepper from "./Stepper.svelte";

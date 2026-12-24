@@ -1,4 +1,6 @@
 ---
+import Icon from "./Icon.astro";
+
 interface Props {
   page: number;
   total: number;
@@ -13,14 +15,18 @@ const href = (p: number) => {
   q.set("page", String(p));
   return `${path}?${q.toString()}`;
 };
+const step = "flex size-11 items-center justify-center rounded-full";
 ---
 
 {
   pages > 1 && (
-    <nav class="mt-8 flex items-center justify-center gap-4 text-sm" aria-label="Halaman">
-      {page > 1 ? <a href={href(page - 1)} class="rounded border border-line px-3 py-1 hover:bg-nila-50">Sebelumnya</a> : <span class="px-3 py-1 text-mist/60">Sebelumnya</span>}
-      <span>Halaman {page} dari {pages}</span>
-      {page < pages ? <a href={href(page + 1)} class="rounded border border-line px-3 py-1 hover:bg-nila-50">Berikutnya</a> : <span class="px-3 py-1 text-mist/60">Berikutnya</span>}
+    <nav class="mt-1 flex items-center justify-between border-t border-line pt-3.5" aria-label="Halaman">
+      <span class="text-sm text-mist">Halaman {page} dari {pages}</span>
+      <div class="flex gap-1">
+        {page > 1 ? <a href={href(page - 1)} class={`${step} text-nila-700 hover:bg-nila-100`} aria-label="Halaman sebelumnya"><Icon name="kiri" /></a> : <span class={`${step} text-edge`} aria-hidden="true"><Icon name="kiri" /></span>}
+        <span class={`${step} bg-nila-700 font-semibold text-white`} aria-current="page">{page}</span>
+        {page < pages ? <a href={href(page + 1)} class={`${step} text-nila-700 hover:bg-nila-100`} aria-label="Halaman berikutnya"><Icon name="kanan" /></a> : <span class={`${step} text-edge`} aria-hidden="true"><Icon name="kanan" /></span>}
+      </div>
     </nav>
   )
 }

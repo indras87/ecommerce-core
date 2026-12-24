@@ -1,6 +1,7 @@
 ---
-import { ApiError, formatRupiah, type InventoryVariant, type Movement, type Page } from "@core/shared";
+import { ApiError, formatRupiah, variantLabel, type InventoryVariant, type Movement, type Page } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import NotFound from "../../components/NotFound.astro";
 import Pagination from "../../components/Pagination.astro";
 import StockAdjust from "../../components/StockAdjust.svelte";
 import { serverApi } from "../../lib/api";
@@ -39,40 +40,38 @@ const query = new URLSearchParams(Astro.url.searchParams);
 query.delete("page");
 ---
 
-<AdminLayout title={variant ? `Stok ${variant.sku}` : "Stok varian"}>
+<AdminLayout title={variant ? variant.productName : "Stok varian"} back="/stock">
   {
-    !valid ? (
-      <p class="py-12 text-center">Varian tidak ditemukan</p>
-    ) : error ? (
-      <p class="alert-error">{error}</p>
-    ) : (
-      <div class="space-y-6">
-        <a href="/stock" class="text-sm link">← Kembali ke stok</a>
-        {variant && (
-          <div class="panel p-4 text-sm">
-            <p class="font-medium">{variant.productName}</p>
-            <p class="text-mist"><span class="font-mono">{variant.sku}</span> · {variant.size.toUpperCase()} · {variant.color} · {formatRupiah(variant.price)}</p>
-            <p class="mt-2 font-display text-lg font-bold">Stok {variant.stock}</p>
-          </div>
-        )}
-        <StockAdjust variantId={Number(id)} client:load />
+    !valid || error ? <NotFound error={error} label="Varian" href="/stock" list="stok" /> : (
+      <>
+        <div class="kolom">
+          {variant && (
+            <section class="kaca isi kolom-samping" aria-label="Varian">
+              <p class="font-semibold">{variantLabel(variant)}</p>
+              <p class="muted [overflow-wrap:anywhere]">{variant.sku}</p>
+              <p class="muted">{formatRupiah(variant.price)}</p>
+              <p class="mt-4 flex items-center justify-between border-t border-white/20 pt-3.5"><span class="font-semibold">Stok sekarang</span><span class="text-[2.125rem] leading-10 font-extrabold tabular-nums">{variant.stock}</span></p>
+            </section>
+          )}
+          <div class="kolom-utama"><StockAdjust variantId={Number(id)} client:load /></div>
+        </div>
 
-        <section>
-          <h2 class="mb-2 text-lg font-bold">Riwayat pergerakan</h2>
-          {movements.items.length === 0 ? <p class="text-sm text-mist">Belum ada riwayat.</p> : (
-            <table class="panel table-clean overflow-hidden">
-              <thead><tr><th>Waktu</th><th class="text-right">Perubahan</th><th class="pl-4">Alasan</th><th class="text-right">Stok setelah</th><th class="pl-4">Catatan</th><th>Terkait</th></tr></thead>
+        <section class="panel isi">
+          <h2 class="judul mb-3 md:mb-4">Riwayat pergerakan</h2>
+          {movements.items.length === 0 ? <p class="muted">Belum ada riwayat.</p> : (
+            <table class="table-clean">
+              <thead><tr><th>Waktu</th><th class="text-right">Perubahan</th><th>Alasan</th><th class="text-right">Stok setelah</th><th>Catatan</th><th>Terkait</th></tr></thead>
               <tbody>
                 {movements.items.map((m) => (
                   <tr>
-                    <td>{formatDateTime(m.createdAt)}</td>
-                    <td class:list={["text-right", m.delta < 0 ? "text-bad" : "text-ok"]}>{m.delta > 0 ? `+${m.delta}` : m.delta}</td>
-                    <td class="pl-4">{movementReasonLabel(m.reason)}</td>
-                    <td class="text-right">{m.stockAfter}</td>
-                    <td class="pl-4">{m.note ?? "-"}</td>
-                    <td>
+                    <td class="kiri redup whitespace-nowrap max-md:order-1">{formatDateTime(m.createdAt)}</td>
+                    <td class:list={["kanan text-right font-semibold tabular-nums", m.delta < 0 ? "text-bad" : "text-ok"]}>{m.delta > 0 ? `+${m.delta}` : m.delta}</td>
+                    <td class="kiri max-md:font-semibold">{movementReasonLabel(m.reason)}</td>
+                    <td class="kanan redup text-right tabular-nums"><span class="md:hidden">Stok </span>{m.stockAfter}</td>
+                    <td class:list={["kiri redup max-md:order-2", !m.note && "tepi"]}>{m.note ?? "-"}</td>
+                    <td class="kiri max-md:order-3">
                       {m.orderId !== null && <a href={`/orders/${m.orderId}`} class="link">Order #{m.orderId}</a>}
-                      {m.returnRequestId !== null && <a href={`/returns/${m.returnRequestId}`} class="ml-2 link">Retur #{m.returnRequestId}</a>}
+                      {m.returnRequestId !== null && <a href={`/returns/${m.returnRequestId}`} class="link ml-2">Retur #{m.returnRequestId}</a>}
                     </td>
                   </tr>
                 ))}
@@ -81,7 +80,7 @@ query.delete("page");
           )}
           <Pagination page={page} total={movements.total} pageSize={PAGE_SIZE} path={`/stock/${id}`} query={query} />
         </section>
-      </div>
+      </>
     )
   }
 </AdminLayout>

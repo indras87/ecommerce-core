@@ -80,10 +80,4 @@ export function statusTone(status: string): string {
   return "";
 }
 
-export const colorLabel = label({
-  blue: "Biru", green: "Hijau", red: "Merah", yellow: "Kuning", purple: "Ungu", orange: "Oranye",
-  pink: "Merah muda", brown: "Cokelat", gray: "Abu-abu", black: "Hitam", white: "Putih",
-});
-
-/** "L, Putih" untuk baris barang. */
-export const variantLabel = (v: { size: string; color: string }) => `${v.size.toUpperCase()}, ${colorLabel(v.color)}`;
+export { colorLabel, variantLabel } from "@core/shared";

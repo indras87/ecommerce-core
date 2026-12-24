@@ -78,6 +78,7 @@ type productListItemJSON struct {
 	MaxPrice     *int64    `json:"maxPrice"`
 	VariantCount int64     `json:"variantCount"`
 	TotalStock   int64     `json:"totalStock"`
+	Image        string    `json:"image"`
 	CreatedAt    time.Time `json:"createdAt"`
 }
 
@@ -144,7 +145,7 @@ func (h *productAdminHandler) list(w http.ResponseWriter, r *http.Request) {
 	for i, row := range rows {
 		item := productListItemJSON{
 			ID: row.ID, Name: row.Name, Slug: row.Slug, CategorySlug: row.CategorySlug,
-			VariantCount: row.VariantCount, TotalStock: row.TotalStock, CreatedAt: row.CreatedAt.Time,
+			VariantCount: row.VariantCount, TotalStock: row.TotalStock, Image: row.Image, CreatedAt: row.CreatedAt.Time,
 		}
 		if row.VariantCount > 0 {
 			lo, hi := row.MinPrice, row.MaxPrice

@@ -1,2 +1,432 @@
 @import "tailwindcss";
 @import "../../../shared/src/theme.css";
+
+/*
+ * Admin: navigasi dan ringkasan di atas kaca, data padat di kartu putih.
+ * Kaca hanya terbaca di atas latar nila; jangan menumpuk .kaca di dalam .panel atau sebaliknya.
+ */
+@theme {
+  --color-motif: #394a98;
+  --color-seri-2: #6c86e3;
+  --color-seri-3: #bec9f4;
+}
+
+@layer base {
+  html {
+    background: var(--color-nila-700);
+    color: #fff;
+  }
+  body {
+    overflow-x: clip;
+  }
+  :focus-visible {
+    outline-color: var(--color-kunyit-400);
+  }
+  .panel :focus-visible,
+  .dialog :focus-visible {
+    outline-color: var(--color-nila-600);
+  }
+}
+
+@layer components {
+  /* Permukaan */
+  .kaca {
+    color: #fff;
+    background: rgb(255 255 255 / 0.12);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 1.25rem;
+    backdrop-filter: blur(14px) saturate(1.3);
+    /* Tepi terang di kiri atas dan kanan bawah: cahaya yang terbias di pinggir kaca. */
+    box-shadow:
+      inset 1px 1px 0 rgb(255 255 255 / 0.35),
+      inset -1px -1px 0 rgb(255 255 255 / 0.12),
+      inset 0 0 18px rgb(255 255 255 / 0.05);
+  }
+  /* Bar yang dilewati kartu putih saat digulir butuh kaca yang lebih pekat supaya teksnya terbaca. */
+  .kaca-pekat {
+    background: rgb(34 46 117 / 0.84);
+  }
+  .panel {
+    @apply rounded-[1.25rem] border-0 bg-white/95 text-ink;
+  }
+  .kunyit {
+    @apply rounded-[1.25rem] bg-kunyit-400 text-nila-900;
+  }
+  :is(.panel, .kaca, .kunyit).isi {
+    @apply p-4.5 md:p-6;
+  }
+  .muted {
+    @apply text-mist;
+  }
+  .kaca .muted {
+    @apply text-nila-100;
+  }
+  .judul {
+    @apply text-[1.1875rem] leading-snug font-bold;
+  }
+  .baris-pisah {
+    @apply border-line;
+  }
+  .kaca .baris-pisah {
+    border-color: rgb(255 255 255 / 0.2);
+  }
+
+  /* Tombol */
+  .btn-primary,
+  .btn-accent,
+  .btn-ghost,
+  .btn-danger,
+  .btn-kaca,
+  .btn-terang {
+    @apply btn min-h-12 rounded-full px-5.5 py-2 text-[0.9375rem] whitespace-nowrap;
+  }
+  .btn-primary {
+    @apply bg-nila-700 hover:bg-nila-900;
+  }
+  .btn-accent {
+    @apply text-nila-900;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-nila-700;
+  }
+  .btn-danger {
+    @apply bg-transparent;
+  }
+  .btn-terang {
+    @apply bg-white text-nila-700 hover:bg-nila-100;
+  }
+  .btn-kaca {
+    @apply border border-white/60 bg-transparent text-white hover:bg-white/15;
+  }
+  .btn-bundar {
+    @apply flex size-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25;
+  }
+  .btn-hapus {
+    @apply inline-flex min-h-11 items-center px-1 font-semibold text-bad underline-offset-4 hover:underline disabled:opacity-50;
+  }
+  .btn-ubah {
+    @apply inline-flex min-h-11 items-center px-1 font-semibold text-nila-700 underline-offset-4 hover:underline;
+  }
+  .kaca :is(.btn-hapus, .btn-ubah) {
+    @apply text-white;
+  }
+  .link {
+    @apply font-semibold;
+  }
+  :is(.kaca, main > *) > .link,
+  .kaca .link {
+    @apply text-white decoration-white/40 hover:decoration-white;
+  }
+
+  /* Formulir */
+  .field {
+    @apply min-h-12 rounded-xl px-3.5 py-2.5 text-[0.9375rem];
+  }
+  select.field {
+    @apply appearance-none bg-no-repeat pr-11;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222e75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.875rem center;
+    background-size: 1.125rem;
+  }
+  .kaca select.field {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .field-label {
+    @apply mb-0 text-sm font-semibold text-inherit;
+  }
+  .field-label > .field {
+    @apply mt-1.5 block w-full;
+  }
+  .kaca .field {
+    @apply rounded-full border-white/50 bg-white/10 px-4.5 text-white placeholder:text-white focus:border-white;
+  }
+  .kaca .field option {
+    color: var(--color-ink);
+  }
+  .bantuan {
+    @apply mt-1.5 block text-sm font-normal text-mist;
+  }
+  .kaca .bantuan {
+    @apply text-nila-100;
+  }
+  .centang {
+    @apply size-5.5 shrink-0 accent-nila-700;
+  }
+  .kaca .centang {
+    @apply accent-kunyit-400;
+  }
+  .kaca .field-error {
+    @apply font-semibold text-kunyit-300;
+  }
+  .alert-error {
+    @apply rounded-2xl border-0 p-4 text-[0.9375rem];
+  }
+
+  /* Penanda */
+  .badge {
+    @apply bg-nila-100 px-2.5 py-1 text-[0.8125rem] leading-4.5 font-semibold whitespace-nowrap;
+  }
+  .badge-warn {
+    @apply bg-kunyit-100 text-ink;
+  }
+  .badge-ok {
+    background: #e8f2ed;
+  }
+  .badge-bad {
+    @apply bg-bad-soft;
+  }
+  .angka {
+    @apply inline-flex h-6 min-w-7 items-center justify-center rounded-full bg-kunyit-400 px-2 text-[0.8125rem] font-semibold text-nila-900 tabular-nums;
+  }
+
+  /* Pilihan berbentuk pil: status, ukuran, warna */
+  .pil {
+    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors hover:bg-white/15;
+  }
+  .pil:is([aria-current="page"], :has(:checked)) {
+    @apply bg-white text-nila-700;
+  }
+
+  /* Tabel. Di ponsel tiap baris menjadi dua kolom: .kiri menumpuk di kiri, .kanan di kanan. */
+  .table-clean {
+    @apply text-[0.9375rem];
+  }
+  .table-clean thead {
+    @apply border-0 bg-nila-100 text-mist;
+  }
+  .table-clean th {
+    @apply px-3 py-2.5 text-[0.8125rem] font-semibold whitespace-nowrap first:rounded-l-xl first:pl-4 last:rounded-r-xl last:pr-4;
+  }
+  .table-clean td {
+    @apply h-15 px-3 py-1.5 first:pl-4 last:pr-4;
+  }
+  .table-clean tbody tr {
+    @apply border-line;
+  }
+  @media (width < 48rem) {
+    .table-clean,
+    .table-clean tbody {
+      display: block;
+    }
+    .table-clean thead {
+      @apply sr-only;
+    }
+    .table-clean tbody tr {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-auto-flow: dense;
+      gap: 0.125rem 0.75rem;
+      align-items: center;
+      padding-block: 0.75rem;
+    }
+    .table-clean td {
+      display: block;
+      height: auto;
+      padding: 0 !important;
+    }
+    .table-clean .kiri {
+      grid-column: 1;
+      overflow-wrap: anywhere;
+    }
+    .table-clean .kanan {
+      grid-column: 2;
+      text-align: right;
+    }
+    .table-clean .penuh {
+      grid-column: 1 / -1;
+      text-align: right;
+    }
+    .table-clean .tepi {
+      display: none;
+    }
+    .table-clean .redup {
+      @apply text-sm text-mist;
+    }
+    /* Satu tautan menutup seluruh baris; tulisannya cukup untuk pembaca layar. */
+    .table-clean td:has(> .tautan-baris) {
+      position: absolute;
+      inset: 0;
+      grid-area: auto; /* tanpa ini acuannya sel grid, bukan seluruh baris */
+    }
+    .table-clean .tautan-baris {
+      font-size: 0;
+    }
+    .table-clean .tautan-baris::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  /* Bar navigasi bawah */
+  .tab {
+    @apply relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.8125rem] leading-4.5 font-semibold text-white;
+  }
+  .tab[aria-current="page"],
+  .tab[data-on] {
+    @apply flex-[1.3] bg-white text-nila-700;
+  }
+  .tab .angka {
+    @apply absolute top-0.5 left-1/2 h-5 min-w-5 px-1.5;
+  }
+  .menu {
+    @apply flex h-12 items-center gap-3 rounded-full px-3.5 text-base font-semibold transition-colors hover:bg-white/12;
+  }
+  .menu[aria-current="page"] {
+    @apply bg-white text-nila-700;
+  }
+
+  /* Laci menu ponsel: popover bawaan browser */
+  .laci {
+    @apply fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-t-[1.75rem] bg-nila-700 px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white;
+  }
+  .laci::backdrop,
+  .dialog::backdrop {
+    background: rgb(20 28 70 / 0.6);
+  }
+  .dialog {
+    @apply m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl bg-white p-6 text-ink;
+  }
+
+  /* Nama akun Clerk di atas kaca */
+  .akun .cl-userButtonOuterIdentifier {
+    @apply text-white;
+  }
+}
+
+/* Huruf besar di belakang kaca. Diam di tempat, jadi terlihat terbias saat kartu lewat di atasnya. */
+.motif {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  color: var(--color-motif);
+  pointer-events: none;
+  user-select: none;
+}
+.motif b {
+  position: absolute;
+  font-weight: inherit;
+}
+.motif i {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--color-kunyit-400);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .kaca {
+    background: var(--color-nila-600);
+    backdrop-filter: none;
+  }
+}
+
+@layer components {
+  /* Kotak centang berbentuk sakelar */
+  .sakelar {
+    @apply relative h-7 w-11.5 shrink-0 appearance-none rounded-full bg-white/30 transition-colors checked:bg-kunyit-400;
+  }
+  .sakelar::before {
+    content: "";
+    @apply absolute top-0.75 left-0.75 size-5.5 rounded-full bg-white transition-transform;
+  }
+  .sakelar:checked::before {
+    @apply translate-x-4.5 bg-nila-900;
+  }
+}
+
+/*
+ * Halaman detail dua kolom. Di ponsel urutannya mengikuti dokumen: ringkasan, isi, riwayat.
+ * Di layar lebar isi di kiri; ringkasan dan riwayat menumpuk di kanan.
+ */
+@layer components {
+  .kolom {
+    @apply grid items-start gap-3 lg:gap-5;
+  }
+  .kolom > * {
+    min-width: 0;
+  }
+  div:is(.kolom-samping, .kolom-utama) {
+    @apply flex flex-col gap-3 lg:gap-5;
+  }
+  @media (width >= 80rem) {
+    .kolom {
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+    .kolom-utama {
+      grid-area: 1 / 1 / span 2;
+    }
+    .kolom-samping {
+      grid-area: 1 / 2;
+    }
+    .kolom-riwayat {
+      grid-column: 2;
+    }
+  }
+  .rincian > div {
+    @apply flex justify-between gap-4 py-1.5;
+  }
+  .rincian dd {
+    @apply text-right whitespace-nowrap tabular-nums;
+  }
+}
+
+@layer components {
+  .pilihan {
+    @apply border border-white/50 px-3.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-kunyit-400;
+  }
+  .pilihan:has(:disabled) {
+    @apply cursor-not-allowed;
+  }
+  .geser {
+    @apply flex h-11 w-9 items-center justify-center text-nila-700 disabled:text-edge;
+  }
+  .garis {
+    @apply fill-none stroke-current stroke-2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* Formulir masuk Clerk di dalam kaca. Clerk memuat gayanya tanpa layer, jadi aturan ini juga di luar layer. */
+.pintu .cl-headerTitle {
+  font-size: 2rem;
+  line-height: 2.5rem;
+  font-weight: 800;
+}
+.pintu .cl-header {
+  text-align: left;
+}
+.pintu .cl-formFieldInput {
+  min-height: 3.25rem;
+  padding-inline: 1.25rem;
+  font-size: 1rem;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+}
+.pintu .cl-formFieldInput::placeholder {
+  color: #fff;
+}
+.pintu .cl-formButtonPrimary {
+  min-height: 3.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  text-shadow: none;
+}
+.pintu .cl-socialButtonsIconButton,
+.pintu .cl-socialButtonsBlockButton {
+  min-height: 3rem;
+  background: #fff;
+  color: var(--color-ink);
+}
+/* Ikon ini mengikuti warna teks formulir (putih), padahal tombolnya putih. */
+.pintu :is(.cl-providerIcon__github, .cl-providerIcon__apple) {
+  background-color: var(--color-ink);
+}
+.pintu .cl-footer {
+  background: none;
+}

@@ -258,6 +258,7 @@ SELECT p.id, p.name, p.slug, c.slug AS category_slug,
        COALESCE(MAX(v.price), 0)::bigint AS max_price,
        COUNT(v.id)::bigint AS variant_count,
        COALESCE(SUM(v.stock), 0)::bigint AS total_stock,
+       COALESCE((SELECT value FROM jsonb_each_text(p.images) ORDER BY key LIMIT 1), '')::text AS image,
        p.created_at
 FROM products p
 JOIN categories c ON c.id = p.category_id
@@ -285,6 +286,7 @@ type ListAdminProductsRow struct {
 	MaxPrice     int64
 	VariantCount int64
 	TotalStock   int64
+	Image        string
 	CreatedAt    pgtype.Timestamptz
 }
 
@@ -311,6 +313,7 @@ func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsPa
 			&i.MaxPrice,
 			&i.VariantCount,
 			&i.TotalStock,
+			&i.Image,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err

@@ -1,15 +1,28 @@
 ---
-import "../../styles/global.css";
 import { SignIn } from "@clerk/astro/components";
+import PintuLayout from "../../layouts/PintuLayout.astro";
+
+// Formulir tetap milik Clerk; warnanya disesuaikan di sini, bentuk kacanya di .pintu (global.css).
+const appearance = {
+  options: { elevation: "flush" as const, logoPlacement: "none" as const },
+  variables: {
+    colorPrimary: "#ffc93c",
+    colorPrimaryForeground: "#141c46",
+    colorBackground: "transparent",
+    colorForeground: "#ffffff",
+    colorMutedForeground: "#e9eaf1",
+    colorNeutral: "#ffffff",
+    colorDanger: "#ffd76b",
+    colorInput: "rgb(255 255 255 / 0.1)",
+    colorInputForeground: "#ffffff",
+    borderRadius: "1.5rem",
+    fontFamily: '"Figtree Variable", sans-serif',
+  },
+  // Akun admin tidak dibuat lewat pendaftaran mandiri.
+  elements: { rootBox: { width: "100%" }, cardBox: { width: "100%", maxWidth: "100%" }, footerAction: { display: "none" } },
+};
 ---
 
-<html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Masuk · Admin</title>
-  </head>
-  <body class="flex min-h-screen items-center justify-center bg-paper">
-    <SignIn />
-  </body>
-</html>
+<PintuLayout title="Masuk">
+  <div class="kaca pintu w-full max-w-110 rounded-4xl p-3 md:p-5"><SignIn appearance={appearance} /></div>
+</PintuLayout>

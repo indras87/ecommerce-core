@@ -1,10 +1,9 @@
 ---
-import { ApiError, formatRupiah, type OrderView } from "@core/shared";
+import { ApiError, formatRupiah, sizedImage, type OrderView } from "@core/shared";
 import Layout from "../../../layouts/Layout.astro";
 import Empty from "../../../components/Empty.astro";
 import OrderTimeline from "../../../components/OrderTimeline.astro";
 import { serverApi } from "../../../lib/api";
-import { sizedImage } from "../../../lib/image";
 import { requireUser } from "../../../lib/auth";
 import { paymentOutcome } from "../../../lib/paymentOutcome";
 import { eventLabel, formatDateTime, orderStatusLabel, refundStatusLabel, returnStatusLabel, statusTone, variantLabel } from "../../../lib/labels";

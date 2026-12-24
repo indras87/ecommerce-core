@@ -1,6 +1,8 @@
 ---
 import { ApiError, type Category, type Page, type ProductDetail } from "@core/shared";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
+import NotFound from "../../../components/NotFound.astro";
+import SaveButton from "../../../components/SaveButton.astro";
 import ProductForm from "../../../components/ProductForm.svelte";
 import { serverApi } from "../../../lib/api";
 import { guardAdmin } from "../../../lib/guard";
@@ -30,17 +32,11 @@ if (/^\d{1,18}$/.test(id)) {
 }
 ---
 
-<AdminLayout title={product ? `Ubah ${product.name}` : "Ubah produk"}>
+<AdminLayout title={product?.name ?? "Ubah produk"} back="/products">
+  {product && <SaveButton slot="aksi" form="form-produk" label="Simpan perubahan" />}
   {
     product ? (
       <ProductForm categories={categories} product={product} client:load />
-    ) : error ? (
-      <p class="alert-error">{error}</p>
-    ) : (
-      <div class="py-12 text-center">
-        <p class="text-lg">Produk tidak ditemukan</p>
-        <a href="/products" class="mt-4 inline-block text-sm link">Kembali ke daftar produk</a>
-      </div>
-    )
+    ) : <NotFound error={error} label="Produk" href="/products" list="produk" />
   }
 </AdminLayout>

@@ -1,20 +1,14 @@
 ---
-import "../styles/global.css";
 import { SignOutButton } from "@clerk/astro/components";
+import PintuLayout from "../layouts/PintuLayout.astro";
 ---
 
-<html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tidak ada akses · Admin</title>
-  </head>
-  <body class="flex min-h-screen items-center justify-center bg-paper">
-    <div class="rounded border border-line bg-white p-8 text-center">
-      <p class="mb-4 text-lg">Anda tidak punya akses admin</p>
-      <SignOutButton redirectUrl="/sign-in">
-        <button class="btn-primary">Keluar</button>
-      </SignOutButton>
-    </div>
-  </body>
-</html>
+<PintuLayout title="Tidak ada akses">
+  <div class="kaca w-full max-w-110 rounded-4xl p-6.5 md:p-10">
+    <h1 class="text-[2rem] font-extrabold">Tidak ada akses</h1>
+    <p class="muted mt-2.5">Akun ini bukan admin. Masuk dengan akun admin untuk membuka dashboard.</p>
+    <SignOutButton redirectUrl="/sign-in" asChild>
+      <button class="btn-accent mt-6.5 w-full">Keluar</button>
+    </SignOutButton>
+  </div>
+</PintuLayout>

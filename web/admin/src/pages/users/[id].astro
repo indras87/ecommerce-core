@@ -1,6 +1,7 @@
 ---
 import { ApiError, type AdminUser } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import NotFound from "../../components/NotFound.astro";
 import DeleteButton from "../../components/DeleteButton.svelte";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
@@ -26,39 +27,40 @@ if (/^[A-Za-z0-9_]{1,100}$/.test(id)) {
 } else {
   Astro.response.status = 404;
 }
+const name = (u: AdminUser) => `${u.firstName} ${u.lastName}`.trim() || u.username || u.email;
 ---
 
-<AdminLayout title={user ? `${user.firstName} ${user.lastName}` : "User"}>
+<AdminLayout title={user ? name(user) : "User"} back="/users">
   {
     user ? (
-      <div class="max-w-xl space-y-4">
-        <dl class="grid grid-cols-[8rem_1fr] gap-2 panel p-4 text-sm">
-          <dt class="text-mist">Nama</dt><dd>{user.firstName} {user.lastName}</dd>
-          <dt class="text-mist">Username</dt><dd>{user.username}</dd>
-          <dt class="text-mist">Email</dt><dd>{user.email}</dd>
-          <dt class="text-mist">Peran</dt><dd>{user.admin ? "Admin" : "Pelanggan"}</dd>
-          <dt class="text-mist">Dibuat</dt><dd>{formatDateTime(user.createdAt)}</dd>
-          <dt class="text-mist">ID</dt><dd class="font-mono text-xs">{user.id}</dd>
-        </dl>
-        <div class="text-sm">
+      <div class="kolom">
+        <section class="kaca isi kolom-samping flex items-center gap-4.5">
+          <span class="flex size-18 shrink-0 items-center justify-center rounded-full bg-kunyit-400 text-2xl font-bold text-nila-900" aria-hidden="true">{name(user).slice(0, 1).toUpperCase()}</span>
+          <div class="min-w-0">
+            <p class="text-2xl font-extrabold [overflow-wrap:anywhere]">{name(user)}</p>
+            <p class="muted">{user.admin ? "Admin" : "Pelanggan"}</p>
+          </div>
+        </section>
+        <section class="panel isi kolom-utama">
+          <h2 class="judul">Data akun</h2>
+          <dl class="mt-2 divide-y divide-line">
+            {[["Nama", `${user.firstName} ${user.lastName}`.trim()], ["Username", user.username], ["Email", user.email], ["Peran", user.admin ? "Admin" : "Pelanggan"], ["Dibuat", formatDateTime(user.createdAt)], ["ID", user.id]].map(([k, v]) => <div class="flex gap-4 py-3"><dt class="w-24 shrink-0 text-mist md:w-28">{k}</dt><dd class="min-w-0 font-semibold [overflow-wrap:anywhere]">{v || "-"}</dd></div>)}
+          </dl>
+        </section>
+        <section class="panel isi kolom-riwayat">
+          <h2 class="judul">Hapus user</h2>
+          <p class="muted mt-1 mb-2">Akun dan akses masuknya dihapus permanen.</p>
           <DeleteButton
             endpoint={`/api/admin/users/${user.id}`}
             label="Hapus user"
-            confirmText={`Hapus user ${user.email}? Tindakan ini tidak bisa dibatalkan.`}
+            title="Hapus user ini?"
+            confirmText={`${user.email} tidak bisa masuk lagi. Tindakan ini tidak bisa dibatalkan.`}
             messages={{ cannot_delete_self: "Anda tidak bisa menghapus akun sendiri." }}
             redirectTo="/users"
             client:load
           />
-          <a href="/users" class="ml-4 link">Kembali</a>
-        </div>
+        </section>
       </div>
-    ) : error ? (
-      <p class="alert-error">{error}</p>
-    ) : (
-      <div class="py-12 text-center">
-        <p class="text-lg">User tidak ditemukan</p>
-        <a href="/users" class="mt-4 inline-block text-sm link">Kembali ke daftar user</a>
-      </div>
-    )
+    ) : <NotFound error={error} label="User" href="/users" list="user" />
   }
 </AdminLayout>

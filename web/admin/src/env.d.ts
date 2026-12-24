@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_API_URL: string;
   readonly PUBLIC_CLOUDINARY_CLOUD_NAME: string;
   readonly PUBLIC_CLOUDINARY_UPLOAD_PRESET: string;
+  readonly PUBLIC_STORE_URL?: string;
 }
 
 interface CustomJwtSessionClaims {

@@ -1,0 +1,19 @@
+---
+// Saringan status sebagai tautan; pencarian yang sedang aktif ikut terbawa.
+interface Props {
+  path: string;
+  statuses: string[];
+  current: string;
+  label: (status: string) => string;
+  query?: Record<string, string>;
+}
+const { path, statuses, current, label, query = {} } = Astro.props;
+const href = (status: string) => {
+  const q = new URLSearchParams(Object.entries({ ...query, status }).filter(([, v]) => v));
+  return q.size ? `${path}?${q}` : path;
+};
+---
+
+<nav class="-m-1 flex min-w-0 flex-1 gap-0.5 overflow-x-auto p-1 [scrollbar-width:none]" aria-label="Saring status">
+  {["", ...statuses].map((s) => <a href={href(s)} class="pil" aria-current={s === current ? "page" : undefined}>{s ? label(s) : "Semua"}</a>)}
+</nav>

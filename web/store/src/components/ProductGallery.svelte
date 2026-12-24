@@ -3,7 +3,7 @@
   import VariantPicker from "./VariantPicker.svelte";
   import PhotoZoom from "./PhotoZoom.svelte";
   import { productPhotos } from "../lib/gallery";
-  import { sizedImage } from "../lib/image";
+  import { sizedImage } from "@core/shared";
   import { RETURN_DAYS } from "../lib/promo";
 
   let { product }: { product: ProductDetail } = $props();

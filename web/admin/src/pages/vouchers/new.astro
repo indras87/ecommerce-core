@@ -1,5 +1,6 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import SaveButton from "../../components/SaveButton.astro";
 import VoucherForm from "../../components/VoucherForm.svelte";
 import { guardAdmin } from "../../lib/guard";
 
@@ -7,6 +8,7 @@ const denied = guardAdmin(Astro);
 if (denied) return denied;
 ---
 
-<AdminLayout title="Voucher baru">
+<AdminLayout title="Voucher baru" back="/vouchers">
+  <SaveButton slot="aksi" form="form-voucher" label="Buat voucher" />
   <VoucherForm client:load />
 </AdminLayout>

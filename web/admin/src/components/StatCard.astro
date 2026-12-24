@@ -1,13 +1,41 @@
 ---
+import type { DashboardMetric } from "@core/shared";
+import { change, trend } from "../lib/stats";
+import Icon from "./Icon.astro";
+
 interface Props {
   label: string;
-  value: number | string;
-  href?: string;
+  value: string;
+  metric: DashboardMetric;
+  days: number;
+  href: string;
 }
-const { label, value, href } = Astro.props;
+const { label, value, metric, days, href } = Astro.props;
+const pct = change(metric);
+const W = 220;
+const H = 40;
+const points = trend(metric.daily, W, H);
+const last = points[points.length - 1];
 ---
 
-<a href={href} class="panel block p-5 transition-colors hover:border-nila-600">
-  <p class="text-sm text-mist">{label}</p>
-  <p class="price mt-1 text-4xl">{value}</p>
+<a href={href} class="kaca isi block transition-colors hover:bg-white/20">
+  <p class="truncate text-sm font-semibold md:text-[0.9375rem]">{label}</p>
+  <p class="mt-1 truncate text-[1.625rem] leading-9 font-extrabold tracking-tight md:text-[2.125rem] md:leading-11">{value}</p>
+  <p class="mt-1 flex h-5 items-center gap-1.5 text-sm">
+    {
+      pct === null ? (
+        <span class="muted">Belum ada pembanding</span>
+      ) : (
+        <>
+          <Icon name={pct < 0 ? "turun" : "naik"} size={16} class={pct < 0 ? undefined : "text-kunyit-400"} />
+          <span class="font-semibold">{Math.abs(pct)}%</span>
+          <span class="muted truncate max-md:sr-only">{pct < 0 ? "turun" : "naik"} dari {days} hari lalu</span>
+        </>
+      )
+    }
+  </p>
+  <svg viewBox={`0 0 ${W} ${H}`} class="mt-3 block h-9 w-full overflow-visible md:h-10" preserveAspectRatio="none" fill="none" aria-hidden="true">
+    <polyline points={points.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ")} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+    {last && <path d={`M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0`} stroke="var(--color-kunyit-400)" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" />}
+  </svg>
 </a>

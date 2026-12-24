@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ApiError, type VoucherAdmin } from "@core/shared";
   import { clientApi } from "../lib/api";
+  import { revealError } from "../lib/revealError";
   import { isoToLocal, localToIso, validateVoucher } from "../lib/voucherForm";
 
   let { voucher }: { voucher?: VoucherAdmin } = $props();
@@ -38,7 +39,7 @@
     };
     errors = validateVoucher({ ...body, code: voucher ? undefined : code });
     message = "";
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length) return revealError();
     loading = true;
     try {
       if (voucher) await clientApi(`/api/admin/vouchers/${voucher.id}`, { method: "PUT", body });
@@ -50,53 +51,78 @@
       else message = err instanceof ApiError ? err.message : "Gagal menyimpan. Coba lagi nanti.";
     }
     loading = false;
+    revealError();
   }
-
-  const field = "mt-1 block w-full rounded border border-line px-2 py-2 text-sm";
 </script>
 
-<form class="panel grid max-w-2xl gap-4 p-6 sm:grid-cols-2" onsubmit={save}>
-  <label class="field-label">Kode
-    <input bind:value={code} disabled={!!voucher} class="{field} font-mono uppercase disabled:bg-nila-50" />
-    {#if errors.code}<span class="field-error">{errors.code}</span>{/if}
-  </label>
-  <label class="field-label">Tipe
-    <select bind:value={type} class={field}>
-      <option value="percentage">Persen</option>
-      <option value="fixed">Nominal</option>
-      <option value="free_shipping">Gratis ongkir</option>
-    </select>
-  </label>
-  {#if type !== "free_shipping"}
-    <label class="field-label">{type === "percentage" ? "Nilai (%)" : "Nilai (Rp)"}
-      <input type="number" bind:value={value} class={field} />
-      {#if errors.value}<span class="field-error">{errors.value}</span>{/if}
-    </label>
-  {/if}
-  {#if type !== "fixed"}
-    <label class="field-label">Potongan maksimal (Rp, kosong = tanpa batas)
-      <input type="number" bind:value={maxDiscount} class={field} />
-      {#if errors.maxDiscount}<span class="field-error">{errors.maxDiscount}</span>{/if}
-    </label>
-  {/if}
-  <label class="field-label">Minimum belanja (Rp)
-    <input type="number" bind:value={minSubtotal} class={field} />
-    {#if errors.minSubtotal}<span class="field-error">{errors.minSubtotal}</span>{/if}
-  </label>
-  <label class="field-label">Mulai<input type="datetime-local" bind:value={startsAt} class={field} /></label>
-  <label class="field-label">Berakhir<input type="datetime-local" bind:value={endsAt} class={field} />{#if errors.endsAt}<span class="field-error">{errors.endsAt}</span>{/if}</label>
-  <label class="field-label">Batas pemakaian total (kosong = tanpa batas)
-    <input type="number" bind:value={usageLimit} class={field} />
-    {#if errors.usageLimit}<span class="field-error">{errors.usageLimit}</span>{/if}
-  </label>
-  <label class="field-label">Batas per pengguna (kosong = tanpa batas)
-    <input type="number" bind:value={perUserLimit} class={field} />
-    {#if errors.perUserLimit}<span class="field-error">{errors.perUserLimit}</span>{/if}
-  </label>
-  <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" bind:checked={isActive} />Aktif</label>
-  <div class="sm:col-span-2">
-    <button type="submit" disabled={loading} class="btn-primary">{loading ? "Menyimpan…" : voucher ? "Simpan perubahan" : "Buat voucher"}</button>
-    <a href="/vouchers" class="ml-3 text-sm link">Batal</a>
-    {#if message}<p class="mt-2 text-sm text-bad" role="alert">{message}</p>{/if}
+<form id="form-voucher" class="kolom" onsubmit={save}>
+  <div class="kolom-utama">
+    <section class="panel isi">
+      <h2 class="judul">Potongan</h2>
+      <div class="mt-4 grid gap-4 md:grid-cols-2 md:gap-5">
+        <label class="field-label">Kode
+          <input bind:value={code} disabled={!!voucher} class="field uppercase disabled:bg-nila-100" />
+          {#if voucher}<span class="bantuan">Kode tidak bisa diubah setelah dibuat.</span>{/if}
+          {#if errors.code}<span class="field-error block">{errors.code}</span>{/if}
+        </label>
+        <label class="field-label">Tipe
+          <select bind:value={type} class="field">
+            <option value="percentage">Persen</option>
+            <option value="fixed">Nominal</option>
+            <option value="free_shipping">Gratis ongkir</option>
+          </select>
+        </label>
+        {#if type !== "free_shipping"}
+          <label class="field-label">{type === "percentage" ? "Nilai (%)" : "Nilai (Rp)"}
+            <input type="number" bind:value={value} class="field" />
+            {#if errors.value}<span class="field-error block">{errors.value}</span>{/if}
+          </label>
+        {/if}
+        {#if type !== "fixed"}
+          <label class="field-label">Potongan maksimal (Rp)
+            <input type="number" bind:value={maxDiscount} class="field" />
+            <span class="bantuan">Kosongkan bila tanpa batas.</span>
+            {#if errors.maxDiscount}<span class="field-error block">{errors.maxDiscount}</span>{/if}
+          </label>
+        {/if}
+        <label class="field-label">Minimum belanja (Rp)
+          <input type="number" bind:value={minSubtotal} class="field" />
+          {#if errors.minSubtotal}<span class="field-error block">{errors.minSubtotal}</span>{/if}
+        </label>
+      </div>
+    </section>
+
+    <section class="panel isi">
+      <h2 class="judul">Periode dan batas</h2>
+      <div class="mt-4 grid gap-4 md:grid-cols-2 md:gap-5">
+        <label class="field-label">Mulai<input type="datetime-local" bind:value={startsAt} class="field" /></label>
+        <label class="field-label">Berakhir<input type="datetime-local" bind:value={endsAt} class="field" />{#if errors.endsAt}<span class="field-error block">{errors.endsAt}</span>{/if}</label>
+        <label class="field-label">Batas pemakaian total
+          <input type="number" bind:value={usageLimit} class="field" />
+          <span class="bantuan">Kosongkan bila tanpa batas.</span>
+          {#if errors.usageLimit}<span class="field-error block">{errors.usageLimit}</span>{/if}
+        </label>
+        <label class="field-label">Batas per pengguna
+          <input type="number" bind:value={perUserLimit} class="field" />
+          <span class="bantuan">Kosongkan bila tanpa batas.</span>
+          {#if errors.perUserLimit}<span class="field-error block">{errors.perUserLimit}</span>{/if}
+        </label>
+      </div>
+    </section>
+    {#if message}<p class="alert-error" role="alert">{message}</p>{/if}
   </div>
+
+  <section class="kaca isi kolom-riwayat">
+    <h2 class="judul">Status</h2>
+    <label class="mt-2 flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" bind:checked={isActive} class="sakelar" />Aktif</label>
+    <p class="muted mt-1.5">Voucher aktif bisa dipakai pembeli selama periodenya berjalan.</p>
+    {#if voucher}
+      <div class="mt-4 border-t border-white/20 pt-3.5">
+        <p class="font-semibold">{voucher.usageLimit ? `${voucher.usedCount} dari ${voucher.usageLimit} terpakai` : `${voucher.usedCount} kali dipakai`}</p>
+        {#if voucher.usageLimit}<div class="mt-2.5 h-2 overflow-hidden rounded-full bg-white/20"><div class="h-full rounded-full bg-kunyit-400" style="width:{Math.min(100, (voucher.usedCount / voucher.usageLimit) * 100)}%"></div></div>{/if}
+      </div>
+    {/if}
+  </section>
+
+  <button type="submit" disabled={loading} class="btn-accent w-full lg:hidden">{loading ? "Menyimpan…" : voucher ? "Simpan perubahan" : "Buat voucher"}</button>
 </form>

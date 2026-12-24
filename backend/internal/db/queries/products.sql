@@ -26,6 +26,7 @@ SELECT p.id, p.name, p.slug, c.slug AS category_slug,
        COALESCE(MAX(v.price), 0)::bigint AS max_price,
        COUNT(v.id)::bigint AS variant_count,
        COALESCE(SUM(v.stock), 0)::bigint AS total_stock,
+       COALESCE((SELECT value FROM jsonb_each_text(p.images) ORDER BY key LIMIT 1), '')::text AS image,
        p.created_at
 FROM products p
 JOIN categories c ON c.id = p.category_id

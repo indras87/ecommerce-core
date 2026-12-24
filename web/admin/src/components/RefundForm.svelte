@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ApiError, formatRupiah } from "@core/shared";
+  import { ApiError, formatRupiah, variantLabel } from "@core/shared";
   import { clientApi } from "../lib/api";
   import { validateRefund, type RefundOrder } from "../lib/refundForm";
 
@@ -33,23 +33,27 @@
   }
 </script>
 
-<form class="max-w-xl space-y-3 panel p-4 text-sm" onsubmit={submit}>
-  <h3 class="font-medium">Refund (maksimal {formatRupiah(refundableAmount)})</h3>
-  <label class="block">Jumlah (Rp)<input type="number" bind:value={amount} class="mt-1 block w-48 field" />{#if errors.amount}<span class="field-error">{errors.amount}</span>{/if}</label>
-  <label class="block">Alasan<input bind:value={reason} class="mt-1 block w-full field" />{#if errors.reason}<span class="field-error">{errors.reason}</span>{/if}</label>
-  <fieldset class="space-y-1">
-    <legend class="mb-1">Restock barang (jumlah yang dikembalikan ke stok)</legend>
+<form class="panel isi space-y-4" onsubmit={submit}>
+  <div>
+    <h2 class="judul">Refund</h2>
+    <p class="muted text-sm">Maksimal {formatRupiah(refundableAmount)}</p>
+  </div>
+  <label class="field-label">Jumlah (Rp)<input type="number" bind:value={amount} class="field" />{#if errors.amount}<span class="field-error block">{errors.amount}</span>{/if}</label>
+  <label class="field-label">Alasan<input bind:value={reason} class="field" />{#if errors.reason}<span class="field-error block">{errors.reason}</span>{/if}</label>
+  <fieldset>
+    <legend class="text-sm font-semibold">Kembalikan ke stok</legend>
     {#each items as i (i.id)}
-      <div class="flex items-center gap-2">
-        <input type="number" min="0" max={i.quantity} bind:value={restock[i.id]} aria-label="Restock {i.name}" class="w-16 field" />
-        <span>{i.name} · {i.size.toUpperCase()} · {i.color} (dibeli {i.quantity})</span>
-        {#if errors[`restock:${i.id}`]}<span class="field-error">{errors[`restock:${i.id}`]}</span>{/if}
+      <div class="mt-2.5 flex items-center gap-3.5">
+        <input type="number" min="0" max={i.quantity} bind:value={restock[i.id]} aria-label="Jumlah {i.name} yang dikembalikan ke stok" class="field w-18 text-center" />
+        <span class="min-w-0">{i.name}, {variantLabel(i)}<span class="block text-sm text-mist">Dibeli {i.quantity}</span>
+          {#if errors[`restock:${i.id}`]}<span class="field-error block">{errors[`restock:${i.id}`]}</span>{/if}
+        </span>
       </div>
     {/each}
   </fieldset>
-  <div class="flex items-center gap-3">
+  <div class="flex flex-wrap gap-2.5">
     <button type="submit" disabled={loading} class="btn-primary">{loading ? "Memproses…" : "Buat refund"}</button>
-    <button type="button" onclick={onclose} class="link">Batal</button>
+    <button type="button" onclick={onclose} class="btn-ghost">Batal</button>
   </div>
-  {#if message}<p class="text-bad" role="alert">{message}</p>{/if}
+  {#if message}<p class="alert-error" role="alert">{message}</p>{/if}
 </form>

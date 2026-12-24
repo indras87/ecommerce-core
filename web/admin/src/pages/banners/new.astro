@@ -1,6 +1,7 @@
 ---
 import { ApiError } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import SaveButton from "../../components/SaveButton.astro";
 import BannerForm from "../../components/BannerForm.svelte";
 import { bannerProducts } from "../../lib/bannerProducts";
 import { guardAdmin } from "../../lib/guard";
@@ -17,6 +18,7 @@ try {
 }
 ---
 
-<AdminLayout title="Banner baru">
+<AdminLayout title="Banner baru" back="/banners">
+  <SaveButton slot="aksi" form="form-banner" label="Buat banner" />
   {error ? <p class="alert-error">{error}</p> : <BannerForm initialSlot={Astro.url.searchParams.get("slot") ?? ""} products={products} client:load />}
 </AdminLayout>

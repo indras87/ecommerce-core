@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { formatRupiah, type ProductSummary } from "@core/shared";
-  import { sizedImage } from "../lib/image";
+  import { formatRupiah, sizedImage, type ProductSummary } from "@core/shared";
 
   let { products }: { products: ProductSummary[] } = $props();
 

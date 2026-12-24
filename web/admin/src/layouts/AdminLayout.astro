@@ -1,58 +1,117 @@
 ---
 import "../styles/global.css";
+import type { AdminCounts } from "@core/shared";
 import { UserButton } from "@clerk/astro/components";
+import Icon, { type IconName } from "../components/Icon.astro";
+import { serverApi } from "../lib/api";
 
 interface Props {
   title: string;
+  /** Alamat daftar induk; menampilkan tombol kembali di bar atas. */
+  back?: string;
 }
-const { title } = Astro.props;
+const { title, back } = Astro.props;
 const { pathname } = Astro.url;
-const links = [
-  { href: "/", label: "Dashboard" },
-  { href: "/categories", label: "Kategori" },
-  { href: "/products", label: "Produk" },
-  { href: "/stock", label: "Stok" },
-  { href: "/vouchers", label: "Voucher" },
-  { href: "/banners", label: "Banner" },
-  { href: "/orders", label: "Order" },
-  { href: "/returns", label: "Retur" },
-  { href: "/users", label: "User" },
+
+// Angka di menu hanya pelengkap: bila gagal dimuat, halaman tetap tampil tanpa angka.
+const counts = await serverApi<AdminCounts>(Astro.locals, "/api/admin/counts").catch(() => null);
+
+const links: { href: string; label: string; icon: IconName; count?: number; note?: string }[] = [
+  { href: "/", label: "Dashboard", icon: "dash" },
+  { href: "/orders", label: "Order", icon: "order", count: counts?.ordersToShip, note: "perlu dikirim" },
+  { href: "/returns", label: "Retur", icon: "retur", count: counts?.pendingReturns, note: "menunggu tindakan" },
+  { href: "/products", label: "Produk", icon: "produk" },
+  { href: "/categories", label: "Kategori", icon: "kategori" },
+  { href: "/stock", label: "Stok", icon: "stok", count: counts?.lowStock, note: "stok menipis" },
+  { href: "/vouchers", label: "Voucher", icon: "voucher" },
+  { href: "/banners", label: "Banner", icon: "banner" },
+  { href: "/users", label: "User", icon: "user" },
 ];
 const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+const page = (href: string) => (active(href) ? "page" : undefined);
+// Empat tujuan tersering di bar bawah ponsel, sisanya di laci Menu.
+const tabs = ["/", "/orders", "/products", "/returns"].map((href) => links.find((l) => l.href === href)!);
+const rest = links.filter((l) => !tabs.includes(l));
+const storeUrl = import.meta.env.PUBLIC_STORE_URL;
 ---
 
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#222e75" />
     <title>{title} · Admin</title>
   </head>
-  <body class="flex min-h-screen">
-    <aside class="on-dark hidden w-60 shrink-0 flex-col bg-nila-900 p-4 text-nila-100 md:flex">
-      <a href="/" class="mb-8 block px-3 pt-2 font-display text-2xl font-extrabold text-white">Toko<span class="text-kunyit-400">.</span> <span class="ml-1 text-sm font-medium text-nila-100/70">Admin</span></a>
-      <nav class="flex flex-col gap-0.5" aria-label="Menu admin">
+  <body class="on-dark">
+    <div class="motif" aria-hidden="true">
+      <b class="top-[-2vw] left-[62vw] text-[42vw]">k</b>
+      <b class="bottom-[-9vw] left-[-9vw] text-[52vw] lg:text-[44vw]">o</b>
+      {/* Tetap di wilayah bar atas supaya tidak pernah berada di belakang teks yang digulir. */}
+      <i class="top-9 left-[60vw] size-10 lg:top-13 lg:left-[70vw] lg:size-18"></i>
+    </div>
+
+    <aside class="kaca fixed inset-y-5 left-5 z-20 hidden w-62 flex-col overflow-y-auto rounded-[1.75rem] px-3.5 pt-7 pb-4 lg:flex">
+      <a href="/" class="px-3.5 text-[1.75rem] leading-9 font-extrabold tracking-tight">Toko<span class="text-kunyit-400">.</span><span class="block text-sm font-normal tracking-normal text-nila-100">Admin</span></a>
+      <nav class="mt-6" aria-label="Menu admin">
         {
           links.map((l) => (
-            <a href={l.href} aria-current={active(l.href) ? "page" : undefined} class:list={["relative rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10 hover:text-white", active(l.href) && "bg-white/10 font-semibold text-white before:absolute before:left-0 before:top-2 before:h-5 before:w-1 before:rounded-full before:bg-kunyit-400"]}>
-              {l.label}
+            <a href={l.href} class="menu" aria-current={page(l.href)}>
+              <Icon name={l.icon} />
+              <span class="flex-1">{l.label}</span>
+              {!!l.count && <span class="angka">{l.count}<span class="sr-only"> {l.note}</span></span>}
             </a>
           ))
         }
       </nav>
+      <div class="akun mt-auto pt-6">
+        {storeUrl && <a href={storeUrl} class="menu mb-2"><Icon name="toko" />Buka toko</a>}
+        <div class="border-t border-white/20 px-3 pt-4"><UserButton showName appearance={{ elements: { userButtonBox: { flexDirection: "row-reverse" } } }} /></div>
+      </div>
     </aside>
-    <div class="flex min-w-0 flex-1 flex-col">
-      <header class="flex items-center justify-between border-b border-line bg-white px-4 py-3 md:px-8">
-        <h1 class="font-display text-2xl font-bold tracking-tight">{title}</h1>
-        <UserButton />
+
+    <div class="px-3 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:py-5 lg:pr-5 lg:pl-[18rem]">
+      <header class="kaca kaca-pekat sticky top-3 z-20 mb-3 flex min-h-15 items-center gap-2 rounded-full py-1.5 pr-2 pl-2 lg:top-5 lg:mb-5 lg:min-h-21 lg:gap-3.5 lg:px-4.5">
+        {back && <a href={back} class="btn-bundar" aria-label="Kembali"><Icon name="kembali" size={22} /></a>}
+        <h1 class:list={["min-w-0 flex-1 truncate py-1 text-[1.375rem] leading-tight font-extrabold lg:text-[2rem]", !back && "pl-3"]}>{title}</h1>
+        <slot name="aksi" />
+        <div class="flex size-12 items-center justify-center lg:hidden"><UserButton /></div>
       </header>
-      <nav class="flex gap-1 overflow-x-auto border-b border-line bg-white px-3 py-2 md:hidden" aria-label="Menu admin">
+      <main class="space-y-3 lg:space-y-5"><slot /></main>
+    </div>
+
+    <nav class="kaca kaca-pekat fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-lg rounded-full p-1.5 lg:hidden" aria-label="Menu utama">
+      {
+        tabs.map((l) => (
+          <a href={l.href} class="tab" aria-current={page(l.href)}>
+            <Icon name={l.icon} />
+            {l.label}
+            {!!l.count && <span class="angka">{l.count}<span class="sr-only"> {l.note}</span></span>}
+          </a>
+        ))
+      }
+      <button type="button" class="tab" popovertarget="menu-lain" data-on={rest.some((l) => active(l.href)) || undefined}><Icon name="menu" />Menu</button>
+    </nav>
+
+    <div id="menu-lain" popover class="laci lg:hidden" role="dialog" aria-labelledby="judul-menu">
+      <div class="flex items-center justify-between">
+        <h2 id="judul-menu" class="text-2xl font-extrabold">Menu</h2>
+        <button type="button" class="btn-bundar" popovertarget="menu-lain" popovertargetaction="hide" aria-label="Tutup menu"><Icon name="tutup" size={22} /></button>
+      </div>
+      <ul class="mt-2 divide-y divide-white/20">
         {
-          links.map((l) => (
-            <a href={l.href} class:list={["tap whitespace-nowrap rounded-md px-3 py-1.5 text-sm", active(l.href) ? "bg-nila-900 font-semibold text-white" : "text-mist"]}>{l.label}</a>
+          rest.map((l) => (
+            <li>
+              <a href={l.href} aria-current={page(l.href)} class="flex h-14 items-center gap-3.5 text-[1.0625rem] font-semibold">
+                <Icon name={l.icon} size={22} />
+                <span class="flex-1">{l.label}</span>
+                {!!l.count && <span class="angka">{l.count}<span class="sr-only"> {l.note}</span></span>}
+                <Icon name="kanan" />
+              </a>
+            </li>
           ))
         }
-      </nav>
-      <main class="flex-1 p-4 md:p-8"><slot /></main>
+        {storeUrl && <li><a href={storeUrl} class="flex h-14 items-center gap-3.5 text-[1.0625rem] font-semibold"><Icon name="toko" size={22} /><span class="flex-1">Buka toko</span><Icon name="kanan" /></a></li>}
+      </ul>
     </div>
   </body>
 </html>

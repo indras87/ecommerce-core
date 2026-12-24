@@ -1,6 +1,7 @@
 ---
-import { ApiError, formatRupiah, type InventoryVariant, type Page } from "@core/shared";
+import { ApiError, colorLabel, formatRupiah, variantLabel, type InventoryVariant, type Page } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import Icon from "../../components/Icon.astro";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
@@ -46,36 +47,44 @@ if (low) filterQuery.set("low", "1");
 ---
 
 <AdminLayout title="Stok">
-  <form method="get" class="mb-4 flex flex-wrap items-end gap-2">
-    <input name="search" value={search} placeholder="Cari produk atau SKU" class="field" />
-    <label class="flex items-center gap-1 text-sm"><input type="checkbox" name="low" value="1" checked={low} />Hanya stok menipis</label>
-    <button type="submit" class="btn-ghost">Cari</button>
+  <form method="get" class="kaca flex flex-col gap-2.5 rounded-3xl p-3 md:flex-row md:items-center md:rounded-[2.1rem] md:p-2.5" role="search">
+    <div class="relative md:w-90">
+      <Icon name="cari" class="pointer-events-none absolute top-1/2 left-4.5 -translate-y-1/2" />
+      <input type="search" name="search" value={search} placeholder="Cari produk atau SKU" aria-label="Cari produk atau SKU" class="field w-full pl-12" />
+    </div>
+    <div class="flex flex-1 items-center justify-between gap-3">
+      <label class="flex min-h-11 items-center gap-2.5 px-2 font-semibold"><input type="checkbox" name="low" value="1" checked={low} class="sakelar" onchange="this.form.requestSubmit()" />Hanya stok menipis</label>
+      <button type="submit" class="btn-terang">Cari</button>
+    </div>
   </form>
 
   {error && <p class="alert-error">{error}</p>}
   {
-    !error && items.length === 0 ? (
-      <p class="py-12 text-center text-mist">Varian tidak ditemukan.</p>
-    ) : (
-      <table class="panel table-clean overflow-hidden">
-        <thead>
-          <tr><th>SKU</th><th>Produk</th><th>Ukuran</th><th>Warna</th><th class="text-right">Harga</th><th class="text-right">Stok</th><th></th></tr>
-        </thead>
-        <tbody>
-          {items.map((v) => (
-            <tr>
-              <td class="font-mono">{v.sku}</td>
-              <td>{v.productName}</td>
-              <td>{v.size.toUpperCase()}</td>
-              <td class="capitalize">{v.color}</td>
-              <td class="text-right">{formatRupiah(v.price)}</td>
-              <td class:list={["text-right", v.stock <= threshold && "font-semibold text-bad"]}>{v.stock}</td>
-              <td class="text-right"><a href={`/stock/${v.variantId}?sku=${encodeURIComponent(v.sku)}`} class="link">Detail</a></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    !error && (
+      <section class="panel isi">
+        {items.length === 0 ? <p class="muted py-12 text-center">Varian tidak ditemukan.</p> : (
+          <table class="table-clean">
+            <thead>
+              <tr><th>SKU</th><th>Produk</th><th>Ukuran</th><th>Warna</th><th class="text-right">Harga</th><th class="text-right">Stok</th><th><span class="sr-only">Tindakan</span></th></tr>
+            </thead>
+            <tbody>
+              {items.map((v) => (
+                <tr>
+                  <td class="tepi">{v.sku}</td>
+                  <td class="kiri font-semibold">{v.productName}</td>
+                  <td class="tepi">{v.size.toUpperCase()}</td>
+                  <td class="tepi">{colorLabel(v.color)}</td>
+                  <td class="kiri redup md:hidden">{variantLabel(v)}, {formatRupiah(v.price)}</td>
+                  <td class="tepi text-right whitespace-nowrap tabular-nums">{formatRupiah(v.price)}</td>
+                  <td class:list={["kanan text-right tabular-nums max-md:font-semibold", v.stock <= threshold && "font-semibold text-bad"]}>{v.stock}<span class="md:hidden"> stok</span></td>
+                  <td class="kanan text-right"><a href={`/stock/${v.variantId}?sku=${encodeURIComponent(v.sku)}`} class="btn-ubah tautan-baris max-md:min-h-0">Detail<span class="sr-only"> {v.sku}</span></a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Pagination page={page} total={total} pageSize={PAGE_SIZE} path="/stock" query={filterQuery} />
+      </section>
     )
   }
-  <Pagination page={page} total={total} pageSize={PAGE_SIZE} path="/stock" query={filterQuery} />
 </AdminLayout>

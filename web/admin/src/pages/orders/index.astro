@@ -1,6 +1,8 @@
 ---
 import { ApiError, formatRupiah, type AdminOrderSummary, type Page } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import Icon from "../../components/Icon.astro";
+import StatusTabs from "../../components/StatusTabs.astro";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
@@ -35,38 +37,40 @@ if (search) filterQuery.set("q", search);
 ---
 
 <AdminLayout title="Order">
-  <form method="get" class="mb-4 flex flex-wrap items-end gap-2">
-    <select name="status" class="field">
-      <option value="">Semua status</option>
-      {statuses.map((s) => <option value={s} selected={s === status}>{orderStatusLabel(s)}</option>)}
-    </select>
-    <input name="q" value={search} placeholder="ID order atau email" class="field" />
-    <button type="submit" class="btn-ghost">Cari</button>
-  </form>
+  <div class="kaca flex flex-col gap-2.5 rounded-3xl p-3 xl:flex-row-reverse xl:items-center xl:rounded-[2.1rem] xl:p-2.5">
+    <form method="get" class="relative" role="search">
+      {status && <input type="hidden" name="status" value={status} />}
+      <Icon name="cari" class="pointer-events-none absolute top-1/2 left-4.5 -translate-y-1/2" />
+      <input type="search" name="q" value={search} placeholder="ID order atau email" aria-label="ID order atau email" class="field w-full pl-12 xl:w-60" />
+    </form>
+    <StatusTabs path="/orders" statuses={statuses} current={status} label={orderStatusLabel} query={{ q: search }} />
+  </div>
 
   {error && <p class="alert-error">{error}</p>}
   {
-    !error && orders.items.length === 0 ? (
-      <p class="py-12 text-center text-mist">Order tidak ditemukan.</p>
-    ) : (
-      <table class="panel table-clean overflow-hidden">
-        <thead>
-          <tr><th>Order</th><th>Email</th><th>Status</th><th class="text-right">Total</th><th class="pl-4">Tanggal</th><th></th></tr>
-        </thead>
-        <tbody>
-          {orders.items.map((o) => (
-            <tr>
-              <td>#{o.id}</td>
-              <td>{o.customerEmail}</td>
-              <td><span class={`badge ${statusTone(o.status)}`}>{orderStatusLabel(o.status)}</span></td>
-              <td class="text-right">{formatRupiah(o.total)}</td>
-              <td class="pl-4 text-xs">{formatDateTime(o.createdAt)}</td>
-              <td class="text-right"><a href={`/orders/${o.id}`} class="link">Detail</a></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    !error && (
+      <section class="panel isi">
+        {orders.items.length === 0 ? <p class="muted py-12 text-center">Order tidak ditemukan.</p> : (
+          <table class="table-clean">
+            <thead>
+              <tr><th>Order</th><th>Email</th><th>Status</th><th class="text-right">Total</th><th>Tanggal</th><th><span class="sr-only">Tindakan</span></th></tr>
+            </thead>
+            <tbody>
+              {orders.items.map((o) => (
+                <tr>
+                  <td class="kiri font-semibold">#{o.id}</td>
+                  <td class="kiri redup">{o.customerEmail}</td>
+                  <td class="kanan"><span class={`badge ${statusTone(o.status)}`}>{orderStatusLabel(o.status)}</span></td>
+                  <td class="kanan font-semibold whitespace-nowrap tabular-nums md:text-right">{formatRupiah(o.total)}</td>
+                  <td class="tepi whitespace-nowrap">{formatDateTime(o.createdAt)}</td>
+                  <td class="penuh text-right"><a href={`/orders/${o.id}`} class="btn-ubah tautan-baris max-md:min-h-0">Detail<span class="sr-only"> order #{o.id}</span></a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Pagination page={page} total={orders.total} pageSize={PAGE_SIZE} path="/orders" query={filterQuery} />
+      </section>
     )
   }
-  <Pagination page={page} total={orders.total} pageSize={PAGE_SIZE} path="/orders" query={filterQuery} />
 </AdminLayout>

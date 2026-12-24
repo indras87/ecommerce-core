@@ -1,0 +1,11 @@
+---
+import { sizedImage } from "@core/shared";
+
+interface Props {
+  src: string;
+  size?: string;
+}
+const { src, size = "size-11" } = Astro.props;
+---
+
+{src ? <img src={sizedImage(src, 192)} alt="" width="64" height="64" loading="lazy" class:list={["shrink-0 rounded-[0.625rem] bg-nila-100 object-cover", size]} /> : <span class:list={["block shrink-0 rounded-[0.625rem] bg-nila-100", size]} />}

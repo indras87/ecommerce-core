@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ApiError, formatRupiah } from "@core/shared";
+  import { ApiError, formatRupiah, variantLabel } from "@core/shared";
   import { clientApi } from "../lib/api";
 
   type Item = { id: number; name: string; size: string; color: string; quantity: number };
@@ -51,27 +51,49 @@
 </script>
 
 {#if returnRequest.status === "requested"}
-  <section class="max-w-xl space-y-2 text-sm">
-    <label class="block">Catatan (wajib untuk menolak)<input bind:value={note} class="mt-1 block w-full field" /></label>
-    <div class="flex gap-3">
-      <button type="button" disabled={loading} onclick={approve} class="btn-primary">Setujui</button>
-      <button type="button" disabled={loading} onclick={reject} class="rounded border border-bad/30 px-4 py-2 text-bad disabled:opacity-50">Tolak</button>
+  <section class="panel isi space-y-4">
+    <h2 class="judul">Tinjau pengajuan</h2>
+    <label class="field-label">Catatan (wajib untuk menolak)<input bind:value={note} class="field" /></label>
+    <div class="flex gap-2.5">
+      <button type="button" disabled={loading} onclick={approve} class="btn-primary max-lg:flex-1">Setujui</button>
+      <button type="button" disabled={loading} onclick={reject} class="btn-danger max-lg:flex-1">Tolak</button>
     </div>
+    {@render pesan()}
   </section>
 {:else if returnRequest.status === "shipped_back"}
-  <form class="max-w-xl space-y-2 text-sm" onsubmit={receive}>
-    <p class="font-medium">Tandai diterima: centang barang yang dikembalikan ke stok</p>
-    {#each returnRequest.items as i (i.id)}
-      <label class="flex items-center gap-2"><input type="checkbox" bind:checked={restock[i.id]} />{i.name} · {i.size.toUpperCase()} · {i.color} × {i.quantity}</label>
-    {/each}
-    <button type="submit" disabled={loading} class="btn-primary">Tandai diterima</button>
+  <form class="panel isi space-y-4" onsubmit={receive}>
+    <div>
+      <h2 class="judul">Terima barang</h2>
+      <p class="muted text-sm">Centang barang yang dikembalikan ke stok.</p>
+    </div>
+    <div>
+      {#each returnRequest.items as i (i.id)}
+        <label class="flex min-h-11 items-center gap-3"><input type="checkbox" bind:checked={restock[i.id]} class="centang" />{i.name}, {variantLabel(i)}, {i.quantity} barang</label>
+      {/each}
+    </div>
+    <button type="submit" disabled={loading} class="btn-primary max-lg:w-full">Tandai diterima</button>
+    {@render pesan()}
   </form>
 {:else if returnRequest.status === "received"}
-  <form class="max-w-xl space-y-2 text-sm" onsubmit={refund}>
-    <p class="font-medium">Refund (saran {formatRupiah(suggestedRefund)}, maksimal {formatRupiah(refundable)})</p>
-    <label class="block">Jumlah (Rp)<input type="number" bind:value={amount} class="mt-1 block w-48 field" /></label>
-    <label class="block">Alasan (opsional)<input bind:value={reason} class="mt-1 block w-full field" /></label>
-    <button type="submit" disabled={loading} class="btn-primary">Buat refund</button>
+  <form class="panel isi space-y-4" onsubmit={refund}>
+    <div>
+      <h2 class="judul">Kembalikan dana</h2>
+      <p class="muted text-sm">Saran {formatRupiah(suggestedRefund)}, maksimal {formatRupiah(refundable)}</p>
+    </div>
+    <div class="grid gap-4 md:grid-cols-2">
+      <label class="field-label">Jumlah (Rp)<input type="number" bind:value={amount} class="field" /></label>
+      <label class="field-label">Alasan (opsional)<input bind:value={reason} class="field" /></label>
+    </div>
+    <button type="submit" disabled={loading} class="btn-primary max-lg:w-full">Buat refund</button>
+    {@render pesan()}
   </form>
+{:else if returnRequest.status === "approved"}
+  <section class="panel isi">
+    <h2 class="judul">Menunggu barang</h2>
+    <p class="muted mt-2">Pelanggan sudah diminta mengirim barang dan mengisi nomor resi. Tombol terima muncul setelah barang dikirim.</p>
+  </section>
 {/if}
-{#if message}<p class="mt-2 text-sm text-bad" role="alert">{message}</p>{/if}
+
+{#snippet pesan()}
+  {#if message}<p class="alert-error" role="alert">{message}</p>{/if}
+{/snippet}

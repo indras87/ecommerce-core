@@ -1,76 +1,187 @@
 ---
-import { ApiError, formatPriceRange, formatRupiah, type ChartPoint, type DashboardSummary } from "@core/shared";
+import { ApiError, formatPriceRange, formatRupiah, RETURN_REASON_LABELS, variantLabel, type ChartPoint, type DashboardSummary, type Page, type VoucherAdmin } from "@core/shared";
 import AdminLayout from "../layouts/AdminLayout.astro";
+import AddLink from "../components/AddLink.astro";
+import Icon from "../components/Icon.astro";
 import OrdersChart from "../components/OrdersChart.svelte";
 import StatCard from "../components/StatCard.astro";
+import Thumb from "../components/Thumb.astro";
 import { serverApi } from "../lib/api";
 import { guardAdmin } from "../lib/guard";
-import { formatDateTime, orderStatusLabel, statusTone } from "../lib/labels";
+import { formatDate, formatDateTime, orderStatusLabel, statusTone, voucherSummary } from "../lib/labels";
+import { arcs, average, compactRupiah } from "../lib/stats";
 
 const denied = guardAdmin(Astro);
 if (denied) return denied;
 
 let dash: DashboardSummary | null = null;
 let points: ChartPoint[] = [];
+let vouchers: VoucherAdmin[] = [];
 let error = "";
 try {
-  const [d, c] = await Promise.all([
+  const [d, c, v] = await Promise.all([
     serverApi<DashboardSummary>(Astro.locals, "/api/admin/dashboard"),
     serverApi<{ items: ChartPoint[] }>(Astro.locals, "/api/admin/stats/orders-chart"),
+    serverApi<Page<VoucherAdmin>>(Astro.locals, "/api/admin/vouchers?limit=100"),
   ]);
   dash = d;
   points = c.items;
+  const now = Date.now();
+  vouchers = v.items.filter((x) => x.isActive && Date.parse(x.startsAt) <= now && Date.parse(x.endsAt) > now).slice(0, 4);
 } catch (e) {
   error = e instanceof ApiError ? e.message : "Gagal memuat dashboard. Coba lagi nanti.";
 }
+
+const colors = ["var(--color-nila-700)", "var(--color-seri-2)", "var(--color-kunyit-400)", "var(--color-seri-3)"];
+const categoryTotal = dash?.categories.reduce((a, c) => a + c.value, 0) ?? 0;
+const slices = arcs(dash?.categories.map((c) => c.value) ?? []);
+const provinceMax = Math.max(1, ...(dash?.provinces.map((p) => p.value) ?? []));
+const [mainVoucher, ...otherVouchers] = vouchers;
+const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase();
+const more = "shrink-0 text-sm font-semibold hover:underline";
 ---
 
 <AdminLayout title="Dashboard">
+  <Fragment slot="aksi">
+    {dash && <p class="hidden text-[0.9375rem] font-semibold xl:block">{dash.days} hari terakhir</p>}
+    <form action="/orders" class="relative hidden md:block" role="search">
+      <Icon name="cari" class="pointer-events-none absolute top-1/2 left-4.5 -translate-y-1/2" />
+      <input type="search" name="q" placeholder="Cari order atau email" aria-label="Cari order atau email" class="field w-64 pl-12" />
+    </form>
+    <AddLink href="/products/new" label="Produk baru" />
+  </Fragment>
+
   {error && <p class="alert-error">{error}</p>}
   {
     dash && (
-      <div class="space-y-6">
-        <div class="grid gap-4 sm:grid-cols-2">
-          <StatCard label="Retur menunggu tindakan" value={dash.pendingReturns} href="/returns?status=requested" />
-          <StatCard label="Varian stok menipis" value={dash.lowStock.items.length} href="/stock?low=1" />
+      <>
+        <div class="grid grid-cols-2 gap-3 lg:gap-5 xl:grid-cols-4">
+          <StatCard label="Penjualan" value={compactRupiah(dash.revenue.value)} metric={dash.revenue} days={dash.days} href="/orders" />
+          <StatCard label="Order dibayar" value={String(dash.orders.value)} metric={dash.orders} days={dash.days} href="/orders" />
+          <StatCard label="Rata-rata nilai order" value={compactRupiah(average(dash.revenue, dash.orders).value)} metric={average(dash.revenue, dash.orders)} days={dash.days} href="/orders" />
+          <StatCard label="Pelanggan baru" value={String(dash.customers.value)} metric={dash.customers} days={dash.days} href="/users" />
         </div>
 
-        <section class="panel p-5">
-          <h2 class="mb-4 text-lg font-bold">Order 6 bulan terakhir</h2>
-          <OrdersChart points={points} client:load />
-        </section>
-
-        <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-          <section class="panel p-5">
-            <h2 class="mb-2 text-lg font-bold">Order terbaru</h2>
-            {dash.recentOrders.length === 0 ? <p class="text-sm text-mist">Belum ada order.</p> : (
+        <div class="grid gap-3 lg:gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          <section class="panel isi">
+            <div class="mb-3 flex items-center justify-between gap-3 md:mb-4"><h2 class="judul">Order terbaru</h2><a href="/orders" class={`${more} text-nila-700`}>Lihat semua</a></div>
+            {dash.recentOrders.length === 0 ? <p class="muted">Belum ada order.</p> : (
               <table class="table-clean">
+                <thead><tr><th>Order</th><th>Waktu</th><th class="text-right">Total</th><th>Status</th></tr></thead>
                 <tbody>
                   {dash.recentOrders.map((o) => (
                     <tr>
-                      <td class="!px-0">
-                        <a href={`/orders/${o.id}`} class="link">#{o.id}</a>
-                        <p class="max-w-52 truncate text-xs text-mist">{o.customerEmail}</p>
-                        <p class="whitespace-nowrap text-xs text-mist">{formatDateTime(o.createdAt)}</p>
+                      <td class="kiri">
+                        <a href={`/orders/${o.id}`} class="flex items-center gap-3 after:absolute after:inset-0 md:after:hidden">
+                          <Thumb src={o.image} />
+                          <span class="min-w-0"><span class="block font-semibold">#{o.id} {o.productName}{o.itemCount > 1 && ` +${o.itemCount - 1} lainnya`}</span><span class="block text-sm text-mist">{o.customerName || o.customerEmail}</span></span>
+                        </a>
                       </td>
-                      <td><span class={`badge ${statusTone(o.status)}`}>{orderStatusLabel(o.status)}</span></td>
-                      <td class="price !px-0 text-right">{formatRupiah(o.total)}</td>
+                      <td class="tepi text-sm whitespace-nowrap">{formatDateTime(o.createdAt)}</td>
+                      <td class="kanan font-semibold whitespace-nowrap tabular-nums md:text-right"><span class="block">{formatRupiah(o.total)}</span><span class={`badge mt-1 md:hidden ${statusTone(o.status)}`}>{orderStatusLabel(o.status)}</span></td>
+                      <td class="tepi"><span class={`badge ${statusTone(o.status)}`}>{orderStatusLabel(o.status)}</span></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
           </section>
+          <section class="kaca isi">
+            <h2 class="judul">Order 6 bulan terakhir</h2>
+            <OrdersChart points={points} client:load />
+          </section>
+        </div>
 
-          <section class="panel p-5">
-            <h2 class="mb-2 text-lg font-bold">Produk terbaru</h2>
-            {dash.recentProducts.length === 0 ? <p class="text-sm text-mist">Belum ada produk.</p> : (
+        <div class="grid gap-3 lg:gap-5 xl:grid-cols-3">
+          <section class="panel isi">
+            <div class="flex items-center justify-between gap-3"><h2 class="judul">Pelanggan terbaru</h2><a href="/users" class={`${more} text-nila-700`}>Lihat semua</a></div>
+            {dash.recentCustomers.length === 0 ? <p class="muted mt-3">Belum ada pelanggan.</p> : (
+              <ul class="mt-2 divide-y divide-line">
+                {dash.recentCustomers.map((c, i) => (
+                  <li>
+                    <a href={`/users/${c.id}`} class="flex items-center gap-3 py-2.5">
+                      <span class:list={["flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold", i % 2 ? "bg-nila-100 text-nila-700" : "bg-nila-700 text-white"]} aria-hidden="true">{initials(c.name || c.email)}</span>
+                      <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{c.name || c.email}</span><span class="block text-sm text-mist">Order pertama {formatDate(c.firstOrderAt)}</span></span>
+                      <span class="text-sm font-semibold whitespace-nowrap">{c.orders} order</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section class="panel isi">
+            <h2 class="judul">Penjualan per kategori</h2>
+            <p class="mt-0.5 text-sm text-mist">Sebelum diskon dan ongkir</p>
+            {categoryTotal === 0 ? <p class="muted mt-3">Belum ada penjualan.</p> : (
+              <>
+                <div class="relative mx-auto mt-4 size-52">
+                  <svg viewBox="0 0 208 208" class="size-full -rotate-90" fill="none" aria-hidden="true">
+                    {slices.map((s, i) => <circle cx="104" cy="104" r="91" pathLength="100" stroke={colors[i]} stroke-width="24" stroke-dasharray={`${Math.max(0.1, s.length - (slices.length > 1 ? 0.7 : 0))} 100`} stroke-dashoffset={-s.start} />)}
+                  </svg>
+                  <p class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-sm text-mist">Total</span><span class="text-2xl font-extrabold">{compactRupiah(categoryTotal)}</span></p>
+                </div>
+                <ul class="mt-5 grid grid-cols-2 gap-x-5 gap-y-2 text-sm">
+                  {dash.categories.map((c, i) => <li class="flex items-center gap-2"><span class="size-2.5 shrink-0 rounded-[3px]" style={`background:${colors[i]}`} /><span class="min-w-0 flex-1 truncate">{c.name}</span><span class="font-semibold tabular-nums">{Math.round(slices[i].length)}%</span></li>)}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section class="kaca isi">
+            <h2 class="judul">Order per provinsi</h2>
+            {dash.provinces.length === 0 ? <p class="muted mt-3">Belum ada order dibayar.</p> : (
+              <ul class="mt-3 text-sm font-semibold">
+                {dash.provinces.map((p, i) => (
+                  <li class="py-1.5">
+                    <p class="flex justify-between gap-3"><span>{p.name}</span><span class="tabular-nums">{p.value}</span></p>
+                    <div class="mt-1.5 h-2 min-w-2 rounded-full" style={`width:${(p.value / provinceMax) * 100}%;background:var(${i ? "--color-seri-3" : "--color-kunyit-400"})`} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div class="grid gap-3 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)]">
+          <section class="kunyit isi">
+            <div class="flex items-center justify-between gap-3"><h2 class="judul">Voucher berjalan</h2><a href="/vouchers" class={more}>Kelola</a></div>
+            {!mainVoucher ? <p class="mt-3">Tidak ada voucher aktif.</p> : (
+              <>
+                <a href={`/vouchers/${mainVoucher.id}`} class="mt-4 block">
+                  <p class="truncate text-3xl font-extrabold tracking-tight">{mainVoucher.code}</p>
+                  <p class="mt-1 font-semibold">{voucherSummary(mainVoucher)}</p>
+                  {mainVoucher.minSubtotal > 0 && <p class="text-sm">Belanja minimal {formatRupiah(mainVoucher.minSubtotal)}</p>}
+                  <p class="mt-4 text-sm font-semibold">{mainVoucher.usageLimit ? `${mainVoucher.usedCount} dari ${mainVoucher.usageLimit} terpakai` : `${mainVoucher.usedCount} kali dipakai`}</p>
+                  {mainVoucher.usageLimit && <div class="mt-2 h-2 overflow-hidden rounded-full bg-nila-900/15"><div class="h-full rounded-full bg-nila-900" style={`width:${Math.min(100, (mainVoucher.usedCount / mainVoucher.usageLimit) * 100)}%`} /></div>}
+                  <p class="mt-2.5 text-sm">Berakhir {formatDate(mainVoucher.endsAt)}</p>
+                </a>
+                <ul class="mt-5 divide-y divide-nila-900/20 border-t border-nila-900/20">
+                  {otherVouchers.map((v) => (
+                    <li><a href={`/vouchers/${v.id}`} class="flex items-center justify-between gap-3 py-3"><span class="min-w-0"><span class="block truncate font-semibold">{v.code}</span><span class="block text-sm">{voucherSummary(v)}</span></span><span class="text-sm font-semibold whitespace-nowrap">{v.usageLimit ? `${v.usedCount} dari ${v.usageLimit}` : `${v.usedCount} terpakai`}</span></a></li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section class="panel isi">
+            <div class="mb-3 flex items-center justify-between gap-3 md:mb-4"><h2 class="judul">Produk terlaris</h2><a href="/products" class={`${more} text-nila-700`}>Lihat semua</a></div>
+            {dash.topProducts.length === 0 ? <p class="muted">Belum ada penjualan.</p> : (
               <table class="table-clean">
+                <thead><tr><th>Produk</th><th class="text-right">Terjual</th><th class="text-right">Harga</th><th class="text-right">Penjualan</th></tr></thead>
                 <tbody>
-                  {dash.recentProducts.map((p) => (
+                  {dash.topProducts.map((p) => (
                     <tr>
-                      <td class="!px-0"><a href={`/products/${p.id}/edit`} class="link">{p.name}</a></td>
-                      <td class="price !px-0 text-right">{formatPriceRange(p.minPrice, p.maxPrice)}</td>
+                      <td class="kiri">
+                        <a href={`/products/${p.id}/edit`} class="flex items-center gap-3 after:absolute after:inset-0 md:after:hidden">
+                          <Thumb src={p.image} />
+                          <span class="min-w-0"><span class="block font-semibold">{p.name}</span><span class="block text-sm text-mist max-md:hidden">{p.category}</span><span class="block text-sm text-mist md:hidden">{p.quantity} terjual</span></span>
+                        </a>
+                      </td>
+                      <td class="tepi text-right tabular-nums">{p.quantity}</td>
+                      <td class="tepi text-right whitespace-nowrap tabular-nums">{formatPriceRange(p.minPrice, p.maxPrice)}</td>
+                      <td class="kanan text-right font-semibold whitespace-nowrap tabular-nums">{formatRupiah(p.amount)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -79,20 +190,40 @@ try {
           </section>
         </div>
 
-        <section class="panel p-5">
-          <h2 class="mb-2 text-lg font-bold">Stok menipis <span class="text-sm font-normal text-mist">(batas {dash.lowStock.threshold})</span></h2>
-          {dash.lowStock.items.length === 0 ? <p class="text-sm text-mist">Semua stok aman.</p> : (
-            <ul class="divide-y divide-line text-sm">
-              {dash.lowStock.items.map((i) => (
-                <li class="flex items-center justify-between py-2.5">
-                  <span>{i.productName} <span class="ml-1 font-mono text-xs text-mist">{i.sku}</span></span>
-                  <span class={`badge ${i.stock === 0 ? "badge-bad" : "badge-warn"}`}>Stok {i.stock}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+        <div class="grid gap-3 lg:gap-5 xl:grid-cols-2">
+          <section class="kaca isi">
+            <div class="flex items-center justify-between gap-3"><h2 class="judul">Stok menipis <span class="muted text-sm font-normal">(batas {dash.lowStock.threshold})</span></h2><a href="/stock?low=1" class={more}>Atur stok</a></div>
+            {dash.lowStock.items.length === 0 ? <p class="muted mt-3">Semua stok aman.</p> : (
+              <ul class="mt-2 divide-y divide-white/20">
+                {dash.lowStock.items.map((i) => (
+                  <li>
+                    <a href={`/stock/${i.variantId}?sku=${encodeURIComponent(i.sku)}`} class="flex items-center gap-3 py-2.5">
+                      <Thumb src={i.image} size="size-10" />
+                      <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{i.productName}</span><span class="muted block text-sm">{variantLabel(i)}</span></span>
+                      <span class:list={["badge text-nila-900", i.stock === 0 ? "bg-kunyit-400" : "bg-white"]}>{i.stock === 0 ? "Habis" : `Sisa ${i.stock}`}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section class="panel isi">
+            <div class="flex items-center justify-between gap-3"><h2 class="judul">Retur menunggu</h2><a href="/returns" class={`${more} text-nila-700`}>Lihat semua</a></div>
+            {dash.returns.length === 0 ? <p class="muted mt-3">Tidak ada retur yang menunggu.</p> : (
+              <ul class="mt-2 divide-y divide-line">
+                {dash.returns.map((r) => (
+                  <li class="flex items-center gap-3 py-3">
+                    <Thumb src={r.image} size="size-12" />
+                    <span class="min-w-0 flex-1"><span class="block truncate font-semibold">#{r.orderId} {r.productName}</span><span class="block text-sm text-mist">{RETURN_REASON_LABELS[r.reason] ?? r.reason}, {formatDate(r.createdAt)}</span></span>
+                    <a href={`/returns/${r.id}`} class="btn-primary min-h-11 px-4 text-sm">Tinjau<span class="sr-only"> retur order #{r.orderId}</span></a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </>
     )
   }
 </AdminLayout>

@@ -5,7 +5,7 @@
   import { prefersReducedMotion } from "svelte/motion";
   import { fly } from "svelte/transition";
   import { bannerText } from "../lib/banners";
-  import { sizedImage } from "../lib/image";
+  import { sizedImage } from "@core/shared";
   import { fillSlides, isWrapping, shortestDelta, slidePosition } from "../lib/slider";
 
   let { looks, label }: { looks: Banner[]; label: string } = $props();

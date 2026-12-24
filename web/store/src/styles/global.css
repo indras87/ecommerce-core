@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "../../../shared/src/theme.css";
-@import "@fontsource-variable/figtree";
 
 /* Beranda bercerita: hanya bila gerak diizinkan, JavaScript aktif, dan layar cukup tinggi. Sama dengan STORY di scripts/story.ts. */
 @custom-variant cerita {
@@ -9,29 +8,7 @@
   }
 }
 
-/*
- * Tema Promo, khusus store (admin tetap memakai tema bersama).
- * Tiga warna utama: putih 60%, nila 30%, kuning 10%. Ganti nilai di sini untuk mengubah seluruh store.
- */
 @theme {
-  --font-display: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-
-  --color-paper: #ffffff;
-  --color-ink: #161a2f;
-  --color-mist: #5d6071;
-  --color-line: #e0e2ec;
-  --color-edge: #7f86af;
-
-  --color-nila-50: #f4f5f8;
-  --color-nila-100: #e9eaf1;
-  --color-nila-600: #313d7f;
-  --color-nila-700: #222e75;
-  --color-nila-900: #141c46;
-
-  --color-kunyit-300: #ffd76b;
-  --color-kunyit-400: #ffc93c;
-
   --ease-tombol: cubic-bezier(0.61, 0.22, 0.23, 1);
   --ease-geser: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-foto: cubic-bezier(0, 0, 0.3, 1);

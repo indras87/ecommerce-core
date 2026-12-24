@@ -1,6 +1,7 @@
 ---
 import { ApiError, type AdminUser, type Page } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import AddLink from "../../components/AddLink.astro";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
@@ -23,29 +24,31 @@ try {
 ---
 
 <AdminLayout title="User">
-  <div class="mb-4 text-right"><a href="/users/new" class="btn-primary">User baru</a></div>
+  <AddLink slot="aksi" href="/users/new" label="User baru" />
   {error && <p class="alert-error">{error}</p>}
   {
-    !error && users.items.length === 0 ? (
-      <p class="py-12 text-center text-mist">Belum ada user.</p>
-    ) : (
-      <table class="panel table-clean overflow-hidden">
-        <thead>
-          <tr><th>Nama</th><th>Username</th><th>Email</th><th>Dibuat</th><th></th></tr>
-        </thead>
-        <tbody>
-          {users.items.map((u) => (
-            <tr>
-              <td>{u.firstName} {u.lastName} {u.admin && <span class="ml-1 rounded bg-nila-50 px-1 text-xs">Admin</span>}</td>
-              <td>{u.username}</td>
-              <td>{u.email}</td>
-              <td class="text-xs">{formatDateTime(u.createdAt)}</td>
-              <td class="text-right"><a href={`/users/${u.id}`} class="link">Detail</a></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    !error && (
+      <section class="panel isi">
+        {users.items.length === 0 ? <p class="muted py-12 text-center">Belum ada user.</p> : (
+          <table class="table-clean">
+            <thead>
+              <tr><th>Nama</th><th>Username</th><th>Email</th><th>Dibuat</th><th><span class="sr-only">Tindakan</span></th></tr>
+            </thead>
+            <tbody>
+              {users.items.map((u) => (
+                <tr>
+                  <td class="kiri font-semibold">{`${u.firstName} ${u.lastName}`.trim() || u.username || u.email}{u.admin && <span class="badge badge-warn ml-2.5">Admin</span>}</td>
+                  <td class="tepi">{u.username}</td>
+                  <td class="kiri redup">{u.email}</td>
+                  <td class="tepi whitespace-nowrap">{formatDateTime(u.createdAt)}</td>
+                  <td class="kanan text-right"><a href={`/users/${u.id}`} class="btn-ubah tautan-baris max-md:min-h-0">Detail<span class="sr-only"> {u.email}</span></a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Pagination page={page} total={users.total} pageSize={PAGE_SIZE} path="/users" query={new URLSearchParams()} />
+      </section>
     )
   }
-  <Pagination page={page} total={users.total} pageSize={PAGE_SIZE} path="/users" query={new URLSearchParams()} />
 </AdminLayout>

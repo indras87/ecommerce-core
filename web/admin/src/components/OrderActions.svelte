@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { ApiError } from "@core/shared";
+  import { ApiError, formatRupiah } from "@core/shared";
   import { clientApi } from "../lib/api";
+  import { confirmDialog } from "../lib/confirm";
   import { validReason } from "../lib/refundForm";
   import RefundForm from "./RefundForm.svelte";
 
@@ -32,10 +33,11 @@
     loading = false;
   }
 
-  function cancelAndRefund(e: Event) {
+  async function cancelAndRefund(e: Event) {
     e.preventDefault();
     if (!validReason(cancelReason)) return (message = "Alasan harus 3 sampai 500 karakter");
-    if (confirm("Batalkan order dan refund penuh? Tindakan ini tidak bisa dibatalkan.")) run("cancel-refund", { reason: cancelReason.trim() });
+    const ok = await confirmDialog({ title: `Batalkan order #${order.id}?`, text: `Dana ${formatRupiah(order.refundableAmount)} dikembalikan penuh. Tindakan ini tidak bisa dibatalkan.`, action: "Batalkan order" });
+    if (ok) run("cancel-refund", { reason: cancelReason.trim() });
   }
 
   const canShip = $derived(order.status === "paid" && order.shipmentStatus === null);
@@ -45,20 +47,23 @@
 </script>
 
 {#if canShip || canSimulate || canRefund || canCancel}
-  <section class="space-y-3">
-    <div class="flex flex-wrap gap-3">
-      {#if canShip}<button type="button" disabled={loading} onclick={() => run("shipment")} class="btn-primary">Buat pengiriman</button>{/if}
-      {#if canSimulate}<button type="button" disabled={loading} onclick={() => run("shipment/simulate-next")} class="btn-ghost">Simulasikan status berikutnya</button>{/if}
-      {#if canRefund && !refunding}<button type="button" onclick={() => (refunding = true)} class="btn-ghost">Refund</button>{/if}
-      {#if canCancel && !cancelling}<button type="button" onclick={() => (cancelling = true)} class="rounded border border-bad/30 px-4 py-2 text-sm text-bad">Batalkan &amp; refund</button>{/if}
+  <section class="space-y-3 lg:space-y-5">
+    <div class="flex flex-wrap gap-2.5">
+      {#if canShip}<button type="button" disabled={loading} onclick={() => run("shipment")} class="btn-accent max-lg:w-full">Buat pengiriman</button>{/if}
+      {#if canSimulate}<button type="button" disabled={loading} onclick={() => run("shipment/simulate-next")} class="btn-kaca max-lg:w-full">Simulasikan status berikutnya</button>{/if}
+      {#if canRefund && !refunding}<button type="button" onclick={() => (refunding = true)} class="btn-terang max-lg:flex-1">Refund</button>{/if}
+      {#if canCancel && !cancelling}<button type="button" onclick={() => (cancelling = true)} class="btn-kaca max-lg:flex-1">Batalkan &amp; refund</button>{/if}
     </div>
-    {#if message}<p class="text-sm text-bad" role="alert">{message}</p>{/if}
+    {#if message}<p class="alert-error" role="alert">{message}</p>{/if}
     {#if refunding}<RefundForm orderId={order.id} refundableAmount={order.refundableAmount} items={order.items} onclose={() => (refunding = false)} />{/if}
     {#if cancelling}
-      <form class="flex max-w-xl flex-wrap items-end gap-3 text-sm" onsubmit={cancelAndRefund}>
-        <label class="flex-1">Alasan pembatalan<input bind:value={cancelReason} class="mt-1 block w-full field" /></label>
-        <button type="submit" disabled={loading} class="rounded bg-red-600 px-4 py-2 text-white disabled:opacity-50">Batalkan &amp; refund</button>
-        <button type="button" onclick={() => (cancelling = false)} class="link">Batal</button>
+      <form class="panel isi space-y-4" onsubmit={cancelAndRefund}>
+        <h2 class="judul">Batalkan order</h2>
+        <label class="field-label">Alasan pembatalan<input bind:value={cancelReason} class="field" /></label>
+        <div class="flex flex-wrap gap-2.5">
+          <button type="submit" disabled={loading} class="btn-danger">Batalkan &amp; refund</button>
+          <button type="button" onclick={() => (cancelling = false)} class="btn-ghost">Tutup</button>
+        </div>
       </form>
     {/if}
   </section>

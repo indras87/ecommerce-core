@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { Photo } from "../lib/gallery";
-  import { sizedImage } from "../lib/image";
+  import { sizedImage } from "@core/shared";
 
   let { photos, index = $bindable(0) }: { photos: Photo[]; index?: number } = $props();
 

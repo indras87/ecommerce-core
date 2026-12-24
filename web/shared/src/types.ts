@@ -85,6 +85,7 @@ export interface AdminProductSummary {
   maxPrice: number | null;
   variantCount: number;
   totalStock: number;
+  image: string;
   createdAt: string;
 }
 
@@ -303,11 +304,31 @@ export interface Movement {
   createdAt: string;
 }
 
+/** Nilai periode berjalan, periode sebelumnya, dan rincian hariannya. */
+export interface DashboardMetric {
+  value: number;
+  previous: number;
+  daily: number[];
+}
+
 export interface DashboardSummary {
-  recentOrders: { id: number; status: OrderStatus; total: number; customerEmail: string; createdAt: string }[];
-  recentProducts: { id: number; name: string; minPrice: number; maxPrice: number; createdAt: string }[];
-  lowStock: { threshold: number; items: { variantId: number; sku: string; productName: string; stock: number }[] };
+  days: number;
+  revenue: DashboardMetric;
+  orders: DashboardMetric;
+  customers: DashboardMetric;
+  categories: { name: string; value: number }[];
+  provinces: { name: string; value: number }[];
+  topProducts: { id: number; name: string; category: string; image: string; minPrice: number; maxPrice: number; quantity: number; amount: number }[];
+  recentCustomers: { id: string; name: string; email: string; orders: number; firstOrderAt: string }[];
+  recentOrders: { id: number; status: OrderStatus; total: number; customerName: string; customerEmail: string; productName: string; image: string; itemCount: number; createdAt: string }[];
+  lowStock: { threshold: number; items: { variantId: number; sku: string; productName: string; size: string; color: string; image: string; stock: number }[] };
+  returns: { id: number; orderId: number; status: ReturnStatus; reason: ReturnReason; productName: string; image: string; createdAt: string }[];
+}
+
+export interface AdminCounts {
+  ordersToShip: number;
   pendingReturns: number;
+  lowStock: number;
 }
 
 export interface ChartPoint {

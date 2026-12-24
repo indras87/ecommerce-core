@@ -1,5 +1,5 @@
 ---
-import { ApiError, formatRupiah, formatPriceRange, type Page, type ProductSummary } from "@core/shared";
+import { ApiError, formatRupiah, formatPriceRange, sizedImage, type Page, type ProductSummary } from "@core/shared";
 import Layout from "../layouts/Layout.astro";
 import LookSlider from "../components/LookSlider.svelte";
 import Kawung from "../components/Kawung.astro";
@@ -8,7 +8,6 @@ import ProductGrid from "../components/ProductGrid.astro";
 import { serverApi } from "../lib/api";
 import { categoryHref, getCategories } from "../lib/categories";
 import { bannerHref, bannerText, getBanners } from "../lib/banners";
-import { sizedImage } from "../lib/image";
 import { outfitCategories, outfitPieces, outfitPrice } from "../lib/outfit";
 
 let products: ProductSummary[] = [];

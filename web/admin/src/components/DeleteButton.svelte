@@ -1,20 +1,22 @@
 <script lang="ts">
   import { ApiError } from "@core/shared";
   import { clientApi } from "../lib/api";
+  import { confirmDialog } from "../lib/confirm";
 
   let {
     endpoint,
     label = "Hapus",
-    confirmText = "Hapus data ini?",
+    title = "Hapus data ini?",
+    confirmText = "",
     messages = {},
     redirectTo,
-  }: { endpoint: string; label?: string; confirmText?: string; messages?: Record<string, string>; redirectTo?: string } = $props();
+  }: { endpoint: string; label?: string; title?: string; confirmText?: string; messages?: Record<string, string>; redirectTo?: string } = $props();
 
   let loading = $state(false);
   let message = $state("");
 
   async function remove() {
-    if (loading || !confirm(confirmText)) return;
+    if (loading || !(await confirmDialog({ title, text: confirmText, action: label }))) return;
     loading = true;
     message = "";
     try {
@@ -29,5 +31,5 @@
   }
 </script>
 
-<button type="button" disabled={loading} onclick={remove} class="text-bad link disabled:opacity-50">{label}</button>
-{#if message}<span class="ml-2 text-xs text-bad" role="alert">{message}</span>{/if}
+<button type="button" disabled={loading} onclick={remove} class="btn-hapus">{label}</button>
+{#if message}<span class="field-error max-w-64 self-center whitespace-normal" role="alert">{message}</span>{/if}

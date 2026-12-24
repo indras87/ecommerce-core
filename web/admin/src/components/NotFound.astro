@@ -1,0 +1,21 @@
+---
+// Isi halaman detail saat datanya tidak ada, atau pesan galat saat gagal dimuat.
+interface Props {
+  error?: string;
+  label: string;
+  href: string;
+  list: string;
+}
+const { error, label, href, list } = Astro.props;
+---
+
+{
+  error ? (
+    <p class="alert-error">{error}</p>
+  ) : (
+    <div class="kaca px-6 py-14 text-center">
+      <p class="text-lg font-bold">{label} tidak ditemukan</p>
+      <a href={href} class="btn-terang mt-5">Kembali ke daftar {list}</a>
+    </div>
+  )
+}

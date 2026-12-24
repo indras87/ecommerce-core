@@ -1,6 +1,9 @@
 ---
 import { ApiError, formatPriceRange, type AdminProductSummary, type Category, type Page } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import AddLink from "../../components/AddLink.astro";
+import Icon from "../../components/Icon.astro";
+import Thumb from "../../components/Thumb.astro";
 import DeleteButton from "../../components/DeleteButton.svelte";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
@@ -32,53 +35,64 @@ try {
   error = e instanceof ApiError ? e.message : "Gagal memuat produk. Coba lagi nanti.";
 }
 
+const categoryName = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
 const filterQuery = new URLSearchParams();
 if (search) filterQuery.set("search", search);
 if (category) filterQuery.set("category", category);
 ---
 
 <AdminLayout title="Produk">
-  <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-    <form method="get" class="flex flex-wrap items-end gap-2">
-      <input name="search" value={search} placeholder="Cari nama produk" class="field" />
-      <select name="category" class="field">
-        <option value="">Semua kategori</option>
-        {categories.map((c) => <option value={c.slug} selected={c.slug === category}>{c.name}</option>)}
-      </select>
-      <button type="submit" class="btn-ghost">Cari</button>
-    </form>
-    <a href="/products/new" class="btn-primary">Produk baru</a>
-  </div>
+  <AddLink slot="aksi" href="/products/new" label="Produk baru" />
+
+  <form method="get" class="kaca flex flex-col gap-2.5 rounded-3xl p-3 md:flex-row md:rounded-[2.1rem] md:p-2.5" role="search">
+    <div class="relative md:w-90">
+      <Icon name="cari" class="pointer-events-none absolute top-1/2 left-4.5 -translate-y-1/2" />
+      <input type="search" name="search" value={search} placeholder="Cari nama produk" aria-label="Cari nama produk" class="field w-full pl-12" />
+    </div>
+    <select name="category" class="field md:w-52" aria-label="Kategori">
+      <option value="">Semua kategori</option>
+      {categories.map((c) => <option value={c.slug} selected={c.slug === category}>{c.name}</option>)}
+    </select>
+    <button type="submit" class="btn-terang">Cari</button>
+  </form>
 
   {error && <p class="alert-error">{error}</p>}
   {
-    !error && products.items.length === 0 ? (
-      <p class="py-12 text-center text-mist">Produk tidak ditemukan.</p>
-    ) : (
-      <table class="panel table-clean overflow-hidden">
-        <thead>
-          <tr><th>Nama</th><th>Kategori</th><th>Harga</th><th class="text-right">Varian</th><th class="text-right">Total stok</th><th></th></tr>
-        </thead>
-        <tbody>
-          {products.items.map((p) => (
-            <tr>
-              <td>
-                {p.name}
-                {p.variantCount === 0 && <p class="text-xs text-kunyit-700">Belum ada varian, tidak tampil di toko</p>}
-              </td>
-              <td>{p.categorySlug}</td>
-              <td>{p.minPrice === null || p.maxPrice === null ? "-" : formatPriceRange(p.minPrice, p.maxPrice)}</td>
-              <td class="text-right">{p.variantCount}</td>
-              <td class="text-right">{p.totalStock}</td>
-              <td class="space-x-3 whitespace-nowrap text-right">
-                <a href={`/products/${p.id}/edit`} class="link">Ubah</a>
-                <DeleteButton endpoint={`/api/admin/products/${p.id}`} confirmText={`Hapus produk "${p.name}"?`} client:load />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    !error && (
+      <section class="panel isi">
+        {products.items.length === 0 ? <p class="muted py-12 text-center">Produk tidak ditemukan.</p> : (
+          <table class="table-clean">
+            <thead>
+              <tr><th>Nama</th><th>Kategori</th><th>Harga</th><th class="text-right">Varian</th><th class="text-right">Total stok</th><th><span class="sr-only">Tindakan</span></th></tr>
+            </thead>
+            <tbody>
+              {products.items.map((p) => (
+                <tr>
+                  <td class="kiri">
+                    <a href={`/products/${p.id}/edit`} class="flex items-center gap-3.5">
+                      <Thumb src={p.image} size="size-14 md:size-11" />
+                      <span><span class="block font-semibold">{p.name}</span>
+                        {p.variantCount === 0 ? <span class="block text-sm text-kunyit-700">Belum ada varian, tidak tampil di toko</span> : <span class="block text-sm text-mist md:hidden">{formatPriceRange(p.minPrice, p.maxPrice)}</span>}
+                      </span>
+                    </a>
+                  </td>
+                  <td class="tepi">{categoryName(p.categorySlug)}</td>
+                  <td class="tepi whitespace-nowrap">{p.minPrice === null || p.maxPrice === null ? "-" : formatPriceRange(p.minPrice, p.maxPrice)}</td>
+                  <td class="tepi text-right tabular-nums">{p.variantCount}</td>
+                  <td class="kanan text-right tabular-nums max-md:text-sm max-md:font-semibold">{p.totalStock}<span class="md:hidden"> stok<span class="block font-normal text-mist">{p.variantCount} varian</span></span></td>
+                  <td class="penuh">
+                    <div class="flex justify-end gap-4 whitespace-nowrap">
+                      <a href={`/products/${p.id}/edit`} class="btn-ubah">Ubah<span class="sr-only"> {p.name}</span></a>
+                      <DeleteButton endpoint={`/api/admin/products/${p.id}`} title={`Hapus ${p.name}?`} confirmText="Produk dan semua variannya hilang dari toko." client:load />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Pagination page={page} total={products.total} pageSize={PAGE_SIZE} path="/products" query={filterQuery} />
+      </section>
     )
   }
-  <Pagination page={page} total={products.total} pageSize={PAGE_SIZE} path="/products" query={filterQuery} />
 </AdminLayout>

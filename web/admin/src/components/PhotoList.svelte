@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_PRODUCT_PHOTOS, uploadToCloudinary } from "@core/shared";
+  import { MAX_PRODUCT_PHOTOS, sizedImage, uploadToCloudinary } from "@core/shared";
   import { movePhoto } from "../lib/variantMatrix";
 
   let { photos = $bindable([]), uploading = $bindable(false), error = "" }: { photos?: string[]; uploading?: boolean; error?: string } = $props();
@@ -31,33 +31,34 @@
   }
 </script>
 
-<section class="panel space-y-4 p-6">
-  <div class="flex flex-wrap items-baseline justify-between gap-2">
-    <h2 class="text-lg font-bold">Galeri foto</h2>
-    <p class="text-sm text-mist">{photos.length} dari {MAX_PRODUCT_PHOTOS} foto</p>
+<section class="panel isi">
+  <div class="flex items-baseline justify-between gap-3">
+    <h2 class="judul">Galeri foto</h2>
+    <p class="text-sm whitespace-nowrap text-mist">{photos.length} dari {MAX_PRODUCT_PHOTOS} foto</p>
   </div>
-  <p class="text-sm text-mist">Foto tambahan di halaman detail produk, tampil setelah foto utama per warna. Bisa pilih beberapa file sekaligus, maksimal 5 MB per foto.</p>
+  <p class="mt-1 text-mist">Tampil di halaman detail setelah foto utama. Maksimal 5 MB per foto.</p>
 
-  {#if photos.length}
-    <ol class="flex flex-wrap gap-4">
-      {#each photos as url, i (url)}
-        <li class="w-32 text-sm">
-          <img src={url} alt="Foto galeri {i + 1}" width="128" height="160" loading="lazy" class="h-40 w-32 rounded bg-nila-50 object-cover" />
-          <div class="mt-1 flex items-center justify-between">
-            <button type="button" class="tap px-2 py-1 text-lg disabled:opacity-30" aria-label="Geser foto {i + 1} ke kiri" disabled={i === 0} onclick={() => (photos = movePhoto(photos, i, -1))}>←</button>
-            <button type="button" class="tap link text-bad" aria-label="Hapus foto {i + 1}" onclick={() => (photos = photos.filter((u) => u !== url))}>Hapus</button>
-            <button type="button" class="tap px-2 py-1 text-lg disabled:opacity-30" aria-label="Geser foto {i + 1} ke kanan" disabled={i === photos.length - 1} onclick={() => (photos = movePhoto(photos, i, 1))}>→</button>
-          </div>
-        </li>
-      {/each}
-    </ol>
-  {/if}
-
-  {#if photos.length < MAX_PRODUCT_PHOTOS}
-    <label class="block text-sm font-medium">Tambah foto
-      <input type="file" accept="image/*" multiple disabled={uploading} onchange={upload} class="mt-1 block w-full text-xs font-normal" />
-    </label>
-  {/if}
-  {#if progress}<p class="text-sm text-mist" role="status">{progress}</p>{/if}
-  {#each [error, ...messages].filter(Boolean) as m (m)}<p class="field-error" role="alert">{m}</p>{/each}
+  <ol class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,8.25rem)]">
+    {#each photos as url, i (url)}
+      <li>
+        <img src={sizedImage(url, 330)} alt="Foto galeri {i + 1}" width="132" height="165" loading="lazy" class="aspect-4/5 w-full rounded-[0.875rem] bg-nila-100 object-cover" />
+        <div class="flex items-center justify-between">
+          <button type="button" class="geser" aria-label="Geser foto {i + 1} ke kiri" disabled={i === 0} onclick={() => (photos = movePhoto(photos, i, -1))}><svg viewBox="0 0 24 24" width="20" height="20" class="garis" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg></button>
+          <button type="button" class="btn-hapus text-sm" aria-label="Hapus foto {i + 1}" onclick={() => (photos = photos.filter((u) => u !== url))}>Hapus</button>
+          <button type="button" class="geser" aria-label="Geser foto {i + 1} ke kanan" disabled={i === photos.length - 1} onclick={() => (photos = movePhoto(photos, i, 1))}><svg viewBox="0 0 24 24" width="20" height="20" class="garis" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg></button>
+        </div>
+      </li>
+    {/each}
+    {#if photos.length < MAX_PRODUCT_PHOTOS}
+      <li>
+        <label class="flex aspect-4/5 w-full flex-col items-center justify-center gap-2 rounded-[0.875rem] border border-dashed border-edge text-center text-sm font-semibold text-nila-700 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nila-600 hover:border-nila-600 hover:bg-nila-50 has-disabled:opacity-60">
+          <svg viewBox="0 0 24 24" width="24" height="24" class="garis" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" /></svg>
+          {uploading ? progress : "Tambah foto"}
+          <input type="file" accept="image/*" multiple disabled={uploading} onchange={upload} class="sr-only" />
+        </label>
+      </li>
+    {/if}
+  </ol>
+  <p class="sr-only" role="status">{progress}</p>
+  {#each [error, ...messages].filter(Boolean) as m (m)}<p class="field-error text-sm" role="alert">{m}</p>{/each}
 </section>

@@ -28,9 +28,12 @@
   }
 </script>
 
-<form class="flex flex-wrap items-end gap-3 panel p-4" onsubmit={submit}>
-  <label class="field-label">Perubahan (+/−)<input type="number" step="1" bind:value={delta} class="mt-1 block w-28 field" /></label>
-  <label class="min-w-64 flex-1 text-sm">Catatan<input bind:value={note} class="mt-1 block w-full field" /></label>
-  <button type="submit" disabled={loading} class="btn-primary">Sesuaikan stok</button>
-  {#if message}<p class="w-full text-sm text-bad" role="alert">{message}</p>{/if}
+<form class="panel isi" onsubmit={submit}>
+  <h2 class="judul">Sesuaikan stok</h2>
+  <div class="mt-4 flex flex-col gap-3.5 md:flex-row md:items-end">
+    <label class="field-label md:w-36">Perubahan (+/−)<input type="number" step="1" bind:value={delta} class="field" /></label>
+    <label class="field-label flex-1">Catatan<input bind:value={note} class="field" /></label>
+    <button type="submit" disabled={loading} class="btn-primary">Sesuaikan stok</button>
+  </div>
+  {#if message}<p class="field-error mt-3 text-sm" role="alert">{message}</p>{/if}
 </form>

@@ -1,6 +1,7 @@
 ---
 import { ApiError, type Category, type Page } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import SaveButton from "../../components/SaveButton.astro";
 import ProductForm from "../../components/ProductForm.svelte";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
@@ -17,6 +18,7 @@ try {
 }
 ---
 
-<AdminLayout title="Produk baru">
+<AdminLayout title="Produk baru" back="/products">
+  <SaveButton slot="aksi" form="form-produk" label="Buat produk" />
   {error ? <p class="alert-error">{error}</p> : <ProductForm categories={categories} client:load />}
 </AdminLayout>

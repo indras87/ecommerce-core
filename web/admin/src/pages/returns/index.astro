@@ -1,6 +1,7 @@
 ---
 import { ApiError, RETURN_REASON_LABELS, type AdminReturnSummary, type Page } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import StatusTabs from "../../components/StatusTabs.astro";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
@@ -32,38 +33,36 @@ if (status) filterQuery.set("status", status);
 ---
 
 <AdminLayout title="Retur">
-  <form method="get" class="mb-4 flex items-end gap-2">
-    <select name="status" class="field">
-      <option value="">Semua status</option>
-      {statuses.map((s) => <option value={s} selected={s === status}>{returnStatusLabel(s)}</option>)}
-    </select>
-    <button type="submit" class="btn-ghost">Filter</button>
-  </form>
+  <div class="kaca flex rounded-3xl p-3 xl:rounded-[2.1rem] xl:p-2.5">
+    <StatusTabs path="/returns" statuses={statuses} current={status} label={returnStatusLabel} />
+  </div>
 
   {error && <p class="alert-error">{error}</p>}
   {
-    !error && returns.items.length === 0 ? (
-      <p class="py-12 text-center text-mist">Retur tidak ditemukan.</p>
-    ) : (
-      <table class="panel table-clean overflow-hidden">
-        <thead>
-          <tr><th>Retur</th><th>Order</th><th>Email</th><th>Status</th><th>Alasan</th><th>Tanggal</th><th></th></tr>
-        </thead>
-        <tbody>
-          {returns.items.map((r) => (
-            <tr>
-              <td>#{r.id}</td>
-              <td><a href={`/orders/${r.orderId}`} class="link">#{r.orderId}</a></td>
-              <td>{r.customerEmail}</td>
-              <td><span class={`badge ${statusTone(r.status)}`}>{returnStatusLabel(r.status)}</span></td>
-              <td>{RETURN_REASON_LABELS[r.reason] ?? r.reason}</td>
-              <td class="text-xs">{formatDateTime(r.createdAt)}</td>
-              <td class="text-right"><a href={`/returns/${r.id}`} class="link">Detail</a></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    !error && (
+      <section class="panel isi">
+        {returns.items.length === 0 ? <p class="muted py-12 text-center">Retur tidak ditemukan.</p> : (
+          <table class="table-clean">
+            <thead>
+              <tr><th>Retur</th><th>Order</th><th>Email</th><th>Status</th><th>Alasan</th><th>Tanggal</th><th><span class="sr-only">Tindakan</span></th></tr>
+            </thead>
+            <tbody>
+              {returns.items.map((r) => (
+                <tr>
+                  <td class="kiri font-semibold">#{r.id}<span class="md:hidden">, order #{r.orderId}</span></td>
+                  <td class="tepi"><a href={`/orders/${r.orderId}`} class="link">#{r.orderId}</a></td>
+                  <td class="tepi">{r.customerEmail}</td>
+                  <td class="kanan"><span class={`badge ${statusTone(r.status)}`}>{returnStatusLabel(r.status)}</span></td>
+                  <td class="kiri redup">{RETURN_REASON_LABELS[r.reason] ?? r.reason}</td>
+                  <td class="tepi whitespace-nowrap">{formatDateTime(r.createdAt)}</td>
+                  <td class="kanan text-right"><a href={`/returns/${r.id}`} class="btn-ubah tautan-baris max-md:min-h-0">Detail<span class="sr-only"> retur #{r.id}</span></a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Pagination page={page} total={returns.total} pageSize={PAGE_SIZE} path="/returns" query={filterQuery} />
+      </section>
     )
   }
-  <Pagination page={page} total={returns.total} pageSize={PAGE_SIZE} path="/returns" query={filterQuery} />
 </AdminLayout>

@@ -1,0 +1,11 @@
+---
+// Tombol tambah di bar atas: bertuliskan lengkap di layar lebar, ikon plus di ponsel.
+import Icon from "./Icon.astro";
+interface Props {
+  href: string;
+  label: string;
+}
+const { href, label } = Astro.props;
+---
+
+<a href={href} class="btn-accent max-lg:size-11 max-lg:min-h-0 max-lg:px-0"><Icon name="plus" /><span class="max-lg:sr-only">{label}</span></a>

@@ -1,5 +1,6 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import SaveButton from "../../components/SaveButton.astro";
 import UserForm from "../../components/UserForm.svelte";
 import { guardAdmin } from "../../lib/guard";
 
@@ -7,6 +8,7 @@ const denied = guardAdmin(Astro);
 if (denied) return denied;
 ---
 
-<AdminLayout title="User baru">
+<AdminLayout title="User baru" back="/users">
+  <SaveButton slot="aksi" form="form-user" label="Buat user" />
   <UserForm client:load />
 </AdminLayout>

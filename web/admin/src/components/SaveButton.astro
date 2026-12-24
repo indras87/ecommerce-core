@@ -1,0 +1,10 @@
+---
+// Tombol simpan di bar atas (layar lebar). Di ponsel formulir memakai tombolnya sendiri di bagian bawah.
+interface Props {
+  form: string;
+  label: string;
+}
+const { form, label } = Astro.props;
+---
+
+<button type="submit" form={form} class="btn-accent max-lg:hidden">{label}</button>

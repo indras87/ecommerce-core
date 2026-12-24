@@ -1,6 +1,8 @@
 ---
 import { ApiError, BANNER_SLOTS, type Banner, type Page } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import AddLink from "../../components/AddLink.astro";
+import Thumb from "../../components/Thumb.astro";
 import DeleteButton from "../../components/DeleteButton.svelte";
 import { serverApi } from "../../lib/api";
 import { bannerStatus } from "../../lib/bannerForm";
@@ -24,36 +26,41 @@ const tone = { Tampil: "badge-ok", Cadangan: "badge-warn", Nonaktif: "" };
 ---
 
 <AdminLayout title="Banner">
-  <p class="mb-6 max-w-prose text-sm text-mist">Isi banner di store. Perubahan langsung terlihat setelah disimpan. Bagian tanpa banner aktif tidak ditampilkan.</p>
+  <AddLink slot="aksi" href="/banners/new" label="Banner baru" />
+  <p class="max-w-prose px-1">Isi banner di store. Perubahan langsung terlihat setelah disimpan. Bagian tanpa banner aktif tidak ditampilkan.</p>
   {error && <p class="alert-error">{error}</p>}
   {!error && (
-    <div class="space-y-6">
-      {groups.map((g) => (
-        <section class="panel p-5" aria-labelledby={`slot-${g.slot}`}>
-          <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="gap-5 max-xl:space-y-3 xl:columns-2">
+      {groups.map((g, i) => (
+        <section class:list={["isi break-inside-avoid xl:mb-5", i % 3 === 1 ? "kaca" : "panel"]} aria-labelledby={`slot-${g.slot}`}>
+          <div class="flex items-start justify-between gap-3">
             <div>
-              <h2 id={`slot-${g.slot}`} class="text-lg font-bold">{g.name}</h2>
-              <p class="mt-1 text-sm text-mist">{g.place}. Tampil {g.show}.</p>
+              <h2 id={`slot-${g.slot}`} class="judul">{g.name}</h2>
+              <p class="muted mt-0.5 text-sm">{g.place}. Tampil {g.show}.</p>
             </div>
-            <a href={`/banners/new?slot=${g.slot}`} class="btn-ghost btn-sm">Tambah<span class="sr-only"> banner {g.name}</span></a>
+            <a href={`/banners/new?slot=${g.slot}`} class:list={[i % 3 === 1 ? "btn-terang" : "btn-ghost", "min-h-11 px-4.5 text-sm"]}>Tambah<span class="sr-only"> banner {g.name}</span></a>
           </div>
           {g.items.length === 0 ? (
-            <p class="mt-4 text-sm text-mist">Belum ada banner.</p>
+            <p class="muted mt-4 text-sm">Belum ada banner.</p>
           ) : (
-            <ul class="mt-3 divide-y divide-line">
+            <ul>
               {g.items.map((b) => (
-                <li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm">
-                  {"imageUrl" in g.fields && (b.imageUrl ? <img src={b.imageUrl} alt="" width="56" height="56" loading="lazy" class="h-14 w-14 rounded bg-nila-50 object-cover" /> : <span class="h-14 w-14 rounded bg-nila-50" />)}
-                  <div class="min-w-40 flex-1">
-                    <p class="font-semibold">{b.title || b.imageAlt}</p>
-                    <p class="text-mist">{[b.label, b.body, b.product?.name].filter(Boolean).join(", ")}</p>
+                <li class="baris-pisah mt-3 border-t pt-3">
+                  <div class="flex items-center gap-3.5">
+                    {"imageUrl" in g.fields && <Thumb src={b.imageUrl} size="size-14" />}
+                    <div class="min-w-0 flex-1">
+                      <p class="font-semibold">{b.title || b.imageAlt}</p>
+                      <p class="muted text-sm">{[b.label, b.body, b.product?.name].filter(Boolean).join(", ")}</p>
+                    </div>
                   </div>
-                  <span class="text-mist">Urutan {b.sortOrder}</span>
-                  <span class:list={["badge", tone[g.status[b.id]]]}>{g.status[b.id]}</span>
-                  <span class="space-x-3 whitespace-nowrap">
-                    <a href={`/banners/${b.id}`} class="link">Ubah<span class="sr-only"> {b.title || b.imageAlt}</span></a>
-                    <DeleteButton endpoint={`/api/admin/banners/${b.id}`} confirmText={`Hapus banner "${b.title || b.imageAlt}"?`} client:load />
-                  </span>
+                  <div class="mt-1 flex items-center gap-2.5">
+                    <span class:list={["badge", tone[g.status[b.id]]]}>{g.status[b.id]}</span>
+                    <span class="muted text-sm">Urutan {b.sortOrder}</span>
+                    <span class="ml-auto flex gap-4 whitespace-nowrap">
+                      <a href={`/banners/${b.id}`} class="btn-ubah">Ubah<span class="sr-only"> {b.title || b.imageAlt}</span></a>
+                      <DeleteButton endpoint={`/api/admin/banners/${b.id}`} title="Hapus banner ini?" confirmText={`"${b.title || b.imageAlt}" langsung hilang dari store.`} client:load />
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>

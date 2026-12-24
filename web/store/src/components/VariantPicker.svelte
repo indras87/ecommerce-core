@@ -2,7 +2,7 @@
   import type { ProductDetail } from "@core/shared";
   import { onMount } from "svelte";
   import { addToCart, cart, count, inFlight } from "../stores/cart";
-  import { sizedImage } from "../lib/image";
+  import { sizedImage } from "@core/shared";
   import { colorLabel } from "../lib/labels";
   import Stepper from "./Stepper.svelte";
   import { colorsOf, findVariant, isSoldOut, priceLabel, sizesOf } from "../lib/variants";

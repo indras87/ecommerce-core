@@ -1,11 +1,12 @@
 ---
 import { ApiError, formatRupiah, type Page, type VoucherAdmin } from "@core/shared";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import AddLink from "../../components/AddLink.astro";
 import DeleteButton from "../../components/DeleteButton.svelte";
 import Pagination from "../../components/Pagination.astro";
 import { serverApi } from "../../lib/api";
 import { guardAdmin } from "../../lib/guard";
-import { formatDateTime, voucherTypeLabel } from "../../lib/labels";
+import { formatDate, voucherSummary, voucherTypeLabel } from "../../lib/labels";
 
 const denied = guardAdmin(Astro);
 if (denied) return denied;
@@ -23,43 +24,63 @@ try {
 }
 
 const value = (v: VoucherAdmin) => (v.type === "percentage" ? `${v.value}%` : v.type === "fixed" ? formatRupiah(v.value) : "-");
+const now = Date.now();
+const running = vouchers.items.filter((v) => v.isActive && Date.parse(v.startsAt) <= now && Date.parse(v.endsAt) > now).slice(0, 3);
 ---
 
 <AdminLayout title="Voucher">
-  <div class="mb-4 text-right"><a href="/vouchers/new" class="btn-primary">Voucher baru</a></div>
+  <AddLink slot="aksi" href="/vouchers/new" label="Voucher baru" />
   {error && <p class="alert-error">{error}</p>}
   {
-    !error && vouchers.items.length === 0 ? (
-      <p class="py-12 text-center text-mist">Belum ada voucher.</p>
-    ) : (
-      <table class="panel table-clean overflow-hidden">
-        <thead>
-          <tr><th>Kode</th><th>Tipe</th><th>Nilai</th><th class="text-right">Min. belanja</th><th class="pl-4">Periode</th><th class="text-right">Dipakai</th><th class="pl-4">Status</th><th></th></tr>
-        </thead>
-        <tbody>
-          {vouchers.items.map((v) => (
-            <tr>
-              <td class="font-mono">{v.code}</td>
-              <td>{voucherTypeLabel(v.type)}</td>
-              <td>{value(v)}</td>
-              <td class="text-right">{formatRupiah(v.minSubtotal)}</td>
-              <td class="pl-4 text-xs">{formatDateTime(v.startsAt)} – {formatDateTime(v.endsAt)}</td>
-              <td class="text-right">{v.usedCount} / {v.usageLimit ?? "∞"}</td>
-              <td class="pl-4">{v.isActive ? "Aktif" : "Nonaktif"}</td>
-              <td class="space-x-3 whitespace-nowrap text-right">
-                <a href={`/vouchers/${v.id}`} class="link">Ubah</a>
-                <DeleteButton
-                  endpoint={`/api/admin/vouchers/${v.id}`}
-                  confirmText={`Hapus voucher ${v.code}?`}
-                  messages={{ voucher_in_use: "Voucher sudah pernah dipakai. Nonaktifkan lewat Ubah." }}
-                  client:load
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    running.length > 0 && (
+      <div class="hidden gap-5 md:grid md:grid-cols-3">
+        {running.map((v) => (
+          <a href={`/vouchers/${v.id}`} class="kunyit isi block transition-colors hover:bg-kunyit-300">
+            <p class="text-sm font-semibold">{voucherSummary(v)}</p>
+            <p class="mt-2 truncate text-[1.625rem] leading-9 font-extrabold tracking-tight">{v.code}</p>
+            <p class="mt-1 text-sm">Sampai {formatDate(v.endsAt)}</p>
+          </a>
+        ))}
+      </div>
     )
   }
-  <Pagination page={page} total={vouchers.total} pageSize={PAGE_SIZE} path="/vouchers" query={new URLSearchParams()} />
+  {
+    !error && (
+      <section class="panel isi">
+        {vouchers.items.length === 0 ? <p class="muted py-12 text-center">Belum ada voucher.</p> : (
+          <table class="table-clean">
+            <thead>
+              <tr><th>Kode</th><th>Tipe</th><th>Nilai</th><th class="text-right">Min. belanja</th><th>Periode</th><th class="text-right">Dipakai</th><th>Status</th><th><span class="sr-only">Tindakan</span></th></tr>
+            </thead>
+            <tbody>
+              {vouchers.items.map((v) => (
+                <tr>
+                  <td class="kiri font-semibold">{v.code}</td>
+                  <td class="kiri redup">{voucherTypeLabel(v.type)}<span class="md:hidden">{v.type !== "free_shipping" && ` ${value(v)}`}, min. {formatRupiah(v.minSubtotal)}</span></td>
+                  <td class="tepi whitespace-nowrap">{value(v)}</td>
+                  <td class="tepi text-right whitespace-nowrap tabular-nums">{formatRupiah(v.minSubtotal)}</td>
+                  <td class="kiri redup text-sm">{formatDate(v.startsAt)} – {formatDate(v.endsAt)}</td>
+                  <td class="kanan text-right whitespace-nowrap tabular-nums max-md:text-sm">{v.usedCount} / {v.usageLimit ?? "∞"}<span class="sr-only md:hidden"> dipakai</span></td>
+                  <td class="kanan"><span class:list={["badge", v.isActive && "badge-ok"]}>{v.isActive ? "Aktif" : "Nonaktif"}</span></td>
+                  <td class="penuh">
+                    <div class="flex justify-end gap-4 whitespace-nowrap">
+                      <a href={`/vouchers/${v.id}`} class="btn-ubah">Ubah<span class="sr-only"> {v.code}</span></a>
+                      <DeleteButton
+                        endpoint={`/api/admin/vouchers/${v.id}`}
+                        title={`Hapus voucher ${v.code}?`}
+                        confirmText="Voucher yang pernah dipakai tidak bisa dihapus. Nonaktifkan lewat Ubah."
+                        messages={{ voucher_in_use: "Voucher sudah pernah dipakai. Nonaktifkan lewat Ubah." }}
+                        client:load
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Pagination page={page} total={vouchers.total} pageSize={PAGE_SIZE} path="/vouchers" query={new URLSearchParams()} />
+      </section>
+    )
+  }
 </AdminLayout>

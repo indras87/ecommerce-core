@@ -149,6 +149,7 @@ func NewRouter(deps Deps) http.Handler {
 			r.Delete("/banners/{id}", banners.delete)
 			r.Get("/stats/orders-chart", stats.ordersChart)
 			r.Get("/dashboard", stats.dashboard)
+			r.Get("/counts", stats.counts)
 			r.Get("/orders", adminOrders.list)
 			r.Get("/orders/{id}", adminOrders.get)
 			r.Post("/orders/{id}/shipment", shipments.create)

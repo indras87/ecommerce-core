@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { uploadToCloudinary } from "@core/shared";
+  import { sizedImage, uploadToCloudinary } from "@core/shared";
 
   let { label, url = $bindable(""), uploading = $bindable(false), error = "" }: { label: string; url?: string; uploading?: boolean; error?: string } = $props();
   const id = $props.id();
@@ -24,19 +24,19 @@
   }
 </script>
 
-<fieldset class="rounded-md border border-line p-4">
-  <legend class="px-1 text-sm font-medium">{label}</legend>
-  <div class="flex flex-wrap gap-4">
-    {#if url}<img src={url} alt="Pratinjau {label.toLowerCase()}" class="h-32 w-32 rounded bg-nila-50 object-cover" />{:else}<div class="flex h-32 w-32 items-center justify-center rounded bg-nila-50 text-xs text-mist">Belum ada</div>{/if}
-    <div class="min-w-56 flex-1 space-y-3 text-sm">
-      <label class="block" for="{id}-file">Unggah dari komputer (maks 5 MB)
-        <input id="{id}-file" type="file" accept="image/*" disabled={uploading} onchange={upload} class="mt-1 block w-full text-xs" />
+<fieldset class="kaca isi">
+  <legend class="sr-only">{label}</legend>
+  <p class="judul" aria-hidden="true">{label}</p>
+  <div class="mt-3.5 flex items-center gap-4">
+    {#if url}<img src={sizedImage(url, 240)} alt="Pratinjau {label.toLowerCase()}" class="h-37 w-30 shrink-0 rounded-[0.875rem] object-cover" />{:else}<div class="flex h-37 w-30 shrink-0 items-center justify-center rounded-[0.875rem] border border-dashed border-white/60 text-sm">Belum ada</div>{/if}
+    <div class="min-w-0 flex-1">
+      <label class="btn-terang w-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-kunyit-400 has-disabled:opacity-60" for="{id}-file">{uploading ? "Mengunggah…" : url ? "Ganti foto" : "Unggah foto"}
+        <input id="{id}-file" type="file" accept="image/*" disabled={uploading} onchange={upload} class="sr-only" />
       </label>
-      <label class="block" for="{id}-url">atau tempel URL
-        <input id="{id}-url" type="url" bind:value={url} placeholder="https://" class="field mt-1 block w-full" />
-      </label>
-      {#if uploading}<p class="text-xs text-mist" role="status">Mengunggah…</p>{/if}
-      {#if uploadError || error}<p class="field-error" role="alert">{uploadError || error}</p>{/if}
+      <p class="bantuan">Maksimal 5 MB, atau tempel URL.</p>
     </div>
   </div>
+  <input type="url" bind:value={url} placeholder="https://" aria-label="URL {label.toLowerCase()}" class="field mt-3.5 block w-full" />
+  <p class="sr-only" role="status">{uploading ? "Mengunggah…" : ""}</p>
+  {#if uploadError || error}<p class="field-error" role="alert">{uploadError || error}</p>{/if}
 </fieldset>

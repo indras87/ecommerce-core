@@ -1,9 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { ApiError, formatRupiah, type CheckoutResponse, type ShippingRate, type VoucherPreview } from "@core/shared";
+  import { ApiError, formatRupiah, sizedImage, type CheckoutResponse, type ShippingRate, type VoucherPreview } from "@core/shared";
   import { cart, clearCart, subtotal, type CartLine } from "../stores/cart";
   import { clientApi } from "../lib/api";
-  import { sizedImage } from "../lib/image";
   import { colorLabel, variantLabel } from "../lib/labels";
   import { validateAddress, type AddressInput } from "../lib/address";
 

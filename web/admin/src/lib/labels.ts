@@ -1,3 +1,5 @@
+import { formatRupiah, type VoucherAdmin } from "@core/shared";
+
 const label = (map: Record<string, string>) => (key: string) => map[key] ?? key;
 
 export const orderStatusLabel = label({
@@ -59,6 +61,15 @@ export const eventLabel = label({
 /** Waktu API (UTC) ke waktu Indonesia (WIB). */
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+}
+
+export const formatDate = (iso: string): string => new Date(iso).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" });
+
+/** "Potongan 10%, maksimal Rp 50.000" untuk ringkasan voucher. */
+export function voucherSummary(v: Pick<VoucherAdmin, "type" | "value" | "maxDiscount">): string {
+  if (v.type === "fixed") return `Potongan ${formatRupiah(v.value)}`;
+  const base = v.type === "percentage" ? `Potongan ${v.value}%` : "Gratis ongkir";
+  return v.maxDiscount ? `${base}, maksimal ${formatRupiah(v.maxDiscount)}` : base;
 }
 
 export const returnStatusMessage = label({
