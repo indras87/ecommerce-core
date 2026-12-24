@@ -108,6 +108,7 @@ Daftar rute ada di `backend/internal/httpapi/contract_test.go`. Rute baru yang b
 | | Belum dibayar, sudah ada, atau diklik bersamaan: satu pengiriman saja | `TestCreateShipmentErrors`, `TestCreateShipmentConcurrentRequests`, `TestCreateShipmentOnlyOnceAcrossInstances` |
 | | Kurir gagal atau jawabannya tidak lengkap: order tetap dibayar | `TestCreateShipmentProviderFailureLeavesOrderPaid`, `TestCreateShipmentRejectsUnusableAnswer` |
 | | Satu query gagal: order tetap dibayar tanpa pengiriman | `TestEveryQueryFailsShipment` |
+| Email "sedang dikirim" | Sekali, setelah pengiriman tersimpan; berisi resi, tanpa nomor telepon; tidak terkirim saat kurir gagal; server email mati tidak menggagalkan pengiriman | `TestCreateShipmentSendsEmail`, `TestCreateShipmentSurvivesMailFailure`, `TestOrderShipped` |
 | `POST /api/admin/orders/{id}/shipment/simulate-next` | Urutan status; hanya untuk kurir tiruan; order harus sedang dikirim; simulator mati 502 | `TestSimulateNextSequence`, `TestSimulateRouteAbsentWhenNotDummy`, `TestSimulateNextRejectsOrderNotShipped`, `TestSimulateProviderError502` |
 | `POST /webhooks/shipping/{provider}` | Diterima satu kali walau notifikasi ganda; resi asing 404; tanda tangan salah 401 | `TestShippingWebhookDeliveredIdempotent`, `TestShippingWebhookUnknownTracking404`, `TestShippingWebhookInvalidSignature401` |
 | | Status mundur diabaikan; gagal kirim tidak mengubah order | `TestShippingRegressIgnored`, `TestShippingFailedKeepsOrderShipped` |

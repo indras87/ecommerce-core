@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/order"
 	"ecommerce-core/backend/internal/shipping"
 	"ecommerce-core/backend/internal/testutil"
@@ -79,6 +81,53 @@ func TestCreateShipmentMovesOrderToShipped(t *testing.T) {
 		req.Courier != "DUMMY" || req.Service != "REG" || req.Destination.City != "Jakarta Pusat" ||
 		len(req.Items) != 1 || req.Items[0].Quantity != 2 || req.Items[0].WeightGrams <= 0 {
 		t.Errorf("request ke provider: %+v", req)
+	}
+}
+
+// Email berisi resi terkirim sekali setelah pengiriman tersimpan, dan tidak pernah saat gagal.
+func TestCreateShipmentSendsEmail(t *testing.T) {
+	pool := testutil.NewDB(t)
+	id, _ := paidOrder(t, pool, "paid")
+	svc, m := newSvc(pool), &mail.Fake{}
+	svc.Mailer, svc.StoreURL = m, "http://toko.test"
+
+	down := &shipProv{Fake: shipping.Fake{Err: errors.New("kurir mati")}}
+	if _, err := svc.CreateShipment(ctx, id, down, shipOrigin, "a"); err == nil || len(m.Messages()) != 0 {
+		t.Fatalf("kurir gagal: %v, email %d", err, len(m.Messages()))
+	}
+	sh, err := svc.CreateShipment(ctx, id, &shipProv{}, shipOrigin, "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateShipment(ctx, id, &shipProv{}, shipOrigin, "a"); !errors.Is(err, order.ErrShipmentExists) {
+		t.Fatal(err)
+	}
+	sent := m.Messages()
+	if len(sent) != 1 || sent[0].To != scan[string](t, pool, `SELECT customer_email FROM orders WHERE id=$1`, id) {
+		t.Fatalf("email: %+v", sent)
+	}
+	for _, want := range []string{sh.TrackingNumber, "DUMMY REG", fmt.Sprintf("http://toko.test/orders/%d", id), scan[string](t, pool, `SELECT recipient_name || ', ' || city FROM orders WHERE id=$1`, id)} {
+		if !strings.Contains(sent[0].HTML, want) {
+			t.Errorf("email tidak memuat %q", want)
+		}
+	}
+	if phone := scan[string](t, pool, `SELECT phone FROM orders WHERE id=$1`, id); strings.Contains(sent[0].HTML, phone) {
+		t.Error("nomor telepon tidak boleh ada di email")
+	}
+}
+
+type brokenMailer struct{}
+
+func (brokenMailer) Send(context.Context, mail.Message) error { return errors.New("smtp mati") }
+
+// Server email mati: pengiriman tetap berhasil.
+func TestCreateShipmentSurvivesMailFailure(t *testing.T) {
+	pool := testutil.NewDB(t)
+	id, _ := paidOrder(t, pool, "paid")
+	svc := newSvc(pool)
+	svc.Mailer = brokenMailer{}
+	if _, err := svc.CreateShipment(ctx, id, &shipProv{}, shipOrigin, "a"); err != nil || shipmentCount(t, pool, id) != 1 {
+		t.Fatalf("%v", err)
 	}
 }
 

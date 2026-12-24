@@ -12,6 +12,7 @@ import (
 
 	"ecommerce-core/backend/internal/db"
 	"ecommerce-core/backend/internal/db/gen"
+	"ecommerce-core/backend/internal/mail"
 	"ecommerce-core/backend/internal/shipping"
 )
 
@@ -53,7 +54,7 @@ func (s *Service) CreateShipment(ctx context.Context, orderID int64, prov shippi
 	}
 	defer s.shipInflight.Delete(orderID)
 
-	req, err := s.planShipment(ctx, orderID)
+	req, shipped, err := s.planShipment(ctx, orderID)
 	if err != nil {
 		return Shipment{}, err
 	}
@@ -76,12 +77,15 @@ func (s *Service) CreateShipment(ctx context.Context, orderID int64, prov shippi
 			"trackingNumber", res.TrackingNumber, "error", err)
 		return Shipment{}, err
 	}
+	s.sendMail(ctx, shipped(res.TrackingNumber))
 	return out, nil
 }
 
-// planShipment: transaksi 1. Hanya membaca; lock dilepas sebelum provider dipanggil.
-func (s *Service) planShipment(ctx context.Context, orderID int64) (shipping.ShipmentRequest, error) {
+// planShipment: transaksi 1. Hanya membaca; lock dilepas sebelum provider dipanggil. Isi email dikumpulkan di
+// sini supaya setelah provider sukses tidak ada lagi pembacaan yang bisa gagal; tinggal menunggu nomor resi.
+func (s *Service) planShipment(ctx context.Context, orderID int64) (shipping.ShipmentRequest, func(tracking string) mail.Message, error) {
 	var req shipping.ShipmentRequest
+	var shipped func(string) mail.Message
 	err := db.WithTx(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := gen.New(tx)
 		o, err := lockPaidWithoutShipment(ctx, q, orderID)
@@ -116,14 +120,20 @@ func (s *Service) planShipment(ctx context.Context, orderID int64) (shipping.Shi
 			},
 			Courier: o.ShippingCourier, Service: o.ShippingService,
 		}
+		var list []mail.Item
 		for _, it := range items {
 			req.Items = append(req.Items, shipping.Item{
 				Name: it.ProductName, Value: it.UnitPrice, Quantity: int(it.Quantity), WeightGrams: weights[it.VariantID.Int64],
 			})
+			list = append(list, mailItem(it))
+		}
+		shipped = func(tracking string) mail.Message {
+			return mail.OrderShipped(o.CustomerEmail, firstName(o.CustomerName), o.ID, o.ShippingCourier+" "+o.ShippingService,
+				tracking, o.RecipientName+", "+o.City, list, fmt.Sprintf("%s/orders/%d", s.StoreURL, o.ID))
 		}
 		return nil
 	})
-	return req, err
+	return req, shipped, err
 }
 
 // lockPaidWithoutShipment mengunci order lalu memastikan masih paid dan belum punya shipment.

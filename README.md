@@ -108,7 +108,7 @@ Test backend memakai database terpisah (`TEST_DATABASE_URL`, nama harus berakhir
 - Refund sebagian atau penuh dengan restock opsional, pembatalan & refund.
 - Retur oleh pelanggan (foto, resi pengiriman balik), review admin, penerimaan dengan restock, refund pro-rata.
 - Ulasan pembeli per barang setelah pesanan diterima (bintang, cerita, foto), dengan email ajakan; admin membalas atau menyembunyikan.
-- Email transaksional lewat SMTP; webhook Clerk untuk email selamat datang.
+- Email transaksional lewat SMTP (pembayaran, pengiriman dengan nomor resi, refund, retur, ajakan ulasan); webhook Clerk untuk email selamat datang.
 - Dashboard admin: grafik order 6 bulan, order dan produk, stok, voucher, retur, user.
 
 **Di luar lingkup:** adapter Midtrans, Xendit, Biteship, atau RajaOngkir (hanya panduan di [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)); label pengiriman retur otomatis; multi-gudang, multi-mata-uang, dan multi-toko; test e2e browser; penanganan otomatis pembayaran yang masuk setelah order dibatalkan (dicatat sebagai event, admin menanganinya manual).

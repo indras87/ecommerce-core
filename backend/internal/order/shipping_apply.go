@@ -95,16 +95,24 @@ func (s *Service) reviewInvite(ctx context.Context, q *gen.Queries, o gen.Order)
 	if err != nil {
 		return nil, err
 	}
-	var list []mail.ReviewItem
+	var list []mail.Item
 	for i, it := range items {
 		if rows[i].ProductID != 0 {
-			list = append(list, mail.ReviewItem{Name: it.ProductName, Size: strings.ToUpper(it.Size), Image: it.ImageUrl})
+			list = append(list, mailItem(it))
 		}
 	}
 	if len(list) == 0 {
 		return nil, nil
 	}
-	name, _, _ := strings.Cut(strings.TrimSpace(o.CustomerName), " ")
-	m := mail.ReviewInvite(o.CustomerEmail, name, o.ID, list, fmt.Sprintf("%s/orders/%d/review", s.StoreURL, o.ID))
+	m := mail.ReviewInvite(o.CustomerEmail, firstName(o.CustomerName), o.ID, list, fmt.Sprintf("%s/orders/%d/review", s.StoreURL, o.ID))
 	return &m, nil
+}
+
+func mailItem(it gen.OrderItem) mail.Item {
+	return mail.Item{Name: it.ProductName, Size: strings.ToUpper(it.Size), Image: it.ImageUrl}
+}
+
+func firstName(full string) string {
+	name, _, _ := strings.Cut(strings.TrimSpace(full), " ")
+	return name
 }

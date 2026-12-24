@@ -283,8 +283,23 @@ func TestWelcomeWithoutName(t *testing.T) {
 	}
 }
 
+func TestOrderShipped(t *testing.T) {
+	m := OrderShipped("rani@x.id", "Rani", 7, "JNE REG", "JP123", "Rani <b>Putri</b>, Bandung", []Item{{"Kaos", "L", ""}}, "http://toko.test/orders/7")
+	if m.To != "rani@x.id" || m.Subject != "Pesanan #7 sedang dikirim" {
+		t.Errorf("%q %q", m.To, m.Subject)
+	}
+	for _, want := range []string{"Pesanan Anda sedang dikirim, Rani", "JNE REG", ">JP123<", "Rani &lt;b&gt;Putri&lt;/b&gt;, Bandung", "Kaos", `href="http://toko.test/orders/7"`} {
+		if !strings.Contains(m.HTML, want) {
+			t.Errorf("tidak ada %q", want)
+		}
+	}
+	if h := ReviewInvite("a@x.id", "", 7, nil, "http://toko.test").HTML; strings.Contains(h, "Nomor resi") {
+		t.Error("ajakan ulasan tidak punya resi")
+	}
+}
+
 func TestReviewInvite(t *testing.T) {
-	m := ReviewInvite("rani@x.id", "Rani", 7, []ReviewItem{{"Kaos <b>Polos</b>", "L", "https://img.test/a.jpg"}, {"Topi", "ALL", ""}}, "http://toko.test/orders/7/review")
+	m := ReviewInvite("rani@x.id", "Rani", 7, []Item{{"Kaos <b>Polos</b>", "L", "https://img.test/a.jpg"}, {"Topi", "ALL", ""}}, "http://toko.test/orders/7/review")
 	if m.To != "rani@x.id" || !strings.Contains(m.Subject, "#7") {
 		t.Errorf("%q %q", m.To, m.Subject)
 	}
