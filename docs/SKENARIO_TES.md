@@ -242,6 +242,15 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | | Rentang atau tanggal salah, lebih dari 366 hari | `TestOrdersExportLimits` |
 | Cetak label | Id tidak valid dibuang, paling banyak 20 | `admin/src/lib/print.test.ts` |
 
+## 17. Wishlist dan kabar stok
+
+| Bagian | Skenario | Tes |
+| --- | --- | --- |
+| `/api/wishlist` | Simpan dan hapus berulang, milik orang lain tidak terlihat, produk hilang ikut hilang, batas 200 | `TestWishlistFlow`, `TestWishlistLimit` |
+| `POST /api/stock-alerts` | Diulang, stok masih ada, tanpa email, varian tidak ada | `TestStockAlertRules` |
+| Pekerjaan kabar stok | Sekali per permintaan walau berjalan bersamaan | `TestRestockSendsOnce` |
+| Toko | Tombol wishlist (tamu, simpan, gagal), "Kabari saya" di varian habis | `store/src/components/wishlist.test.ts`, `store/src/components/product.test.ts` |
+
 ## Belum dijangkau tes otomatis
 
 Bagian ini masih diperiksa manual lewat [MANUAL_CHECKS.md](plan/MANUAL_CHECKS.md):

@@ -183,6 +183,15 @@ func OrderShipped(to, name string, orderID int64, courier, tracking, sentTo stri
 	})
 }
 
+func BackInStock(to, name, product, size, image, link string) Message {
+	return renderOrder(to, "Sudah tersedia lagi: "+product, orderPage{
+		Heading: greet("Sudah tersedia lagi", name),
+		Intro:   product + " yang Anda tunggu sudah ada stoknya lagi. Stok bisa cepat habis.",
+		Items:   []Item{{Name: product, Size: size, Image: image}}, Button: "Lihat produk", Link: link,
+		Note: "Anda menerima email ini karena meminta dikabari. Email ini hanya dikirim sekali.",
+	})
+}
+
 func ReviewInvite(to, name string, orderID int64, items []Item, link string) Message {
 	id := strconv.FormatInt(orderID, 10)
 	return renderOrder(to, "Bagaimana barang dari pesanan #"+id+"?", orderPage{

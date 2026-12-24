@@ -2,7 +2,7 @@
 import SizeGuide from "./SizeGuide.svelte";
 import type { Banner, ProductDetail, ProductSummary } from "@core/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { click, render, settle } from "../test/render";
+import { api, click, render, settle } from "../test/render";
 import { addToCart, cart, inFlight } from "../stores/cart";
 import EmptyCart from "./EmptyCart.svelte";
 import LookSlider from "./LookSlider.svelte";
@@ -48,7 +48,7 @@ describe("VariantPicker", () => {
   it("memilih warna dan ukuran: harga, stok, dan kombinasi habis dimatikan", async () => {
     const onColor = vi.fn();
     const s = render(VariantPicker, { product: product(), onColor });
-    expect(s.button("L, habis").disabled, "L tidak punya stok sama sekali").toBe(true);
+    expect(s.button("L, habis").disabled, "habis tetap bisa dipilih").toBe(false);
     await click(s.button("Hitam"));
     expect(onColor).toHaveBeenCalledWith("black");
     await click(s.button("M"));
@@ -104,6 +104,19 @@ describe("VariantPicker", () => {
     await click(s.button("Tambah ke keranjang"));
     expect(cart.get().length).toBe(1);
     expect(inFlight.get()).toBe(0);
+  });
+
+  it("varian habis: tombol keranjang berganti Kabari saya, lalu menyebut email tujuan", async () => {
+    vi.stubGlobal("Clerk", { load: async () => {}, session: { getToken: async () => "token-uji" }, user: { primaryEmailAddress: { emailAddress: "rani@x.id" } } });
+    const net = api({ "POST /api/stock-alerts": undefined });
+    const s = render(VariantPicker, { product: product() });
+    await click(s.button("Hitam"));
+    await click(s.button("L, habis"));
+    expect(s.buttons("Tambah ke keranjang")).toHaveLength(0);
+    await click(s.button("Kabari saya"));
+    expect(net.calls[0].body).toEqual({ variantId: 2 });
+    expect(s.text()).toContain("Kami akan mengirim email ke rani@x.id");
+    expect(s.button("Kabari saya").disabled).toBe(true);
   });
 
   it("produk tanpa varian: tidak ada yang bisa dibeli", () => {

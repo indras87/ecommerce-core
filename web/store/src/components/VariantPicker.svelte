@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { ProductDetail } from "@core/shared";
+  import { ApiError, type ProductDetail } from "@core/shared";
+  import { clientApi, clientToken } from "../lib/api";
   import { onMount } from "svelte";
   import { addToCart, cart, count, inFlight } from "../stores/cart";
   import { sizedImage } from "@core/shared";
@@ -20,9 +21,28 @@
   const selected = $derived(findVariant(product.variants, size, color));
   const maxQty = $derived(selected ? Math.min(selected.stock, 20) : 1);
 
-  // Ukuran dan warna dinonaktifkan jika tidak ada varian berstok untuk kombinasi dengan pilihan lain.
-  const sizeDisabled = (s: string) => isSoldOut(color ? findVariant(product.variants, s, color) : product.variants.find((v) => v.size === s && v.stock > 0));
-  const colorDisabled = (c: string) => isSoldOut(size ? findVariant(product.variants, size, c) : product.variants.find((v) => v.color === c && v.stock > 0));
+  // Yang tidak pernah dijual dimatikan; yang habis tetap bisa dipilih (dicoret) supaya bisa minta dikabari.
+  const sizeOptions = (s: string) => product.variants.filter((v) => v.size === s && (!color || v.color === color));
+  const colorOptions = (c: string) => product.variants.filter((v) => v.color === c && (!size || v.size === size));
+  const soldOut = (vs: typeof product.variants) => vs.length > 0 && vs.every((v) => v.stock <= 0);
+
+  let alert = $state<{ sent?: string; error?: string; busy?: boolean }>({});
+
+  async function notify() {
+    if (!selected || alert.busy) return;
+    if (!(await clientToken())) {
+      window.location.href = `/sign-in?redirect_url=${encodeURIComponent(`/products/${product.id}`)}`;
+      return;
+    }
+    alert = { busy: true };
+    try {
+      await clientApi("/api/stock-alerts", { body: { variantId: selected.id } });
+      const clerk = (window as unknown as { Clerk?: { user?: { primaryEmailAddress?: { emailAddress: string } } } }).Clerk;
+      alert = { sent: clerk?.user?.primaryEmailAddress?.emailAddress ?? "email akun Anda" };
+    } catch (e) {
+      alert = { error: e instanceof ApiError ? e.message : "Gagal menyimpan. Coba lagi nanti." };
+    }
+  }
 
   function pick(kind: "size" | "color", value: string) {
     if (kind === "size") size = value;
@@ -32,6 +52,7 @@
     }
     quantity = 1;
     added = false;
+    alert = {};
   }
 
   // Dimuat lebih dulu di latar belakang, supaya klik pertama langsung bergerak.
@@ -71,15 +92,15 @@
   }
 </script>
 
-{#snippet option(kind: "size" | "color", value: string, text: string, on: boolean, off: boolean)}
+{#snippet option(kind: "size" | "color", value: string, text: string, on: boolean, off: boolean, out: boolean)}
   <button
     type="button"
     disabled={off}
     aria-pressed={on}
-    class={["min-h-12 min-w-14 rounded-md border px-5 font-semibold transition-colors", on ? "border-nila-900 bg-nila-900 text-white" : "border-edge bg-white text-nila-900 enabled:hover:border-nila-900 enabled:hover:bg-nila-100", "disabled:cursor-not-allowed disabled:border-line disabled:bg-white disabled:text-mist disabled:line-through"]}
+    class={["min-h-12 min-w-14 rounded-md border px-5 font-semibold transition-colors", on ? "border-nila-900 bg-nila-900 text-white" : "border-edge bg-white text-nila-900 enabled:hover:border-nila-900 enabled:hover:bg-nila-100", "disabled:cursor-not-allowed disabled:border-line disabled:bg-white disabled:text-mist disabled:line-through", out && "line-through"]}
     onclick={() => pick(kind, value)}
   >
-    {text}{#if off}<span class="sr-only">, habis</span>{/if}
+    {text}{#if off || out}<span class="sr-only">, habis</span>{/if}
   </button>
 {/snippet}
 
@@ -89,7 +110,7 @@
   <fieldset>
     <legend class="mb-2.5 font-semibold text-nila-900">Warna</legend>
     <div class="flex flex-wrap gap-2">
-      {#each colors as c (c)}{@render option("color", c, colorLabel(c), color === c, colorDisabled(c))}{/each}
+      {#each colors as c (c)}{@render option("color", c, colorLabel(c), color === c, colorOptions(c).length === 0, soldOut(colorOptions(c)))}{/each}
     </div>
   </fieldset>
 
@@ -97,7 +118,7 @@
     <legend class="mb-2.5 font-semibold text-nila-900">Ukuran</legend>
     <div class="float-right -mt-11"><SizeGuide text={product.sizeGuide ?? ""} /></div>
     <div class="flex flex-wrap gap-2">
-      {#each sizes as s (s)}{@render option("size", s, s.toUpperCase(), size === s, sizeDisabled(s))}{/each}
+      {#each sizes as s (s)}{@render option("size", s, s.toUpperCase(), size === s, sizeOptions(s).length === 0, soldOut(sizeOptions(s)))}{/each}
     </div>
   </fieldset>
 
@@ -119,7 +140,13 @@
 
   <div class="flex flex-wrap items-center gap-3">
     <Stepper value={quantity} max={maxQty} label="jumlah" disabled={!selected || isSoldOut(selected)} onchange={(q) => (quantity = q)} />
-    <button bind:this={button} type="button" disabled={!selected || isSoldOut(selected)} class="btn-accent flex-1 whitespace-nowrap sm:flex-none" onclick={add}>Tambah ke keranjang</button>
+    {#if selected && isSoldOut(selected)}
+      <button type="button" disabled={alert.busy || !!alert.sent} class="btn-primary flex-1 whitespace-nowrap sm:flex-none" onclick={notify}>Kabari saya</button>
+    {:else}
+      <button bind:this={button} type="button" disabled={!selected || isSoldOut(selected)} class="btn-accent flex-1 whitespace-nowrap sm:flex-none" onclick={add}>Tambah ke keranjang</button>
+    {/if}
   </div>
+  {#if alert.sent}<p class="font-semibold text-ok" role="status">Kami akan mengirim email ke {alert.sent} saat stoknya ada lagi.</p>{/if}
+  {#if alert.error}<p class="alert-error" role="alert">{alert.error}</p>{/if}
   <p class="min-h-6" role="status">{#if added}<span class="font-semibold text-ok">Ditambahkan ke keranjang.</span> <a href="/cart" class="link">Lihat keranjang</a>{/if}</p>
 </div>

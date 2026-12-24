@@ -225,6 +225,16 @@ type Shipment struct {
 	UpdatedAt         pgtype.Timestamptz
 }
 
+type StockAlert struct {
+	ID        int64
+	VariantID int64
+	UserID    string
+	Email     string
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	SentAt    pgtype.Timestamptz
+}
+
 type Voucher struct {
 	ID           int64
 	Code         string
@@ -255,4 +265,10 @@ type WebhookEvent struct {
 	Provider    string
 	EventID     string
 	ProcessedAt pgtype.Timestamptz
+}
+
+type Wishlist struct {
+	UserID    string
+	ProductID int64
+	CreatedAt pgtype.Timestamptz
 }

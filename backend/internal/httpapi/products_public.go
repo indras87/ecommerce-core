@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ecommerce-core/backend/internal/catalog"
+	"ecommerce-core/backend/internal/db/gen"
 	"ecommerce-core/backend/internal/review"
 )
 
@@ -64,15 +65,7 @@ func (h *productPublicHandler) list(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, err)
 		return
 	}
-	items := make([]productPublicJSON, len(rows))
-	for i, row := range rows {
-		items[i] = productPublicJSON{
-			ID: row.ID, Name: row.Name, Slug: row.Slug, ShortDescription: row.ShortDescription,
-			CategorySlug: row.CategorySlug, Images: row.Images, MinPrice: row.MinPrice, MaxPrice: row.MaxPrice,
-			CreatedAt: row.CreatedAt.Time,
-			Rating:    ratingJSON{row.RatingAverage, row.RatingCount},
-		}
-	}
+	items := publicItems(rows)
 	WriteJSON(w, http.StatusOK, NewPage(items, total))
 }
 
@@ -95,4 +88,17 @@ func (h *productPublicHandler) get(w http.ResponseWriter, r *http.Request) {
 	out := toProductDetailJSON(d)
 	out.Reviews = &sum
 	WriteJSON(w, http.StatusOK, out)
+}
+
+func publicItems(rows []gen.ListPublicProductsRow) []productPublicJSON {
+	items := make([]productPublicJSON, len(rows))
+	for i, row := range rows {
+		items[i] = productPublicJSON{
+			ID: row.ID, Name: row.Name, Slug: row.Slug, ShortDescription: row.ShortDescription,
+			CategorySlug: row.CategorySlug, Images: row.Images, MinPrice: row.MinPrice, MaxPrice: row.MaxPrice,
+			CreatedAt: row.CreatedAt.Time,
+			Rating:    ratingJSON{row.RatingAverage, row.RatingCount},
+		}
+	}
+	return items
 }

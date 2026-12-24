@@ -410,19 +410,21 @@ func (s *Service) GetProductAdmin(ctx context.Context, id int64) (ProductDetail,
 // PublicFilter adalah filter daftar produk publik. Sort: newest, oldest, price_asc, price_desc (kosong = newest).
 type PublicFilter struct {
 	Search, Category, Sort string
-	Limit, Offset          int
+	// SavedBy membatasi ke wishlist pengguna ini, terbaru disimpan dulu.
+	SavedBy       string
+	Limit, Offset int
 }
 
 // ListPublicProducts mengembalikan produk yang punya minimal satu varian. Produk tanpa varian tidak tampil.
 func (s *Service) ListPublicProducts(ctx context.Context, f PublicFilter) ([]gen.ListPublicProductsRow, int64, error) {
 	search := EscapeLike(strings.TrimSpace(f.Search))
 	rows, err := s.q.ListPublicProducts(ctx, gen.ListPublicProductsParams{
-		Search: search, Category: f.Category, Sort: f.Sort, Lim: int32(f.Limit), Off: int32(f.Offset),
+		Search: search, Category: f.Category, Sort: f.Sort, Lim: int32(f.Limit), Off: int32(f.Offset), SavedBy: f.SavedBy,
 	})
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := s.q.CountPublicProducts(ctx, gen.CountPublicProductsParams{Search: search, Category: f.Category})
+	total, err := s.q.CountPublicProducts(ctx, gen.CountPublicProductsParams{Search: search, Category: f.Category, SavedBy: f.SavedBy})
 	return rows, total, err
 }
 

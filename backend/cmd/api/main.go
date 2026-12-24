@@ -123,6 +123,13 @@ func run() error {
 		expirer.Start(ctx, time.Minute)
 	}()
 
+	restock := &jobs.Restock{Pool: pool, Mailer: mailer, StoreURL: cfg.StoreURL, Clock: time.Now}
+	restockDone := make(chan struct{})
+	go func() {
+		defer close(restockDone)
+		restock.Start(ctx, time.Minute)
+	}()
+
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{Pool: pool, CORSOrigins: cfg.CORSAllowedOrigins, Verifier: verifier, LowStockThreshold: cfg.LowStockThreshold,
@@ -145,6 +152,7 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	err = srv.Shutdown(shutdownCtx)
+	<-restockDone
 	<-expireDone // ctx sudah batal; tunggu job selesai sebelum pool ditutup
 	return err
 }

@@ -1,0 +1,32 @@
+---
+import { ApiError, type Page, type ProductSummary } from "@core/shared";
+import Layout from "../layouts/Layout.astro";
+import Empty from "../components/Empty.astro";
+import Pagination from "../components/Pagination.astro";
+import ProductGrid from "../components/ProductGrid.astro";
+import { serverApi } from "../lib/api";
+import { requireUser } from "../lib/auth";
+
+const denied = requireUser(Astro);
+if (denied) return denied;
+
+const PAGE_SIZE = 12;
+const rawPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100000 ? rawPage : 1;
+
+let products: Page<ProductSummary> = { items: [], total: 0 };
+let error = "";
+try {
+  products = await serverApi<Page<ProductSummary>>(Astro.locals, `/api/wishlist?limit=${PAGE_SIZE}&offset=${(page - 1) * PAGE_SIZE}`);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : "Gagal memuat wishlist. Coba lagi nanti.";
+}
+---
+
+<Layout title="Wishlist">
+  <h1 class="page-title">Wishlist</h1>
+  {error && <p class="alert-error">{error}</p>}
+  {!error && products.items.length === 0 && <Empty title="Wishlist masih kosong" text="Simpan produk yang Anda suka dari halaman produk." href="/products" label="Lihat produk" />}
+  <ProductGrid products={products.items} />
+  <Pagination page={page} total={products.total} pageSize={PAGE_SIZE} path="/wishlist" query={new URLSearchParams()} />
+</Layout>

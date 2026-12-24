@@ -133,6 +133,12 @@ func NewRouter(deps Deps) http.Handler {
 		r.With(RequireUser(deps.Verifier), limitBy(perMinute(30), byUser)).Post("/shipping/rates", shippingRates.rates)
 		r.With(RequireUser(deps.Verifier), limitBy(perMinute(10), byUser)).Post("/checkout", checkout.checkout)
 		r.With(RequireUser(deps.Verifier)).Get("/addresses", listAddresses(gen.New(deps.Pool)))
+		wish := &wishlistHandler{q: gen.New(deps.Pool), svc: svc}
+		r.With(RequireUser(deps.Verifier)).Get("/wishlist", wish.list)
+		r.With(RequireUser(deps.Verifier)).Get("/wishlist/{id}", wish.get)
+		r.With(RequireUser(deps.Verifier)).Put("/wishlist/{id}", wish.put)
+		r.With(RequireUser(deps.Verifier)).Delete("/wishlist/{id}", wish.remove)
+		r.With(RequireUser(deps.Verifier)).Post("/stock-alerts", addStockAlert(gen.New(deps.Pool)))
 		r.With(RequireUser(deps.Verifier)).Get("/orders", userOrders.list)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}", userOrders.get)
 		r.With(RequireUser(deps.Verifier)).Get("/orders/{id}/payment", userOrders.payment)

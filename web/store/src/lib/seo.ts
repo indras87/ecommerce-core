@@ -22,7 +22,7 @@ export const canonical = (site: string, url: URL): string => {
 };
 
 /** Halaman akun, keranjang, dan hasil pencarian tidak masuk mesin pencari. */
-export const isPrivatePage = (url: URL): boolean => /^\/(cart|checkout|orders|returns|sign-in|sign-up)(\/|$)/.test(url.pathname) || url.searchParams.has("search");
+export const isPrivatePage = (url: URL): boolean => /^\/(cart|checkout|orders|returns|wishlist|sign-in|sign-up)(\/|$)/.test(url.pathname) || url.searchParams.has("search");
 
 export const productJsonLd = (p: ProductDetail, site: string): string =>
   JSON.stringify({

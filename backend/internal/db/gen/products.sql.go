@@ -38,16 +38,18 @@ JOIN categories c ON c.id = p.category_id
 WHERE ($1::text = '' OR c.slug = $1::text)
   AND ($2::text = '' OR p.name ILIKE '%' || $2::text || '%'
        OR p.short_description ILIKE '%' || $2::text || '%')
+  AND ($3::text = '' OR EXISTS (SELECT 1 FROM wishlists w WHERE w.user_id = $3::text AND w.product_id = p.id))
   AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id)
 `
 
 type CountPublicProductsParams struct {
 	Category string
 	Search   string
+	SavedBy  string
 }
 
 func (q *Queries) CountPublicProducts(ctx context.Context, arg CountPublicProductsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countPublicProducts, arg.Category, arg.Search)
+	row := q.db.QueryRow(ctx, countPublicProducts, arg.Category, arg.Search, arg.SavedBy)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -340,17 +342,20 @@ JOIN categories c ON c.id = p.category_id
 WHERE ($1::text = '' OR c.slug = $1::text)
   AND ($2::text = '' OR p.name ILIKE '%' || $2::text || '%'
        OR p.short_description ILIKE '%' || $2::text || '%')
+  AND ($3::text = '' OR EXISTS (SELECT 1 FROM wishlists w WHERE w.user_id = $3::text AND w.product_id = p.id))
 GROUP BY p.id, c.slug
-ORDER BY CASE WHEN $3::text = 'price_asc' THEN MIN(v.price) END ASC,
-         CASE WHEN $3::text = 'price_desc' THEN MIN(v.price) END DESC,
-         CASE WHEN $3::text = 'oldest' THEN p.created_at END ASC,
+ORDER BY (SELECT w.created_at FROM wishlists w WHERE w.user_id = $3::text AND w.product_id = p.id) DESC NULLS LAST,
+         CASE WHEN $4::text = 'price_asc' THEN MIN(v.price) END ASC,
+         CASE WHEN $4::text = 'price_desc' THEN MIN(v.price) END DESC,
+         CASE WHEN $4::text = 'oldest' THEN p.created_at END ASC,
          p.created_at DESC, p.id DESC
-LIMIT $5 OFFSET $4
+LIMIT $6 OFFSET $5
 `
 
 type ListPublicProductsParams struct {
 	Category string
 	Search   string
+	SavedBy  string
 	Sort     string
 	Off      int32
 	Lim      int32
@@ -374,6 +379,7 @@ func (q *Queries) ListPublicProducts(ctx context.Context, arg ListPublicProducts
 	rows, err := q.db.Query(ctx, listPublicProducts,
 		arg.Category,
 		arg.Search,
+		arg.SavedBy,
 		arg.Sort,
 		arg.Off,
 		arg.Lim,

@@ -30,3 +30,4 @@
 - T97: di server dengan alamat publik isi PUBLIC_SITE_URL, lalu bagikan tautan produk ke WhatsApp. Harapan: judul, deskripsi, dan foto tampil; /robots.txt menyebut sitemap.
 - T101/T102: isi SHOP.whatsapp lalu cek tautan WhatsApp di halaman produk; isi panduan ukuran di http://localhost:4322/categories dan buka dari halaman produk.
 - T103/T104: buka CSV di Excel yang dipakai (kalau semua masuk satu kolom, ganti pemisah); cetak satu label di printer asli.
+- T106: pilih varian habis, klik Kabari saya, tambah stoknya di admin, tunggu 1 menit, cek email di http://localhost:8025.

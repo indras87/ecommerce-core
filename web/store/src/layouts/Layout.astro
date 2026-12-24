@@ -36,6 +36,7 @@ const active = (href: string) => path === href || path.startsWith(`${href}/`);
 const account = [
   { href: "/orders", label: "Pesanan" },
   { href: "/returns", label: "Retur" },
+  { href: "/wishlist", label: "Wishlist" },
 ].map((l) => ({ ...l, active: active(l.href) }));
 ---
 
@@ -86,6 +87,7 @@ const account = [
             <UserButton>
               <UserButton.MenuItems>
                 <UserButton.Link label="Pesanan saya" href="/orders"><svg slot="label-icon" viewBox="0 0 16 16" aria-hidden="true" class="icon-line"><path d="M2.5 5 8 2l5.5 3v6L8 14l-5.5-3zM2.5 5 8 8l5.5-3M8 8v6" /></svg></UserButton.Link>
+                <UserButton.Link label="Wishlist" href="/wishlist"><svg slot="label-icon" viewBox="0 0 16 16" aria-hidden="true" class="icon-line"><path d="M8 13.5S2.5 10 2.5 6.2A2.9 2.9 0 0 1 8 5a2.9 2.9 0 0 1 5.5 1.2C13.5 10 8 13.5 8 13.5z" /></svg></UserButton.Link>
                 <UserButton.Link label="Retur saya" href="/returns"><svg slot="label-icon" viewBox="0 0 16 16" aria-hidden="true" class="icon-line"><path d="M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H7" /></svg></UserButton.Link>
               </UserButton.MenuItems>
             </UserButton>
