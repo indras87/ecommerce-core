@@ -42,6 +42,9 @@ lint:
 check-deps:
 	cd backend && sh scripts/check-deps.sh
 
+check-release:
+	node web/shared/scripts/check-shop.ts
+
 check-guards:
 	sh web/admin/scripts/check-guards.sh
 

@@ -126,3 +126,4 @@ T103-T104 | selesai | ekspor pesanan CSV (pemisah ;, maks 366 hari dan 10.000 ba
 T105-T106 | selesai | wishlist (migrasi 00008) dan kabar saat stok kembali (migrasi 00009, pekerjaan tiap menit); ukuran habis kini bisa dipilih untuk minta dikabari | make check, build
 T107-T108 | selesai | promo persen per produk dengan rentang waktu (migrasi 00010, fungsi sale_price), harga coret, saringan Promo, checkout menolak bila harga berubah (expectedTotal) | make check, build
 T109 | selesai | catatan perubahan admin (migrasi 00011, halaman /audit), semua permintaan admin selain GET yang berhasil, tanpa kata sandi | make check, build
+T110-T112 | selesai | Dockerfile API dan web, docker compose dengan Caddy, pengaman APP_ENV=production, make check-release, backup harian dan uji pemulihan, pemantau error tanpa paket tambahan (protokol Sentry), docs/DEPLOY.md | image dibangun lewat mirror.gcr.io; API dijalankan di container; restore-check 23 tabel cocok; make check

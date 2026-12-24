@@ -32,3 +32,5 @@
 - T103/T104: buka CSV di Excel yang dipakai (kalau semua masuk satu kolom, ganti pemisah); cetak satu label di printer asli.
 - T106: pilih varian habis, klik Kabari saya, tambah stoknya di admin, tunggu 1 menit, cek email di http://localhost:8025.
 - T108: atur promo di satu produk, cek harga coret di toko, lalu bayar dan cocokkan nominal di halaman pembayaran.
+- T110: di server, `docker compose up` dengan domain asli (atau *.localhost), login Clerk, dan cek bahwa pembatas per IP mengenali alamat pengunjung.
+- T111/T112: atur rclone.conf, BACKUP_REMOTE, BACKUP_PING_URL, SENTRY_DSN; jalankan restore-check di server.

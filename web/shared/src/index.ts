@@ -9,3 +9,4 @@ export * from "./rating";
 export * from "./shop";
 export * from "./sizeGuide";
 export * from "./sale";
+export * from "./report";

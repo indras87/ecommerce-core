@@ -31,6 +31,8 @@ const localization = {
 
 export default defineConfig({
   output: "server",
+  // Di belakang proxy, host publik harus dipercaya agar URL dan redirect benar (SITE_HOST diisi saat build).
+  security: { allowedDomains: process.env.SITE_HOST ? [{ hostname: process.env.SITE_HOST, protocol: "https" }] : [] },
   adapter: node({ mode: "standalone" }),
   integrations: [clerk({ localization, appearance }), svelte()],
   vite: { plugins: [tailwindcss()], ssr: { noExternal: ["@core/shared"] } },

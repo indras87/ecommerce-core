@@ -24,6 +24,8 @@ type Config struct {
 	// TrustedProxies: jumlah proxy di depan API (1 di belakang Caddy). 0 = batas per alamat IP mati.
 	TrustedProxies      int
 	CloudinaryCloudName string
+	// SentryDSN kosong berarti error hanya di-log.
+	SentryDSN string
 	// SeedOnStart mengisi data contoh saat API mulai. Jangan nyalakan di toko sungguhan.
 	SeedOnStart bool
 }
@@ -105,6 +107,24 @@ func Load() (Config, error) {
 		return v == "true"
 	}
 	c.SeedOnStart = boolv("SEED_ON_START")
+	c.SentryDSN = str("SENTRY_DSN", "")
+	// production menolak pengaturan uji coba; server uji coba memakai APP_ENV=staging.
+	if c.AppEnv == "production" {
+		if c.PaymentProvider == "dummy" {
+			invalid = append(invalid, "PAYMENT_PROVIDER tidak boleh dummy di production")
+		}
+		if c.ShippingProvider == "dummy" {
+			invalid = append(invalid, "SHIPPING_PROVIDER tidak boleh dummy di production")
+		}
+		if c.SeedOnStart {
+			invalid = append(invalid, "SEED_ON_START harus false di production")
+		}
+		for name, v := range map[string]string{"PUBLIC_BASE_URL": c.PublicBaseURL, "STORE_URL": c.StoreURL, "ADMIN_URL": c.AdminURL} {
+			if !strings.HasPrefix(v, "https://") {
+				invalid = append(invalid, name+" harus https di production")
+			}
+		}
+	}
 	if v := str("TRUSTED_PROXIES", "0"); v != "0" {
 		c.TrustedProxies = intv("TRUSTED_PROXIES", 0, &invalid)
 	}

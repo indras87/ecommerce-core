@@ -113,6 +113,8 @@ Test backend memakai database terpisah (`TEST_DATABASE_URL`, nama harus berakhir
 
 **Di luar lingkup:** adapter Midtrans, Xendit, Biteship, atau RajaOngkir (hanya panduan di [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)); label pengiriman retur otomatis; multi-gudang, multi-mata-uang, dan multi-toko; test e2e browser; penanganan otomatis pembayaran yang masuk setelah order dibatalkan (dicatat sebagai event, admin menanganinya manual).
 
+Memasang di server: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Akun eksternal
 
 **Clerk** ([dashboard](https://dashboard.clerk.com))

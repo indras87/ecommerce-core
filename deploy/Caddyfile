@@ -1,0 +1,14 @@
+{$STORE_DOMAIN} {
+	encode gzip
+	reverse_proxy store:4321
+}
+
+{$ADMIN_DOMAIN} {
+	encode gzip
+	reverse_proxy admin:4321
+}
+
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy api:8080
+}

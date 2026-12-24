@@ -25,6 +25,7 @@ import (
 	paydummy "ecommerce-core/backend/internal/payment/dummy"
 	"ecommerce-core/backend/internal/payment/midtrans"
 	"ecommerce-core/backend/internal/refund"
+	"ecommerce-core/backend/internal/report"
 	"ecommerce-core/backend/internal/returns"
 	"ecommerce-core/backend/internal/seed"
 	"ecommerce-core/backend/internal/shipping"
@@ -72,6 +73,14 @@ func run() error {
 			return err
 		}
 		slog.Info("data contoh siap")
+	}
+
+	if cfg.SentryDSN != "" {
+		send, err := report.Sentry(cfg.SentryDSN)
+		if err != nil {
+			return err
+		}
+		slog.SetDefault(slog.New(report.Handler(slog.NewTextHandler(os.Stderr, nil), send)))
 	}
 
 	verifier := auth.NewClerkVerifier(cfg.ClerkSecretKey, cfg.CORSAllowedOrigins)

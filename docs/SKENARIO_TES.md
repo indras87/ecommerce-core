@@ -267,6 +267,14 @@ Ubah voucher (`PUT /api/admin/vouchers/{id}`) dan ubah banner (`PUT /api/admin/b
 | Pencatatan | Sukses dicatat dengan email, gagal tidak; kata sandi tidak tersimpan; semua rute admin punya label | `TestAuditRecords`, `TestAuditLabelsCoverAllRoutes` |
 | | Gagal mencatat tidak menggagalkan perubahan | `TestAuditFailureDoesNotBlock` |
 
+## 20. Server, backup, dan pemantau error
+
+| Bagian | Skenario | Tes |
+| --- | --- | --- |
+| Konfigurasi production | Provider dummy, seed otomatis, dan alamat bukan https ditolak; staging boleh | `TestProductionRefusesUnsafeConfig` |
+| Pemantau error | Hanya error; atribut terbatas; email dan telepon disaring; tidak menahan proses | `TestReportFiltersPersonalDataAndOnlyErrors`, `TestSentrySendsAndNeverBlocks`, `shared/src/report.test.ts` |
+| Backup | `deploy/backup/restore-check.sh` membandingkan jumlah baris semua tabel | dijalankan manual |
+
 ## Belum dijangkau tes otomatis
 
 Bagian ini masih diperiksa manual lewat [MANUAL_CHECKS.md](plan/MANUAL_CHECKS.md):

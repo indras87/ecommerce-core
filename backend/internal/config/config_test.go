@@ -152,3 +152,20 @@ func TestLoadRejectsBadNumbers(t *testing.T) {
 		t.Errorf("%+v %v", c, err)
 	}
 }
+
+func TestProductionRefusesUnsafeConfig(t *testing.T) {
+	setup(t)
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("SEED_ON_START", "true")
+	_, err := Load()
+	for _, name := range []string{"PAYMENT_PROVIDER", "SHIPPING_PROVIDER", "SEED_ON_START", "PUBLIC_BASE_URL", "STORE_URL", "ADMIN_URL"} {
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("harus menyebut %s: %v", name, err)
+		}
+	}
+	setup(t)
+	t.Setenv("APP_ENV", "staging")
+	if _, err := Load(); err != nil {
+		t.Errorf("staging: %v", err)
+	}
+}
