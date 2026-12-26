@@ -1,0 +1,5 @@
+---
+// Kedua keadaan dirender; demo.js menyembunyikan yang tidak cocok.
+const { when } = Astro.props;
+---
+<div style="display:contents" data-demo-show={when}><slot /></div>

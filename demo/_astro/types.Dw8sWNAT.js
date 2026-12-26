@@ -1,0 +1,1 @@
+var e=[`xs`,`s`,`m`,`l`,`xl`,`xxl`,`34`,`35`,`36`,`37`,`38`,`39`,`40`,`41`,`42`,`43`,`44`,`45`,`46`,`47`,`48`],t=[`damaged`,`wrong_item`,`not_as_described`,`size_issue`,`other`],n={damaged:`Barang rusak`,wrong_item:`Barang salah`,not_as_described:`Tidak sesuai deskripsi`,size_issue:`Ukuran tidak cocok`,other:`Lainnya`};export{n,e as r,t};

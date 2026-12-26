@@ -1,0 +1,1 @@
+import{n as e}from"./src.DEA_EhGi.js";async function t(){let e=window.Clerk;return e?(await e.load?.(),await e.session?.getToken()??null):null}async function n(n,r={}){return e(`https://api.demo.invalid`,n,{...r,token:await t()})}export{t as n,n as t};

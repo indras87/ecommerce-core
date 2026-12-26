@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head><script src="/ecommerce-core/demo.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kartu kredit atau debit · Simulasi pembayaran</title>
+<style>
+:root{--nila:#141c46;--nila-7:#222e75;--soft:#f4f5f8;--line:#e0e2ec;--edge:#7f86af;--mist:#5d6071;--kunyit:#ffc93c}
+*{box-sizing:border-box;margin:0}
+body{font:1rem/1.5 "Figtree Variable",Figtree,system-ui,sans-serif;color:#161a2f;background:var(--soft);min-height:100dvh}
+a{color:inherit}
+.sim{background:var(--kunyit);padding:.625rem 1rem;text-align:center;font-weight:600;font-size:.9375rem}
+main{max-width:58rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1.25rem}
+.sum{background:var(--nila-7);color:#fff;padding:1.5rem;border-radius:.5rem}
+.sum p{color:#d5d9ee}
+.sum .total{font-size:2.25rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:#fff;margin:.25rem 0 1.25rem}
+dl{display:grid;gap:.75rem;border-top:1px solid #4a57a0;padding-top:1rem}
+dt{font-size:.875rem;color:#d5d9ee}
+dd{margin:0;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.box{background:#fff;border-radius:.5rem;padding:1.5rem;animation:in .45s cubic-bezier(.23,1,.32,1)}
+h1{font-size:1.75rem;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:var(--nila)}
+h2{font-size:.9375rem;font-weight:700;color:var(--mist);margin:1.5rem 0 .5rem}
+ul{list-style:none;padding:0;border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
+ul li+li{border-top:1px solid var(--line)}
+li a{display:flex;align-items:center;gap:.875rem;min-height:3.75rem;padding:.625rem 1rem;text-decoration:none;transition:background-color .2s}
+li a:hover,li a:focus-visible{background:var(--soft)}
+.tag{flex:none;width:4.25rem;padding:.3rem 0;border-radius:.25rem;background:var(--nila);color:#fff;text-align:center;font-size:.75rem;font-weight:700}
+.name{font-weight:600;color:var(--nila)}
+.hint{display:block;font-size:.875rem;color:var(--mist)}
+.go{margin-left:auto;color:var(--edge);transition:translate .2s}
+li a:hover .go{translate:4px 0}
+.back{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:600;color:var(--nila);text-underline-offset:4px}
+.code{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin:1.25rem 0;padding:1rem;border:1px dashed var(--nila);border-radius:.5rem}
+.code b{display:block;font-size:1.5rem;letter-spacing:.02em;color:var(--nila);font-variant-numeric:tabular-nums}
+.qr{display:block;width:min(100%,15rem);margin:1.25rem auto;padding:1rem;border:1px solid var(--line);border-radius:.5rem}
+ol{padding-left:1.25rem;display:grid;gap:.375rem;margin:1rem 0 1.5rem}
+button{font:inherit;font-weight:600;min-height:3.25rem;padding:.75rem 1.5rem;border-radius:.375rem;border:1px solid var(--nila);background:#fff;color:var(--nila);cursor:pointer;transition:background-size .35s,color .35s,background-color .2s}
+button:hover{background-color:var(--soft)}
+.pay{width:100%;color:#fff;background:linear-gradient(var(--kunyit),var(--kunyit)) no-repeat 0/0 100% var(--nila)}
+@media (hover:hover){.pay:hover{color:#161a2f;background-size:100% 100%;background-color:var(--nila)}}
+.copy{min-height:2.75rem;padding:.5rem 1rem}
+details{margin-top:1rem}
+summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;font-weight:600;color:var(--mist)}
+.other{display:flex;flex-wrap:wrap;gap:.5rem}
+:focus-visible{outline:3px solid var(--kunyit);outline-offset:2px}
+@media (min-width:52rem){main{grid-template-columns:20rem 1fr;align-items:start;padding-top:3rem}.sum{position:sticky;top:1.5rem}.box{padding:2rem}}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<p class="sim">Mode simulasi. Tidak ada uang yang berpindah.</p>
+<main>
+<section class="sum" aria-label="Ringkasan">
+<p>Total pembayaran</p>
+<p class="total">Rp1</p>
+<dl>
+<div><dt>Nomor pembayaran</dt><dd>DEMO</dd></div>
+
+</dl>
+</section>
+
+<section class="box">
+<a class="back" href="/ecommerce-core/bayar/">← Ganti metode</a>
+<h1>Kartu kredit atau debit</h1>
+
+
+<ol><li>Di payment gateway sungguhan, data kartu diisi di sini.</li><li>Simulasi ini tidak meminta data kartu. Jangan masukkan nomor kartu Anda di mana pun.</li></ol>
+<form method="post" action="/dummy/payments/DEMO/notify">
+<input type="hidden" name="amount" value="1">
+<input type="hidden" name="return" value="/ecommerce-core/">
+<input type="hidden" name="method" value="credit_card">
+<button type="submit" name="status" value="paid" class="pay">Saya sudah bayar</button>
+<details><summary>Uji hasil lain</summary><div class="other">
+<button type="submit" name="status" value="failed">Gagal</button>
+<button type="submit" name="status" value="expired">Kedaluwarsa</button>
+</div></details>
+</form>
+</section>
+
+</main>
+<script>
+const left = document.querySelector("[data-left]");
+if (left) {
+  const tick = () => {
+    const s = Math.max(0, Math.round(left.dataset.left - Date.now() / 1000));
+    left.textContent = s ? `(sisa ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")})` : "(waktu habis)";
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+const copy = document.querySelector(".copy");
+if (copy && navigator.clipboard) {
+  copy.hidden = false;
+  copy.onclick = async () => {
+    await navigator.clipboard.writeText(document.querySelector("[data-code]").textContent.replace(/\s/g, ""));
+    copy.textContent = "Tersalin";
+    setTimeout(() => (copy.textContent = "Salin"), 1500);
+  };
+}
+</script>
+</body>
+</html>
